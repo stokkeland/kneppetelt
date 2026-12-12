@@ -1,0 +1,71 @@
+# 08: Roadmap
+
+Each phase finishes with something that can be deployed and is useful on its own. Each
+phase is built on its own feature branch, merged after review.
+
+## Phase 0: Project skeleton
+- `CLAUDE.md`, `CHANGELOG.md`, `.gitignore`, `.gitattributes` (line endings), `.htaccess`,
+  `composer.json` with production `vendor/` committed, coding standard (PSR-12), PHPUnit and
+  PHPStan setup (dev only, not committed)
+- Front controller, router with `base_url` support (domain root or subdirectory), config
+  loader (defaults, then local, then DB), PDO wrapper for MariaDB, migration runner
+- English UI text through a translation helper, ready for more languages later
+- `bin/kneppetelt` with `install`, `migrate`, `upgrade` and `check`, including the
+  `.htaccess` self-test
+- Base layout, light and dark themes, theme switcher
+- Copyright footer: "© J.T. Stokkeland", with a link to the GitHub repository and AGPL-3.0 notice
+
+## Phase 1: Local users, authentication and audit
+- Users, local login with Argon2id, lockout, sessions, CSRF
+- MFA: TOTP with QR code, email codes (needs mail), recovery codes
+- Mail module with Resend, SendGrid and LogOnly drivers, plus the mail queue
+- Audit log with hash chain, and an admin viewer for it
+- Admin: users CRUD, settings page, modules page
+- `cron` with session and code purge tasks
+
+## Phase 2: Storage, spaces, groups and corp browsing
+- Storage drivers: Local first, then Azure Blob
+- Spaces, with the rules against overlap, **quotas** (default 20 GB) and **classification**
+  (standard and sensitive)
+- Groups, memberships, roles and grants; the policy service with tests for the full matrix,
+  including the classification movement rules
+- Corp file browser: list, upload (chunked, up to 10 GB), download (with Range support),
+  folders, rename, move, copy and delete; `owned_only` behaviour; marking items sensitive
+- **ClamAV scanner module.** All uploads are scanned from the start, including staff uploads.
+- `space:reindex`
+
+## Phase 3: Outgoing sharing
+- Share links in `token` and `public` modes, with limits, landing pages and emails
+- Links end when their items are deleted or replaced; encrypted tokens are erased when a link ends
+- Guest users (invite, password, MFA), guest lists, `guest` mode, the "Shared with me" page
+- Recipient lists with CSV import; mass sending through the queue
+- "My links" page: copy, resend, extend, revoke, see access log
+- Optional token + email verify
+
+## Phase 4: Receiving
+- Inbox spaces, upload requests in all three modes (`guest` only for sensitive inboxes),
+  upload page for guests and the public
+- Receipts, notifications, digests
+- Moving received files from inbox to share spaces, following the classification rules
+
+## Phase 5: Entra ID and enforcement
+- OIDC provider module for Entra, identity linking (admin rights stay manual-only)
+- Just-in-time provisioning rules: domains, optional Entra group, default group memberships
+- `auth.corp.allowed_providers` enforcement and break-glass accounts (20+ character
+  password, TOTP only, optional IP allow-list)
+- `docs/entra-id-setup.md`
+
+## Phase 6: CLI parity and hardening
+- Personal API tokens; every admin and staff action available as a CLI command
+- Security review, rate-limit tuning, header audit, full documentation pass
+- First tagged release, `v1.0.0`
+
+## Later ideas
+- Passkeys (WebAuthn) for guests and staff
+- Generic OIDC and SAML providers
+- Bounce and complaint webhooks
+- Per-storage at-rest encryption (libsodium secretstream)
+- Public API with scoped tokens
+- File versioning
+- More UI languages (v1 is English only)
+- A third classification level (e.g. `restricted`) if needed

@@ -1,5 +1,67 @@
 # Kneppetelt
-Simple public file sharing system for small business
---
 
-More to come
+Self-hosted file sharing and receiving for small businesses.
+
+Kneppetelt lets a business send files to staff, clients and the public, and receive files
+from them, through expiring links that never reveal where the files are stored. It runs on
+a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
+
+> **Status: planning.** The design is complete and no application code exists yet. The plan
+> is in [docs/plan/](docs/plan/README.md), and the build order is in the
+> [roadmap](docs/plan/08-roadmap.md).
+
+## Planned features
+
+- **Sharing with anyone, at the right level of trust**
+  - Staff share with other staff through groups and shared spaces.
+  - Sensitive files go to authenticated guests, who log in with MFA.
+  - Non-sensitive files go to individuals through personal links, or to many people at
+    once through recipient lists or a single public link.
+- **Receiving files.** Staff send upload requests to guests or the public, and the files
+  land in a dedicated inbox.
+- **Limits on every link.** Each link expires (30 days by default) and can cap downloads,
+  in total or per time period.
+- **Classification.** Spaces and files are *standard* or *sensitive*. Sensitive content
+  always requires login, expires sooner, and can never be moved into a standard space.
+- **Authentication**
+  - Local accounts with mandatory MFA (authenticator app or emailed code).
+  - Microsoft Entra ID single sign-on, with optional automatic accounts for chosen domains.
+  - Staff can be required to use Entra once setup is complete.
+- **Storage** on a local disk or in Azure Blob Storage. Every file passes through the app,
+  so the storage stays hidden.
+- **Virus scanning** of every upload with ClamAV, and per-space storage quotas.
+- **Email** through Resend or SendGrid.
+- **Audit log** of every action, made tamper-evident with a hash chain.
+- **Modular.** Features, login methods, storage backends and email providers can each be
+  switched on or off.
+- **Light and dark themes**, plus custom CSS and branding.
+- **Command-line tool** that can do everything the admin UI can, plus maintenance tasks
+  run by cron.
+- **Post-quantum ready.** HTTPS uses hybrid ML-KEM key exchange, and the app's own
+  cryptography is symmetric only.
+
+## Requirements (planned)
+
+- Ubuntu 26.04 or newer
+- Apache httpd 2.4 with PHP-FPM, PHP 8.4 or newer
+- MariaDB
+- ClamAV (`clamav-daemon`, `clamav-freshclam`)
+- An account with Resend or SendGrid for email
+- Optional: Microsoft Entra ID, Azure Blob Storage
+
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [Planning documents](docs/plan/README.md) | Architecture, data model, security, operations and roadmap |
+| [Decision log](docs/plan/09-open-questions.md) | Design decisions and the reasons for them |
+
+Install, configuration, administration and Entra ID setup guides will be added to `docs/`
+as the application is built.
+
+## License
+
+Copyright © J.T. Stokkeland.
+<https://github.com/stokkeland/kneppetelt>
+
+Licensed under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE).
