@@ -1,0 +1,14 @@
+{
+    "name": "stokkeland/kneppetelt-dev-tools",
+    "description": "Developer-only tools. Installed into tools/vendor (gitignored); never deployed.",
+    "license": "AGPL-3.0-only",
+    "require": {
+        "php": ">=8.3",
+        "phpunit/phpunit": "^12.0",
+        "phpstan/phpstan": "^2.1",
+        "squizlabs/php_codesniffer": "^3.11"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

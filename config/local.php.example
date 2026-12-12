@@ -1,0 +1,28 @@
+<?php
+
+/**
+ * Example local configuration. `bin/kneppetelt install` writes config/local.php
+ * for you; this file shows what it contains.
+ *
+ * config/local.php is gitignored and must never be committed. It can also live
+ * outside the repository: point the KNEPPETELT_CONFIG environment variable at
+ * it (for Apache: `SetEnv KNEPPETELT_CONFIG /etc/kneppetelt/local.php`).
+ *
+ * Only list the values you want to change from config/defaults.php.
+ */
+
+declare(strict_types=1);
+
+return [
+    'app' => [
+        'base_url' => 'https://files.example.com',
+        'key' => 'REPLACE-WITH-32-RANDOM-BYTES-BASE64',
+        'pepper' => 'REPLACE-WITH-32-RANDOM-BYTES-BASE64',
+    ],
+    'db' => [
+        'host' => 'localhost',
+        'name' => 'kneppetelt',
+        'user' => 'kneppetelt',
+        'password' => 'change-me',
+    ],
+];

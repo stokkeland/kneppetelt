@@ -1,0 +1,32 @@
+# Local configuration (contains secrets: DB password, app key, pepper)
+/config/local.php
+
+# Runtime data: logs, cache, temp uploads, backups, maintenance flag
+/var/*
+!/var/.htaccess
+!/var/log/
+!/var/cache/
+!/var/tmp/
+/var/log/*
+/var/cache/*
+/var/tmp/*
+!/var/log/.gitkeep
+!/var/cache/.gitkeep
+!/var/tmp/.gitkeep
+
+# Operator-specific theme and template overrides (survive upgrades)
+/themes/custom/
+/templates/custom/
+
+# Developer tools (PHPUnit, PHPStan) live in tools/vendor and never reach a server
+/tools/vendor/
+/tools/composer.lock
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

@@ -40,8 +40,9 @@ kneppetelt/                 <- Apache DocumentRoot
 │   ├── js/
 │   └── vendor/             <- jquery etc. (committed)
 ├── themes/                 <- public: light/, dark/, custom/ (theme.css + manifest)
-├── app/                    <- DENIED: application source (PSR-4, namespace Kneppetelt\)
-│   ├── Core/               <- router, request/response, DI container, config, db, session
+├── src/                    <- DENIED: application source (PSR-4, namespace Kneppetelt\)
+│                              (not app/: /app/... is the corp URL prefix and must not hit a real folder)
+│   ├── Core/               <- router, request/response, config, db, view, migrations (sessions: phase 1)
 │   ├── Modules/
 │   │   ├── Auth/           <- Local, Entra, (future: other OIDC, SAML, passkeys)
 │   │   ├── Storage/        <- Local, AzureBlob
@@ -50,9 +51,10 @@ kneppetelt/                 <- Apache DocumentRoot
 │   │   ├── Receiving/      <- upload requests, inbox spaces
 │   │   └── Scanning/       <- ClamAV (in v1; can be switched off)
 │   ├── Api/                <- internal JSON API controllers
-│   ├── Web/                <- page controllers
+│   ├── Web/                <- routes.php and page controllers
 │   └── Cli/                <- CLI commands
-├── templates/              <- DENIED: PHP view templates
+├── templates/              <- DENIED: PHP view templates (templates/custom/ overrides, gitignored)
+├── lang/                   <- DENIED: UI text (en.php)
 ├── migrations/             <- DENIED: numbered SQL/PHP migrations
 ├── config/                 <- DENIED: defaults.php (committed), local.php (gitignored)
 ├── bin/kneppetelt          <- DENIED: CLI entry point
@@ -60,6 +62,7 @@ kneppetelt/                 <- Apache DocumentRoot
 ├── vendor/                 <- DENIED: composer packages (committed, production only)
 ├── docs/                   <- DENIED: markdown documentation
 ├── tests/                  <- DENIED
+├── tools/                  <- DENIED: developer-only Composer project (PHPUnit, PHPStan, PHPCS)
 └── README.md, LICENSE, CHANGELOG.md, CLAUDE.md  <- DENIED
 ```
 

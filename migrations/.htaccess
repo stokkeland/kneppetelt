@@ -1,0 +1,2 @@
+# Not web-accessible. See the root .htaccess.
+Require all denied

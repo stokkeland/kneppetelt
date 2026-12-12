@@ -1,0 +1,46 @@
+/*
+ * Dark theme. Applied when a user chooses "Dark", and also when no choice has
+ * been made ("System default") and the browser prefers dark mode.
+ * Keep both blocks below identical.
+ */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-bg: #0f1115;
+    --color-surface: #171a21;
+    --color-surface-2: #1f232c;
+    --color-text: #e6e8ee;
+    --color-text-muted: #9aa3b2;
+    --color-border: #2c313c;
+    --color-accent: #7c9cff;
+    --color-accent-hover: #9db5ff;
+    --color-accent-contrast: #0f1115;
+    --color-focus: #9db5ff;
+    --color-success: #4cc38a;
+    --color-warning: #f0b44c;
+    --color-danger: #ff7b72;
+    --color-sensitive: #c58cff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+
+        --color-bg: #0f1115;
+        --color-surface: #171a21;
+        --color-surface-2: #1f232c;
+        --color-text: #e6e8ee;
+        --color-text-muted: #9aa3b2;
+        --color-border: #2c313c;
+        --color-accent: #7c9cff;
+        --color-accent-hover: #9db5ff;
+        --color-accent-contrast: #0f1115;
+        --color-focus: #9db5ff;
+        --color-success: #4cc38a;
+        --color-warning: #f0b44c;
+        --color-danger: #ff7b72;
+        --color-sensitive: #c58cff;
+        --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    }
+}

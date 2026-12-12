@@ -1,0 +1,30 @@
+{
+    "name": "stokkeland/kneppetelt",
+    "description": "Self-hosted file sharing and receiving for small businesses.",
+    "type": "project",
+    "license": "AGPL-3.0-only",
+    "homepage": "https://github.com/stokkeland/kneppetelt",
+    "authors": [
+        {
+            "name": "J.T. Stokkeland"
+        }
+    ],
+    "require": {
+        "php": ">=8.4",
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_mysql": "*",
+        "ext-sodium": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Kneppetelt\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

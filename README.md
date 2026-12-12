@@ -6,9 +6,11 @@ Kneppetelt lets a business send files to staff, clients and the public, and rece
 from them, through expiring links that never reveal where the files are stored. It runs on
 a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
 
-> **Status: planning.** The design is complete and no application code exists yet. The plan
-> is in [docs/plan/](docs/plan/README.md), and the build order is in the
-> [roadmap](docs/plan/08-roadmap.md).
+> **Status: early development.** The project skeleton exists (phase 0): routing, themes,
+> configuration, database migrations and the `bin/kneppetelt` tool. Sign-in and file
+> sharing are not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
+> build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
+> [CHANGELOG.md](CHANGELOG.md).
 
 ## Planned features
 

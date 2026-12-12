@@ -1,0 +1,70 @@
+# Kneppetelt: web-root protection and front-controller routing.
+#
+# The repository root is the web root. Apache must serve nothing directly except
+# static files in assets/ and themes/. Every other request goes to index.php.
+# Requires: AllowOverride All, mod_rewrite, mod_headers.
+# See docs/plan/02-architecture.md ("Web-root protection").
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+
+# --- Layer 0: no mod_rewrite means no routing, so refuse everything ----------
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+# --- Layer 1: hidden files and VCS folders, anywhere in the path ------------
+# (mod_alias, works on the URL so it also covers .git/HEAD and similar)
+RedirectMatch 404 /\.(?!well-known/)
+
+# --- Layer 2: sensitive files by name or extension, in every folder ---------
+<FilesMatch "(?i)(^\.|\.(md|sql|lock|json|dist|neon|ini|log|sh|bak|old|orig|swp|example|phar|yml|yaml|xml|txt|gz|zip)$|^(LICENSE|composer\..*|kneppetelt)$)">
+    Require all denied
+</FilesMatch>
+
+# Only one PHP file may ever be requested: the front controller, index.php.
+# (Any index.php inside a sub-folder is still closed by that folder's own
+# .htaccess, because this section grants nothing.)
+<FilesMatch "(?i)^(?!index\.php$).*\.(php|phtml|php\d|phps|phar|inc)$">
+    Require all denied
+</FilesMatch>
+
+# Folders with source code, config and data also carry their own .htaccess
+# ("Require all denied"), so they stay closed even if this file is edited badly.
+
+# --- Layer 3: routing --------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Work out the URL base path (empty at a domain root, "/files" in a
+    # subdirectory or Alias), so no RewriteBase edit is ever needed.
+    RewriteCond %{REQUEST_URI}::$1 ^(/.+)/(.*)::\2$
+    RewriteRule ^(.*) - [E=KNEPPETELT_BASE:%1]
+
+    # Static files that exist in the public folders are served as-is.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^(assets|themes)/ - [END]
+
+    # Everything else is handled by the front controller.
+    RewriteRule ^ %{ENV:KNEPPETELT_BASE}/index.php [END]
+</IfModule>
+
+# --- Security headers ---------------------------------------------------------
+# PHP sets the full set (including Content-Security-Policy) on its own
+# responses. These cover static files; the values match what PHP sends.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "no-referrer"
+    Header set X-Frame-Options "DENY"
+    Header set Cross-Origin-Resource-Policy "same-origin"
+    Header unset X-Powered-By
+
+    # SVG images are documents and can carry script: lock them down.
+    <FilesMatch "(?i)\.svg$">
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
+
+    # HSTS only over HTTPS. Two years, as recommended for preload-ready sites.
+    Header set Strict-Transport-Security "max-age=63072000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+</IfModule>

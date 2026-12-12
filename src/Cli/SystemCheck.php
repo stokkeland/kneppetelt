@@ -1,0 +1,276 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Cli;
+
+use Kneppetelt\Core\Config;
+use Kneppetelt\Core\Database;
+use Kneppetelt\Core\Maintenance;
+use Kneppetelt\Core\Migrator;
+
+/**
+ * Installation health checks, used by `check`, `install` and `upgrade`.
+ *
+ * Each check returns a result with status ok, warn or fail. Any fail means the
+ * installation is not safe or not working.
+ */
+final class SystemCheck
+{
+    public const MIN_PHP = '8.4.0';
+
+    /** PHP extensions the application needs. */
+    public const EXTENSIONS = ['pdo_mysql', 'sodium', 'curl', 'mbstring', 'intl', 'fileinfo'];
+
+    /** Folders that must never be served; each carries a deny-all .htaccess. */
+    public const PROTECTED_DIRS = ['src', 'config', 'templates', 'migrations', 'bin', 'var', 'lang', 'docs', 'tests', 'tools', 'vendor'];
+
+    /**
+     * Paths that must NOT be downloadable over HTTP. Requested during the
+     * web exposure test; any 200 response is a failure.
+     */
+    public const SENSITIVE_PATHS = [
+        'README.md',
+        'CHANGELOG.md',
+        'CLAUDE.md',
+        'LICENSE',
+        'composer.json',
+        '.htaccess',
+        '.git/HEAD',
+        '.git/config',
+        'config/local.php',
+        'config/defaults.php',
+        'config/local.php.example',
+        'src/bootstrap.php',
+        'src/Core/App.php',
+        'migrations/0001_settings.sql',
+        'templates/layout.php',
+        'bin/kneppetelt',
+        'var/log/app.log',
+        'var/maintenance.json',
+        'themes/light/manifest.json',
+        'lang/en.php',
+    ];
+
+    /** @var list<array{check: string, status: string, message: string}> */
+    private array $results = [];
+
+    public function __construct(private readonly string $root)
+    {
+    }
+
+    /**
+     * Requirements that do not need configuration: PHP, extensions, folders.
+     *
+     * @return list<array{check: string, status: string, message: string}>
+     */
+    public function requirements(): array
+    {
+        $this->results = [];
+
+        $this->add(
+            'PHP version',
+            version_compare(PHP_VERSION, self::MIN_PHP, '>=') ? 'ok' : 'fail',
+            PHP_VERSION . ' (need ' . self::MIN_PHP . ' or newer)',
+        );
+
+        foreach (self::EXTENSIONS as $extension) {
+            $this->add("PHP extension {$extension}", extension_loaded($extension) ? 'ok' : 'fail', extension_loaded($extension) ? 'loaded' : 'missing');
+        }
+
+        foreach (['var', 'var/log', 'var/cache', 'var/tmp'] as $dir) {
+            $path = "{$this->root}/{$dir}";
+            $this->add("Writable {$dir}/", is_dir($path) && is_writable($path) ? 'ok' : 'fail', is_dir($path) ? (is_writable($path) ? 'writable' : 'not writable by ' . $this->currentUser()) : 'missing');
+        }
+
+        $missing = [];
+        foreach (self::PROTECTED_DIRS as $dir) {
+            if (is_dir("{$this->root}/{$dir}") && !is_file("{$this->root}/{$dir}/.htaccess")) {
+                $missing[] = "{$dir}/";
+            }
+        }
+        $this->add('Deny files in protected folders', $missing === [] ? 'ok' : 'fail', $missing === [] ? 'present' : 'missing .htaccess in ' . implode(', ', $missing));
+        $this->add('Root .htaccess', is_file("{$this->root}/.htaccess") ? 'ok' : 'fail', is_file("{$this->root}/.htaccess") ? 'present' : 'missing');
+
+        return $this->results;
+    }
+
+    /**
+     * Every check: requirements, configuration, database, and optionally the
+     * HTTP exposure test against app.base_url.
+     *
+     * @return list<array{check: string, status: string, message: string}>
+     */
+    public function all(Config $config, bool $http = true, bool $verifyTls = true): array
+    {
+        $results = $this->requirements();
+        $this->results = $results;
+
+        if (!$config->isInstalled()) {
+            $this->add('Configuration', 'fail', 'config/local.php not found: run `bin/kneppetelt install`');
+
+            return $this->results;
+        }
+        $this->checkConfig($config);
+        $this->checkDatabase($config);
+
+        if (Maintenance::forRoot($this->root)->isOn()) {
+            $this->add('Maintenance mode', 'warn', 'ON: the site answers 503. Turn off with `bin/kneppetelt maintenance off`');
+        }
+
+        if ($http) {
+            $this->checkHttp((string) $config->get('app.base_url', ''), $verifyTls);
+        }
+
+        return $this->results;
+    }
+
+    /** @param list<array{check: string, status: string, message: string}> $results */
+    public static function hasFailures(array $results): bool
+    {
+        foreach ($results as $result) {
+            if ($result['status'] === 'fail') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function checkConfig(Config $config): void
+    {
+        $path = (string) $config->localPath();
+        $this->add('Configuration file', 'ok', $path);
+
+        if (DIRECTORY_SEPARATOR === '/' && (fileperms($path) & 0o004) !== 0) {
+            $this->add('Configuration file permissions', 'warn', 'readable by all users; run `chmod 640` on it');
+        }
+
+        foreach (['app.key' => 'App key', 'app.pepper' => 'Token pepper'] as $key => $label) {
+            $raw = base64_decode((string) $config->get($key, ''), true);
+            $this->add($label, $raw !== false && strlen($raw) === 32 ? 'ok' : 'fail', $raw !== false && strlen($raw) === 32 ? '256-bit' : "{$key} must be 32 random bytes, base64-encoded");
+        }
+
+        $baseUrl = (string) $config->get('app.base_url', '');
+        if ($baseUrl === '' || filter_var($baseUrl, FILTER_VALIDATE_URL) === false) {
+            $this->add('Base URL', 'fail', 'app.base_url is not a valid URL');
+        } else {
+            $this->add('Base URL', str_starts_with($baseUrl, 'https://') ? 'ok' : 'warn', $baseUrl . (str_starts_with($baseUrl, 'https://') ? '' : ' (not HTTPS: only acceptable for local testing)'));
+        }
+
+        if ($config->get('app.debug') === true) {
+            $this->add('Debug mode', 'warn', 'app.debug is on: error details are shown to visitors');
+        }
+    }
+
+    private function checkDatabase(Config $config): void
+    {
+        try {
+            $db = Database::fromConfig($config);
+            $version = (string) $db->fetchValue('SELECT VERSION()');
+            $this->add('Database connection', 'ok', $version);
+            if (stripos($version, 'mariadb') === false) {
+                $this->add('Database server', 'warn', 'not MariaDB: only MariaDB is supported');
+            }
+        } catch (\Throwable $e) {
+            $this->add('Database connection', 'fail', $e->getMessage());
+
+            return;
+        }
+
+        $migrator = new Migrator($db, $this->root . '/migrations');
+        foreach ($migrator->verify() as $problem) {
+            $this->add('Migrations', 'fail', $problem);
+        }
+        $pending = count($migrator->pending());
+        $this->add('Migrations', $pending === 0 ? 'ok' : 'fail', $pending === 0 ? 'up to date' : "{$pending} pending: run `bin/kneppetelt migrate`");
+    }
+
+    private function checkHttp(string $baseUrl, bool $verifyTls): void
+    {
+        if ($baseUrl === '' || !extension_loaded('curl')) {
+            $this->add('Web exposure test', 'warn', 'skipped (needs app.base_url and the curl extension)');
+
+            return;
+        }
+
+        $home = $this->fetch($baseUrl . '/', $verifyTls);
+        if ($home['error'] !== null) {
+            $this->add('Web exposure test', 'warn', "cannot reach {$baseUrl}/ from this server ({$home['error']}). Run the test from another machine, or use --skip-http");
+
+            return;
+        }
+
+        $homeOk = in_array($home['status'], [200, 503], true);
+        $this->add('Front page', $homeOk ? 'ok' : 'fail', "HTTP {$home['status']}");
+        $this->add(
+            'Security headers',
+            isset($home['headers']['content-security-policy'], $home['headers']['x-content-type-options']) ? 'ok' : 'fail',
+            isset($home['headers']['content-security-policy']) ? 'present' : 'Content-Security-Policy missing: is index.php handling requests?',
+        );
+
+        $css = $this->fetch($baseUrl . '/assets/css/base.css', $verifyTls);
+        $this->add('Static assets', $css['status'] === 200 ? 'ok' : 'fail', "assets/css/base.css: HTTP {$css['status']}");
+
+        $exposed = [];
+        foreach (self::SENSITIVE_PATHS as $path) {
+            $result = $this->fetch($baseUrl . '/' . $path, $verifyTls);
+            if ($result['status'] === 200) {
+                $exposed[] = $path;
+            }
+        }
+        $this->add(
+            'Web exposure test',
+            $exposed === [] ? 'ok' : 'fail',
+            $exposed === []
+                ? count(self::SENSITIVE_PATHS) . ' sensitive paths all blocked'
+                : 'DOWNLOADABLE: ' . implode(', ', $exposed) . '. Check AllowOverride All and mod_rewrite',
+        );
+    }
+
+    /** @return array{status: int, headers: array<string, string>, error: string|null} */
+    private function fetch(string $url, bool $verifyTls): array
+    {
+        $headers = [];
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => $verifyTls,
+            CURLOPT_SSL_VERIFYHOST => $verifyTls ? 2 : 0,
+            CURLOPT_USERAGENT => 'kneppetelt-check',
+            CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$headers): int {
+                $parts = explode(':', $line, 2);
+                if (count($parts) === 2) {
+                    $headers[strtolower(trim($parts[0]))] = trim($parts[1]);
+                }
+
+                return strlen($line);
+            },
+        ]);
+        $ok = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $error = $ok === false ? curl_error($ch) : null;
+
+        return ['status' => $status, 'headers' => $headers, 'error' => $error];
+    }
+
+    private function add(string $check, string $status, string $message): void
+    {
+        $this->results[] = ['check' => $check, 'status' => $status, 'message' => $message];
+    }
+
+    private function currentUser(): string
+    {
+        if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+            $info = posix_getpwuid(posix_geteuid());
+            if (is_array($info)) {
+                return (string) $info['name'];
+            }
+        }
+
+        return get_current_user();
+    }
+}
