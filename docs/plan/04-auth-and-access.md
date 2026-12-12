@@ -52,8 +52,10 @@ Safeguards:
   the configured tenant. The Entra `email` claim is never used for this check, because
   users can edit it in some tenants. A guest account inside your tenant with an
   outside-domain UPN therefore does not match.
-- A rule only ever creates **staff**. Admin rights come only from manual assignment or an
-  Entra app-role mapping (the `Kneppetelt.Admin` role becomes admin).
+- A rule only ever creates **staff**.
+- **Admin rights are only ever assigned by hand inside Kneppetelt**, by an existing admin
+  in the UI or with the CLI. No Entra claim, group or app role can make someone an admin,
+  so a change in Entra can never quietly create a new admin here.
 - New automatic accounts are audited, and admins can get an email or digest about them.
 - A user later disabled in Kneppetelt stays disabled. Signing in again does not re-create
   or re-enable the account.
@@ -106,7 +108,7 @@ Guests always use the local provider.
 
 ## Authorization model
 
-The README suggests that a user's role belongs to their **group membership**, and that
+The [original requirements](00-original-requirements.md) suggest that a user's role belongs to their **group membership**, and that
 groups are tied to spaces. The plan follows that:
 
 ```mermaid
@@ -122,7 +124,7 @@ flowchart LR
 `group_members(user, group, role)` + `space_grants(group, space)`.
 A user's effective role in a space is the **highest** role from any group that grants the space.
 - This is simple to explain: "Join *Accounting* as a contributor."
-- It matches the README directly.
+- It matches the original requirements directly.
 - To give different access to different spaces, create another group.
 
 **Option B (alternative): the role is on the grant.** In

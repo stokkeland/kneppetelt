@@ -1,8 +1,7 @@
 # 09: Decisions and Open Questions
 
-Part A records the decisions from the first review (2026-12-12). The owner's answer is
-quoted as given, and the last column says where the plan was updated. Part B lists the new
-questions raised by those answers.
+Parts A and B record the decisions from the first two reviews (2026-12-12). The owner's answer is
+quoted as given, and the last column says where the plan was updated.
 
 ## Part A: Decisions (round 1)
 
@@ -64,40 +63,18 @@ This was designed as two levels, `standard` and `sensitive`. See
 in [01](01-overview-and-goals.md), [03](03-data-model.md), [04](04-auth-and-access.md),
 [06](06-security.md) and [08](08-roadmap.md).
 
-## Part B: Open questions (round 2)
+## Part B: Decisions (round 2)
 
-These come from the classification feature and answer 12. Each has a proposed default
-that the plan already assumes.
+These questions came from the classification feature and from answer 12.
 
-23. **Copying between classifications, in which direction?** You wrote "not allow copy
-    between". The plan **refuses sensitive → standard** and **allows standard → sensitive**,
-    where the copied item becomes sensitive. Allowing that direction is what lets a file
-    received in a standard inbox be filed into a sensitive space, and it cannot leak
-    anything. Should both directions be blocked instead?
+| # | Question | Answer | Applied in |
+|---|----------|--------|------------|
+| 23 | Copying between classifications: which direction? | "yes standard to sensitive is ok". Standard → sensitive is allowed (the item becomes sensitive); sensitive → standard is always refused. | [05](05-sharing-and-receiving.md#movement-rules) |
+| 24 | Does "auth required" for sensitive content mean a guest account? | "yes as proposed". Only `guest` mode; token + emailed code is not accepted. | [05](05-sharing-and-receiving.md#classification) |
+| 25 | Sensitive limits: 7-day default lifetime, 30-day maximum, no file names in email; download limit? | "looks good but let us use max 5 downloads max" | [05](05-sharing-and-receiving.md#classification): at most 5 downloads per recipient by default |
+| 26 | Files too large to virus-scan (over 4 GB)? | "as proposed". Allowed in standard spaces, marked "not scanned"; refused in sensitive spaces. | [05](05-sharing-and-receiving.md#upload-safety) |
+| 27 | Automatic accounts from domain rules: staff only, admin by manual assignment or Entra app role? | "admin role should ONLY be assigned manually in this app." | [03](03-data-model.md), [04](04-auth-and-access.md#just-in-time-provisioning-in-v1), [06](06-security.md): no Entra app-role mapping |
 
-    -
+## Open questions
 
-24. **Does "auth required" for sensitive content mean a guest account?** Proposed: yes.
-    Sensitive content allows only `guest` mode (account + password + MFA). The lighter
-    *token + emailed code* option is **not** accepted for sensitive content.
-
-    -
-
-25. **Sensitive limits.** Proposed defaults: link lifetime of 7 days (maximum 30), a
-    per-recipient limit of 10 downloads, and emails without file names. Do these numbers
-    look right?
-
-    -
-
-26. **Files too large to virus-scan** (clamd's limit is 4 GB, but uploads go up to 10 GB).
-    Proposed: allow them in standard spaces, marked "not scanned", and refuse them in
-    sensitive spaces. Alternatives are to refuse them everywhere, or to lower the upload
-    limit to 4 GB.
-
-    -
-
-27. **Automatic accounts from domain rules.** Proposed: they are always created as
-    **staff**. Admin rights come only from manual assignment or the Entra app role
-    `Kneppetelt.Admin`. Is that right?
-
-    -
+None at the moment. New questions that come up during the build will be added here.

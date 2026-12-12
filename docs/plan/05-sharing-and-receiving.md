@@ -56,7 +56,7 @@ be added later without redesign.
 | Share link modes allowed | `guest`, `token`, `public` | **`guest` only** (recipient logs in, with MFA). Staff recipients log in with their corp login. |
 | Upload request modes allowed | `guest`, `token`, `public` | **`guest` only** |
 | Default / maximum link lifetime | 30 days / 365 days | **7 days / 30 days** (configurable) |
-| Download limits | optional | a per-recipient limit is on by default (e.g. 10) |
+| Download limits | optional | at most **5 downloads per recipient** by default (configurable) |
 | Email contents | link, message, file names | link and sender only. **No file names or message text**, which are shown only after login. |
 | Landing page and UI | normal | marked with a visible "Sensitive" badge; the guest session idle timeout can be shorter |
 | Guest MFA | follows `mfa.guest.required` | **always required**, whatever that setting says |
@@ -86,7 +86,7 @@ flowchart LR
 
 ### The three modes, and which objective each serves
 
-| Objective (README) | Mode | Recipient | How they get in |
+| Objective (requirements) | Mode | Recipient | How they get in |
 |--------------------|------|-----------|-----------------|
 | Staff → staff | *(no link needed: grant through groups)*, or `guest` mode with staff recipients | staff | Corp login |
 | Sensitive → authenticated outsiders | **`guest`** (the only mode for sensitive content) | guest user(s) or a guest list | Login + MFA, must match a recipient |

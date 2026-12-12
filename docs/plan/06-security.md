@@ -77,7 +77,7 @@ tests cover each rule. See [05](05-sharing-and-receiving.md#classification).
 | Link forwarded to the wrong person | `guest` mode (forced for sensitive content), or *token + email verify*; per-recipient revocation |
 | Sensitive file leaked through a public link | Classification: sensitive content allows only `guest` mode and cannot move into standard spaces |
 | Break-glass account abuse | 20+ character password, TOTP only, every login emailed to admins, optional IP allow-list |
-| Automatic account creation abused | Rule matches the UPN domain plus the tenant ID, never the editable `email` claim; only staff can be created; audited |
+| Automatic account creation abused | Rule matches the UPN domain plus the tenant ID, never the editable `email` claim; only staff can be created; admin rights are assigned by hand only; audited |
 | Source or config readable over HTTP | `.htaccess` deny-all with an allow-list; `check` command; config can live outside the repo |
 | Path traversal | Storage keys built from item IDs and sanitized names; driver refuses `..` and absolute paths |
 | Malicious uploads | Size, extension and quota limits, ClamAV scanning (v1), served as attachment with `nosniff`, strict CSP |

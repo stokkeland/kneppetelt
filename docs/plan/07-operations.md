@@ -118,7 +118,7 @@ Tasks can also be run one at a time: `kneppetelt cron:run purge-sessions`.
 - `upgrade.md`
 - `configuration.md`: every setting, its default and its layer
 - `entra-id-setup.md`: app registration, redirect URI, client secret or certificate,
-  token claims (`email`, `upn`, `groups`), app roles (`Kneppetelt.Admin`), group filtering,
+  token claims (`email`, `upn`, `groups`), group filtering,
   and how to set up domain provisioning rules, with screenshots or step lists
 - `email-setup.md`: Resend and SendGrid domain verification, SPF, DKIM and DMARC
 - `azure-blob-setup.md`: storage account, container, access keys or service principal

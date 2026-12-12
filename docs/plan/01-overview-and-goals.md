@@ -6,7 +6,7 @@ A self-hosted web application through which a small business sends files to, and
 files from, staff, clients and the public. It runs on one Ubuntu server under Apache httpd,
 installs with `git clone`, and keeps every external party away from the underlying storage.
 
-## Objectives (from the README)
+## Objectives (from the [original requirements](00-original-requirements.md))
 
 1. Staff share any type of file with other staff.
 2. Staff share sensitive files with **authenticated** outsiders.

@@ -5,7 +5,7 @@
 | Layer | Choice | Why |
 |-------|--------|-----|
 | Language | **PHP 8.4+** (the version Ubuntu 26.04 ships) with `php-fpm` | Runs straight from a cloned directory under Apache with no app server or build step. It has native Argon2id, libsodium, PDO and streaming output. |
-| Web server | Apache httpd 2.4 + `mod_rewrite` + `mod_headers` + `php-fpm` (`proxy_fcgi`) | The README requires Apache. The app is configured with `.htaccess` only, so it needs no vhost-level config beyond `AllowOverride All`. |
+| Web server | Apache httpd 2.4 + `mod_rewrite` + `mod_headers` + `php-fpm` (`proxy_fcgi`) | The requirements specify Apache. The app is configured with `.htaccess` only, so it needs no vhost-level config beyond `AllowOverride All`. |
 | Database | **MariaDB only** (already installed), accessed through PDO | Handles concurrent download counters and audit writes well. No other database is supported. |
 | Front end | Server-rendered PHP templates, **jQuery**, plain CSS with custom properties | No bundler and no npm. Vendored libraries are committed under `assets/vendor/`. |
 | PHP libraries | Few dependencies, with **`vendor/` committed** to the repository | Upgrading is a pure `git pull`, and the server needs no Composer. Developers use Composer to add or update libraries and commit the result. |

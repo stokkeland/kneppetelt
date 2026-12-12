@@ -81,7 +81,7 @@ does not break the link. See [04-auth-and-access.md](04-auth-and-access.md).
 | auth_provider_id, priority | rules are checked in priority order; the first match wins |
 | match_domains | e.g. `["example.com","example.no"]`, checked against the UPN domain |
 | match_entra_group_id | optional: the user must also be in this Entra security group |
-| user_type | `staff` (admin is never granted by a domain rule, only through an Entra app-role mapping) |
+| user_type | always `staff`. Admin rights are only ever assigned by hand in Kneppetelt. |
 | default_groups | JSON list of `{group_id, role}` memberships given at creation |
 | enabled | |
 

@@ -49,7 +49,7 @@ phase is built on its own feature branch, merged after review.
 - Moving received files from inbox to share spaces, following the classification rules
 
 ## Phase 5: Entra ID and enforcement
-- OIDC provider module for Entra, identity linking, app-role mapping for admins
+- OIDC provider module for Entra, identity linking (admin rights stay manual-only)
 - Just-in-time provisioning rules: domains, optional Entra group, default group memberships
 - `auth.corp.allowed_providers` enforcement and break-glass accounts (20+ character
   password, TOTP only, optional IP allow-list)
