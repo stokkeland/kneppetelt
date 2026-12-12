@@ -1,0 +1,23 @@
+/*
+ * Light theme. Same values as the defaults in assets/css/base.css, applied when
+ * a user explicitly chooses "Light" (overriding a dark browser preference).
+ */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --color-bg: #f6f7f9;
+    --color-surface: #ffffff;
+    --color-surface-2: #eef0f4;
+    --color-text: #1b1f27;
+    --color-text-muted: #5b6474;
+    --color-border: #d9dde5;
+    --color-accent: #2f5bd3;
+    --color-accent-hover: #2349b3;
+    --color-accent-contrast: #ffffff;
+    --color-focus: #2f5bd3;
+    --color-success: #1d7a46;
+    --color-warning: #9a6200;
+    --color-danger: #b42318;
+    --color-sensitive: #8a2be2;
+    --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+}

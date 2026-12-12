@@ -1,0 +1,18 @@
+# Normalize line endings: LF in the repository and on the server.
+* text=auto eol=lf
+
+# Executables and scripts must stay LF even on Windows checkouts.
+bin/* text eol=lf
+*.sh text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.gz binary
+*.zip binary

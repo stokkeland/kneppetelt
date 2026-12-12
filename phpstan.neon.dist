@@ -1,0 +1,11 @@
+# Run with: tools/vendor/bin/phpstan analyse (see CLAUDE.md, "Development tools").
+parameters:
+    level: 8
+    phpVersion: 80400
+    paths:
+        - src
+        - index.php
+        - bin/kneppetelt
+        - tests
+    bootstrapFiles:
+        - tests/bootstrap.php

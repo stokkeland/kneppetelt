@@ -1,0 +1,23 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Kneppetelt command-line tool. Run `php bin/kneppetelt help`.
+ *
+ * Run as the web server user so file ownership stays correct:
+ *   sudo -u www-data php bin/kneppetelt check
+ *
+ * Copyright (C) J.T. Stokkeland. Licensed under the GNU AGPL v3.0.
+ */
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(1);
+}
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+/** @var list<string> $argv */
+exit((new Kneppetelt\Cli\Application(KNEPPETELT_ROOT))->run($argv));

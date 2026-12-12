@@ -1,0 +1,5 @@
+# Public static files. Never execute scripts from here.
+Options -Indexes -ExecCGI
+<FilesMatch "(?i)\.(php|phtml|php\d|phps|phar|inc|cgi|pl|py)$">
+    Require all denied
+</FilesMatch>
