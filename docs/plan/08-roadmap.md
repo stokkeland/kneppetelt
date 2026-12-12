@@ -4,10 +4,12 @@ Each phase finishes with something that can be deployed and is useful on its own
 phase is built on its own feature branch, merged after review.
 
 ## Phase 0: Project skeleton
-- `CLAUDE.md`, `CHANGELOG.md`, `.gitignore`, `.htaccess`, `composer.json`, coding standard
-  (PSR-12), PHPUnit and PHPStan setup
-- Front controller, router, config loader (defaults, then local, then DB), PDO wrapper,
-  migration runner
+- `CLAUDE.md`, `CHANGELOG.md`, `.gitignore`, `.gitattributes` (line endings), `.htaccess`,
+  `composer.json` with production `vendor/` committed, coding standard (PSR-12), PHPUnit and
+  PHPStan setup (dev only, not committed)
+- Front controller, router with `base_url` support (domain root or subdirectory), config
+  loader (defaults, then local, then DB), PDO wrapper for MariaDB, migration runner
+- English UI text through a translation helper, ready for more languages later
 - `bin/kneppetelt` with `install`, `migrate`, `upgrade` and `check`, including the
   `.htaccess` self-test
 - Base layout, light and dark themes, theme switcher
@@ -23,28 +25,34 @@ phase is built on its own feature branch, merged after review.
 
 ## Phase 2: Storage, spaces, groups and corp browsing
 - Storage drivers: Local first, then Azure Blob
-- Spaces, with the rules against overlap
-- Groups, memberships, roles and grants; the policy service with tests for the full matrix
-- Corp file browser: list, upload (chunked), download (with Range support), folders, rename,
-  move and delete; `owned_only` behaviour
+- Spaces, with the rules against overlap, **quotas** (default 20 GB) and **classification**
+  (standard and sensitive)
+- Groups, memberships, roles and grants; the policy service with tests for the full matrix,
+  including the classification movement rules
+- Corp file browser: list, upload (chunked, up to 10 GB), download (with Range support),
+  folders, rename, move, copy and delete; `owned_only` behaviour; marking items sensitive
+- **ClamAV scanner module.** All uploads are scanned from the start, including staff uploads.
 - `space:reindex`
 
 ## Phase 3: Outgoing sharing
 - Share links in `token` and `public` modes, with limits, landing pages and emails
+- Links end when their items are deleted or replaced; encrypted tokens are erased when a link ends
 - Guest users (invite, password, MFA), guest lists, `guest` mode, the "Shared with me" page
 - Recipient lists with CSV import; mass sending through the queue
 - "My links" page: copy, resend, extend, revoke, see access log
 - Optional token + email verify
 
 ## Phase 4: Receiving
-- Inbox spaces, upload requests in all three modes, upload page for guests and the public
+- Inbox spaces, upload requests in all three modes (`guest` only for sensitive inboxes),
+  upload page for guests and the public
 - Receipts, notifications, digests
-- ClamAV scanner module (optional)
+- Moving received files from inbox to share spaces, following the classification rules
 
 ## Phase 5: Entra ID and enforcement
-- OIDC provider module for Entra, identity linking, optional just-in-time provisioning and
-  role mapping
-- `auth.corp.allowed_providers` enforcement and break-glass accounts
+- OIDC provider module for Entra, identity linking, app-role mapping for admins
+- Just-in-time provisioning rules: domains, optional Entra group, default group memberships
+- `auth.corp.allowed_providers` enforcement and break-glass accounts (20+ character
+  password, TOTP only, optional IP allow-list)
 - `docs/entra-id-setup.md`
 
 ## Phase 6: CLI parity and hardening
@@ -59,4 +67,5 @@ phase is built on its own feature branch, merged after review.
 - Per-storage at-rest encryption (libsodium secretstream)
 - Public API with scoped tokens
 - File versioning
-- Translations (Norwegian and English to start?)
+- More UI languages (v1 is English only)
+- A third classification level (e.g. `restricted`) if needed

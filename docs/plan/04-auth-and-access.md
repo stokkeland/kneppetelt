@@ -8,9 +8,11 @@ and the list of user types it may log in. Planned:
 | Provider | Phase | For | Notes |
 |----------|-------|-----|-------|
 | **Local** | 1 | admin, staff, guest | Email + Argon2id password + MFA |
-| **Entra ID (OIDC)** | 2 | admin, staff | Authorization-code flow with PKCE, confidential client |
+| **Entra ID (OIDC)** | 5 | admin, staff | Authorization-code flow with PKCE, confidential client, with just-in-time provisioning rules |
 | Generic OIDC | later | admin, staff | Google Workspace, Okta, Keycloak... |
 | Passkeys (WebAuthn) | later | all | Could replace passwords and MFA for guests |
+
+(The phase numbers refer to [08-roadmap.md](08-roadmap.md).)
 
 ### Users are always local records
 
@@ -24,16 +26,37 @@ flowchart LR
     M -->|yes| U[Log in as linked user]
     M -->|no| F{User with email or UPN<br/>matching, type admin/staff?}
     F -->|yes| L[Link identity, log in]
-    F -->|no| J{Just-in-time<br/>provisioning on?}
-    J -->|yes, and in allowed Entra group| C[Create staff user, link, log in]
+    F -->|no| J{A provisioning rule<br/>matches UPN domain<br/>and optional Entra group?}
+    J -->|yes| C[Create staff user,<br/>add rule's default groups,<br/>link, log in, notify admins]
     J -->|no| X[Refuse, audit]
 ```
 
 - Matching tries the UPN against `email` first, then the Entra `email` claim.
 - After the first login the link is by immutable `oid`. UPN and email changes in Entra are
   copied onto the stored identity at each login.
-- Just-in-time provisioning is **off by default**. When on, it can be restricted to members
-  of an Entra security group. Entra app roles can optionally map to admin and staff.
+
+### Just-in-time provisioning (in v1)
+
+Admins can set **provisioning rules** on an Entra provider, so people from chosen domains
+get an account automatically the first time they sign in:
+
+| Rule setting | Example |
+|--------------|---------|
+| Domains | `example.com`, `example.no` |
+| Also require Entra group (optional) | "Kneppetelt Users" security group |
+| Default group memberships | *All Staff* as `viewer`, *Staff Inbox* as `owned_only` |
+
+Safeguards:
+- Rules are **off until an admin creates one**.
+- The domain is checked against the **UPN**, and the token's tenant ID (`tid`) must equal
+  the configured tenant. The Entra `email` claim is never used for this check, because
+  users can edit it in some tenants. A guest account inside your tenant with an
+  outside-domain UPN therefore does not match.
+- A rule only ever creates **staff**. Admin rights come only from manual assignment or an
+  Entra app-role mapping (the `Kneppetelt.Admin` role becomes admin).
+- New automatic accounts are audited, and admins can get an email or digest about them.
+- A user later disabled in Kneppetelt stays disabled. Signing in again does not re-create
+  or re-enable the account.
 
 ### Enforcing a corp login method
 
@@ -42,8 +65,16 @@ setup an admin switches it to `["entra"]`, and from then on:
 
 - admin and staff users can no longer log in with a local password;
 - **break-glass:** accounts flagged `break_glass` (at most a couple, created only from the
-  CLI) can still use local login with MFA, so an Entra outage cannot lock the business out.
-  Every break-glass login is audited and emailed to all admins.
+  CLI) can still use local login, so an Entra outage cannot lock the business out. They have
+  a stricter policy:
+  - a password of **at least 20 characters** (configurable, minimum 16), checked against a
+    local list of common and breached passwords, and not containing the email address or
+    product name; the CLI can generate a strong one;
+  - **TOTP is mandatory**, and email codes are not allowed. During an Entra or Microsoft 365
+    outage the corporate mailbox may also be down, and a mailbox compromise should not be
+    enough to get in;
+  - every break-glass login is audited and emailed to all admins;
+  - optionally, break-glass login is allowed only from listed IP ranges.
 
 Guests always use the local provider.
 
@@ -64,8 +95,9 @@ Guests always use the local provider.
 
 ## Session handling
 
-- Sessions are stored server-side in the DB. The cookie is `__Host-` prefixed, `Secure`,
-  `HttpOnly` and `SameSite=Lax`.
+- Sessions are stored server-side in the DB. The cookie is `Secure`, `HttpOnly` and
+  `SameSite=Lax`. It is `__Host-` prefixed at a domain root, or `__Secure-` prefixed with a
+  path when installed in a subdirectory.
 - Idle timeout is 30 minutes for corp users and 15 for guests, and absolute timeout is 12
   hours. All are configurable.
 - The session ID changes on login and on MFA. Logout invalidates the session on the server.
@@ -105,20 +137,27 @@ do not include each other's rights, so an `owned_only` member who is also a `vie
 | Action | viewer | owned_only | contributor | manager | admin |
 |--------|:-----:|:-----:|:-----:|:-----:|:-----:|
 | List all items | ✅ | ❌ (own only) | ✅ | ✅ | ✅ |
-| Download | ✅ ¹ | own | ✅ | ✅ | ✅ |
+| Download | ✅ | own | ✅ | ✅ | ✅ |
 | Upload, create folder | ❌ | ✅ (own) | ✅ | ✅ | ✅ |
 | Delete, rename, move | ❌ | own | ✅ | ✅ | ✅ |
-| Create share link (guest/token/public) | ❌ | own items | ✅ | ✅ | ✅ |
-| Create upload request (into inbox spaces) | ❌ | ✅ ² | ✅ | ✅ | ✅ |
+| Create share link (guest/token/public) ³ | ❌ | own items | ✅ | ✅ | ✅ |
+| Create upload request (into inbox spaces) ³ | ❌ | ✅ ² | ✅ | ✅ | ✅ |
+| Move or copy items to another space ⁴ | ❌ | own | ✅ | ✅ | ✅ |
+| Raise an item to sensitive | ❌ | own | ✅ | ✅ | ✅ |
+| Lower an item's classification (back to its space's level) | ❌ | ❌ | ❌ | ✅ | ✅ |
 | See and revoke others' links in the space | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Add/remove group members, set roles | ❌ | ❌ | ❌ | ✅ (own group) | ✅ |
 | Manage guest users and guest lists | ❌ | ❌ | ❌ | ✅ (sponsored by own group) | ✅ |
-| Create spaces and storages, grant groups | ❌ | ❌ | ❌ | ❌ | ✅ |
+| Create spaces and storages, grant groups, set space classification and quota | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Settings, modules, themes, audit log | ❌ | ❌ | ❌ | ❌ | ✅ |
 
-¹ The README describes viewers as "can list items". The plan assumes they may also download.
-See open questions.
+Viewers can list and download (decided).
+
 ² In an inbox space, `owned_only` users see only uploads arriving through their own requests.
+³ For sensitive items or inboxes, only `guest` mode is offered. See
+[classification](05-sharing-and-receiving.md#classification).
+⁴ The user needs contributor rights or higher on the target space (or `owned_only` for
+their own items). Moves from sensitive into standard are always refused.
 
 ### Guests, token recipients and public users
 
@@ -135,7 +174,8 @@ request** that names them:
 
 Guests are **sponsored** by a group (`users.sponsor_group_id`). Managers of that group, and
 admins, can invite, edit, disable and delete them. Contributors can send links to existing
-guests. Whether contributors can also invite new guests is an open question.
+guests, but cannot create new ones (decided). To reach a new outsider, a contributor either
+uses `token` mode (standard content only) or asks a manager to invite them as a guest.
 
 ### How a request is authorized
 

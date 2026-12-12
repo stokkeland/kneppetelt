@@ -33,6 +33,55 @@ interface StorageDriver {
 - `kneppetelt space:reindex <space>` brings the DB index back in line after files are
   changed directly on disk or in Azure.
 
+### Quotas
+
+- Every space has a size quota. The default is **20 GB** (`spaces.default_quota`).
+- Admins can change it per space, or set unlimited.
+- An upload that would exceed the quota is refused before any chunk is accepted. The
+  client sends the total size up front, and the server checks the size again when the file
+  is assembled.
+- Space owners and admins are warned at 80% and 95% (configurable), shown in the UI and by
+  email.
+- Soft-deleted items count toward the quota until they are purged.
+
+## Classification
+
+Every space and item has a classification. v1 ships with two levels. The code treats them
+as an ordered list (`standard` < `sensitive`), so a third level such as `restricted` could
+be added later without redesign.
+
+| | **standard** (non-sensitive) | **sensitive** |
+|-|------------------------------|---------------|
+| Who sets it | An admin sets it on the space when creating it | An admin sets it on a space. Anyone allowed to edit an item can raise that item to sensitive. |
+| Share link modes allowed | `guest`, `token`, `public` | **`guest` only** (recipient logs in, with MFA). Staff recipients log in with their corp login. |
+| Upload request modes allowed | `guest`, `token`, `public` | **`guest` only** |
+| Default / maximum link lifetime | 30 days / 365 days | **7 days / 30 days** (configurable) |
+| Download limits | optional | a per-recipient limit is on by default (e.g. 10) |
+| Email contents | link, message, file names | link and sender only. **No file names or message text**, which are shown only after login. |
+| Landing page and UI | normal | marked with a visible "Sensitive" badge; the guest session idle timeout can be shorter |
+| Guest MFA | follows `mfa.guest.required` | **always required**, whatever that setting says |
+
+### Movement rules
+
+```mermaid
+flowchart LR
+    S[standard space] -->|move/copy allowed:<br/>item becomes sensitive| X[sensitive space]
+    X -.->|move/copy REFUSED| S
+```
+
+- **Sensitive to standard: always refused**, for moves, copies, inbox-to-share transfers, and
+  adding to a share link that is not sensitive. This prevents sensitive content leaking out
+  by being copied into a space that allows public links.
+- **Standard to sensitive: allowed.** The item takes on the higher classification. This is
+  how a file received in a standard inbox gets filed into a sensitive share space.
+- **Lowering an item's classification** (back to its space's level) needs a manager or admin,
+  requires a written reason, and is audited.
+- **Lowering a space's classification** is admin-only. It is refused while the space has any
+  active sensitive links, and it is audited with a reason.
+- A share link's classification is fixed when it is created, from its highest item. If an
+  item in a link is later raised to sensitive, any `token` or `public` links containing it
+  are ended at once (`ended_reason = items_removed`) and the creator is notified.
+
 ## Outgoing: share links
 
 ### The three modes, and which objective each serves
@@ -40,7 +89,7 @@ interface StorageDriver {
 | Objective (README) | Mode | Recipient | How they get in |
 |--------------------|------|-----------|-----------------|
 | Staff → staff | *(no link needed: grant through groups)*, or `guest` mode with staff recipients | staff | Corp login |
-| Sensitive → authenticated outsiders | **`guest`** | guest user(s) or a guest list | Login + MFA, must match a recipient |
+| Sensitive → authenticated outsiders | **`guest`** (the only mode for sensitive content) | guest user(s) or a guest list | Login + MFA, must match a recipient |
 | Non-sensitive → individuals | **`token`** | email addresses | A unique link per person, optionally with an emailed verify code |
 | Non-sensitive mass-share | **`token`** to a recipient list, *or* **`public`** | a recipient list, or anyone | Per-person links, or one shared link |
 
@@ -64,10 +113,18 @@ each must log in with MFA to download.
 
 | Limit | Applies to | Default |
 |-------|------------|---------|
-| `expires_at` | every link and request | now + 30 days (`links.default_ttl`). There is a maximum (`links.max_ttl`), and a link can never be set to never expire. |
+| `expires_at` | every link and request | standard: 30 days, maximum 365. Sensitive: 7 days, maximum 30. All configurable. A link can **never** be set to never expire. |
 | `max_downloads_total` | token, public | unlimited (configurable default) |
 | `max_downloads_per_window` + `window_seconds` | token, public | off |
 | per-recipient count | token, guest | counted in `share_recipients.download_count` |
+
+### When shared files are deleted or replaced
+
+If an item in a link is deleted, or replaced by a new upload with the same name, it is
+removed from the link. When a link has no items left, it **ends immediately**
+(`ended_reason = items_removed`). Recipients then see "This link has expired", and the
+creator is notified. A replaced file is never offered through an old link. Versioning may
+come later.
 
 Download counters use `access_events` inside a transaction, so concurrent downloads cannot
 exceed a limit. A failed or cancelled download is not counted. A download counts once at
@@ -126,18 +183,37 @@ sequenceDiagram
 - The requester and any other named users are notified, either at once or in a digest.
 - Guests uploading cannot see files other people uploaded. A guest sees only the list of
   files they uploaded in the current session.
+- **Inbox to share:** staff with contributor rights on both spaces (or `owned_only` rights
+  for their own requests) can move or copy received files into a share space. The
+  classification rules above still apply, so files from a sensitive inbox can only go to a
+  sensitive share space.
 - Staff can **upload into a space for other staff** with no link at all, because group
   grants already cover it. A `guest`-mode upload request whose recipients are staff covers
   "give staff the ability to send files".
 
 ### Upload safety
 
-- Uploads are chunked and can resume. Partial uploads are removed by cron after 24 hours.
-- Size and extension checks run on the server. Filenames are sanitized, and Unicode is
-  normalized to NFC.
-- An optional **ClamAV** scanner module runs `clamd` over a socket. While a scan is pending
-  the item cannot be downloaded or shared. Infected files go to quarantine and admins are
-  alerted.
+- Uploads are chunked and can resume, with files of **up to 10 GB** supported (8 MB chunks,
+  so PHP's `upload_max_filesize` and `post_max_size` only need to be about 16 MB). Partial
+  uploads are removed by cron after 24 hours.
+- Size, extension and quota checks run on the server. Filenames are sanitized, and Unicode
+  is normalized to NFC.
+- **ClamAV scanning is part of v1.** It is on by default and admins can switch it off.
+  - The app streams each assembled file to `clamd` with the `INSTREAM` command over its
+    Unix socket. clamd therefore never needs read access to the storage, which also makes
+    scanning work for Azure Blob.
+  - While a scan is pending, the item is shown but cannot be downloaded or shared.
+  - Infected files go to a quarantine area outside every space. Admins and the requester are
+    alerted, and the uploader sees "file rejected".
+  - If clamd is unreachable, items stay `pending` and are re-queued by cron, so nothing is
+    released unscanned. Admins are alerted. Admins can mark items `skipped` manually, and
+    that is audited.
+  - clamd cannot scan streams larger than 4 GB (its `StreamMaxLength` ceiling). Files above
+    the configured scan limit are handled by the `scan.oversize_action` setting: `skip`
+    (allowed, marked `skipped` and shown as "not scanned") or `refuse`. The default is
+    `skip` for standard spaces and `refuse` for sensitive ones.
+  - Packages needed: `clamav-daemon`, plus `clamav-freshclam` for signature updates (see
+    [07-operations.md](07-operations.md#install-target-experience)).
 - The `Content-Type` header comes from a server-side allow-list. HTML, SVG and similar
   types are always sent as `attachment` with `X-Content-Type-Options: nosniff`.
 

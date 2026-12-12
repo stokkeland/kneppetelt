@@ -9,6 +9,8 @@ exposed. Times are stored in UTC.
 ```mermaid
 erDiagram
     USERS ||--o{ USER_IDENTITIES : "logs in via"
+    AUTH_PROVIDERS ||--o{ USER_IDENTITIES : issues
+    AUTH_PROVIDERS ||--o{ PROVISIONING_RULES : "auto-creates via"
     USERS ||--o{ MFA_FACTORS : has
     USERS ||--o{ SESSIONS : has
     USERS ||--o{ API_TOKENS : has
@@ -73,6 +75,16 @@ does not break the link. See [04-auth-and-access.md](04-auth-and-access.md).
 
 **auth_providers**: instances of auth modules, with type, name, encrypted settings JSON, `enabled`, and `allowed_user_types`.
 
+**provisioning_rules**: just-in-time account creation rules for an Entra (or later OIDC) provider.
+| Column | Notes |
+|--------|-------|
+| auth_provider_id, priority | rules are checked in priority order; the first match wins |
+| match_domains | e.g. `["example.com","example.no"]`, checked against the UPN domain |
+| match_entra_group_id | optional: the user must also be in this Entra security group |
+| user_type | `staff` (admin is never granted by a domain rule, only through an Entra app-role mapping) |
+| default_groups | JSON list of `{group_id, role}` memberships given at creation |
+| enabled | |
+
 ## Corp access
 
 **groups**: name, description.
@@ -88,7 +100,9 @@ does not break the link. See [04-auth-and-access.md](04-auth-and-access.md).
 | storage_id | |
 | root_path | folder within the storage; **unique per storage, never nested** (checked on create) |
 | kind | `share` or `inbox` |
-| default_link_ttl, max_link_ttl, quota_bytes | per-space overrides |
+| classification | `standard` or `sensitive`: the minimum level for everything in the space |
+| quota_bytes | default from `spaces.default_quota` (20 GB). It can be changed per space; NULL means unlimited (admin only). |
+| default_link_ttl, max_link_ttl | per-space overrides, which must stay within the limits for the space's classification |
 
 **space_grants**: `space_id`, `group_id`. A grant connects a group to a space, and the
 user's role *in the group* decides what they can do there. (This is option A in
@@ -103,6 +117,7 @@ user's role *in the group* decides what they can do there. (This is option A in
 | storage_key | the driver's path or blob name (never exposed to guests) |
 | size, mime_type, sha256 | the hash is computed while uploading |
 | uploaded_by_user_id / uploaded_via_request_id | used for owned-only and for receipts |
+| classification | NULL = same as the space, or `sensitive` to raise one item in a standard space. It can never be lower than the space. |
 | scan_status | `pending`, `clean`, `infected`, `skipped` |
 | deleted_at | soft delete, with a purge job |
 
@@ -113,12 +128,16 @@ user's role *in the group* decides what they can do there. (This is option A in
 |--------|-------|
 | uuid, created_by | |
 | mode | `guest` (must log in), `token` (one unique link per recipient), `public` (one link, anyone) |
+| classification | set at creation to the highest classification of its items. `sensitive` forces `guest` mode. |
 | title, message | shown on the landing page and in the email |
 | expires_at | required; defaults from settings (30 days) |
 | max_downloads_total | NULL = unlimited |
 | max_downloads_per_window, window_seconds | e.g. 5 per 86400 |
 | public_token_hash, public_token_enc | only for `public` mode |
-| revoked_at | |
+| revoked_at, ended_reason | `expired`, `revoked`, `items_removed`, `limit_reached` |
+
+When a link ends, for whatever reason, the encrypted token copies (`*_token_enc`) are
+erased. Only the hashes remain, so the audit trail still works.
 
 **share_link_items**: the items offered (one or many files, or a folder).
 
@@ -143,7 +162,7 @@ accounts, used for mass distribution. They can be imported from CSV.
 | Column | Notes |
 |--------|-------|
 | uuid, created_by | |
-| target_space_id | must be an inbox space |
+| target_space_id | must be an inbox space. A sensitive inbox allows only `guest` mode. |
 | target_folder | a subfolder is created automatically per request (e.g. `2026-12-11 Acme tax docs`) |
 | mode | `guest`, `token`, `public` (same meanings as share links) |
 | expires_at, max_files, max_bytes_total, max_file_bytes, allowed_extensions | |

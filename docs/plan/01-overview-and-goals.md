@@ -17,12 +17,17 @@ installs with `git clone`, and keeps every external party away from the underlyi
 7. Every operation is written to an audit log.
 8. Every share or upload allowance expires (default 30 days). Guest and public links can
    also cap downloads, both in total and per time period.
+9. Spaces and files carry a **classification** (standard or sensitive). Sensitive content
+   always requires login, has stricter expiry, and cannot be copied or moved into standard
+   spaces. (Added after the first review; see [05](05-sharing-and-receiving.md#classification).)
 
 ## Guiding principles
 
-- **Deploy by `git clone`.** The repository root is the Apache web root. There is no build
-  step, no Node toolchain and no container requirement. Upgrading is `git pull` followed by
-  one `upgrade` command.
+- **Deploy by `git clone`.** The repository root is the Apache web root, at a domain root
+  or in a subdirectory. There is no build step, no Composer or Node toolchain on the server,
+  and no container requirement. Upgrading is `git pull` followed by one `upgrade` command.
+- **English only for now.** User-facing text goes through one translation helper, so
+  adding languages later does not mean rewriting templates.
 - **Deny by default.** `.htaccess` blocks every file except the front controller and the
   public asset folders. Users get only what a permission grants.
 - **Modular.** Authentication providers, storage drivers, mail transports and features are
@@ -55,6 +60,7 @@ These terms are used throughout the plan. They can be renamed before implementat
 | **Storage** | A configured backend: a local path or an Azure Blob container. |
 | **Space** | A folder root inside a storage, created by an admin. Two spaces never overlap. A space is either a *share space* (outgoing and internal files) or an *inbox space* (incoming uploads). |
 | **Item** | A file (or folder) in a space, recorded in the database. |
+| **Classification** | How sensitive a space or item is: `standard` or `sensitive`. An item can be raised above its space's level but never lowered below it. |
 | **Group** | A set of corp users. Members have a role in the group, and the group is granted access to spaces. |
 | **Guest list** | A named set of guest users, such as everyone at one client company. |
 | **Recipient list** | A named set of email addresses with no accounts, used for mass distribution. |

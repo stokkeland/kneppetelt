@@ -6,9 +6,9 @@
 |-------|--------|-----|
 | Language | **PHP 8.4+** (the version Ubuntu 26.04 ships) with `php-fpm` | Runs straight from a cloned directory under Apache with no app server or build step. It has native Argon2id, libsodium, PDO and streaming output. |
 | Web server | Apache httpd 2.4 + `mod_rewrite` + `mod_headers` + `php-fpm` (`proxy_fcgi`) | The README requires Apache. The app is configured with `.htaccess` only, so it needs no vhost-level config beyond `AllowOverride All`. |
-| Database | **MariaDB** (already installed), accessed through PDO | Handles concurrent download counters and audit writes better than SQLite. The SQL is kept portable so SQLite could be added for development or testing. |
+| Database | **MariaDB only** (already installed), accessed through PDO | Handles concurrent download counters and audit writes well. No other database is supported. |
 | Front end | Server-rendered PHP templates, **jQuery**, plain CSS with custom properties | No bundler and no npm. Vendored libraries are committed under `assets/vendor/`. |
-| PHP libraries | Composer, with `composer.lock` committed and few dependencies | See the dependency list below. |
+| PHP libraries | Few dependencies, with **`vendor/` committed** to the repository | Upgrading is a pure `git pull`, and the server needs no Composer. Developers use Composer to add or update libraries and commit the result. |
 | Crypto | libsodium (`ext-sodium`), `password_hash` with Argon2id, `random_bytes`, `hash('sha3-256')` | See [06-security.md](06-security.md). |
 
 **Python was considered.** It would need a WSGI server (mod_wsgi or gunicorn), a virtualenv
@@ -25,9 +25,9 @@ model without extra pieces.
 | Resend / SendGrid | In-house HTTPS clients over `curl` | Both are simple JSON APIs |
 | Front-end uploads | Chunked uploads with in-house jQuery code (or Resumable.js, vendored) | Needed for large files |
 
-> **Decision needed:** the upgrade process could either commit `vendor/` to the repository
-> (a pure `git pull`) or run `composer install --no-dev` inside the upgrade command. See
-> [09-open-questions.md](09-open-questions.md).
+Only production dependencies (`composer install --no-dev`) are committed in `vendor/`.
+Development tools such as PHPUnit and PHPStan are installed locally by developers and
+gitignored, so they never reach a server.
 
 ## Directory layout (repository root = web root)
 
@@ -48,7 +48,7 @@ kneppetelt/                 <- Apache DocumentRoot
 │   │   ├── Mail/           <- Resend, SendGrid, (dev: LogOnly)
 │   │   ├── Sharing/        <- share links, guest lists, recipient lists
 │   │   ├── Receiving/      <- upload requests, inbox spaces
-│   │   └── Scanning/       <- optional ClamAV
+│   │   └── Scanning/       <- ClamAV (in v1; can be switched off)
 │   ├── Api/                <- internal JSON API controllers
 │   ├── Web/                <- page controllers
 │   └── Cli/                <- CLI commands
@@ -57,7 +57,7 @@ kneppetelt/                 <- Apache DocumentRoot
 ├── config/                 <- DENIED: defaults.php (committed), local.php (gitignored)
 ├── bin/kneppetelt          <- DENIED: CLI entry point
 ├── var/                    <- DENIED + gitignored: cache, tmp upload chunks, local logs
-├── vendor/                 <- DENIED: composer packages
+├── vendor/                 <- DENIED: composer packages (committed, production only)
 ├── docs/                   <- DENIED: markdown documentation
 ├── tests/                  <- DENIED
 └── README.md, LICENSE, CHANGELOG.md, CLAUDE.md  <- DENIED
@@ -81,6 +81,18 @@ The root `.htaccess` will:
 5. Set security headers: a strict CSP, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`
    (so tokens never leak in the `Referer` header), `Permissions-Policy`, and HSTS.
 6. Disable directory listings (`Options -Indexes`).
+
+### Domain root or subdirectory
+
+The app works both at a domain root (`https://files.example.com/`) and under a path
+(`https://example.com/files/`). The `base_url` setting in `config/local.php` sets which.
+Every link, redirect, cookie path and email URL is generated from `base_url`, and templates
+never hard-code a leading `/`. The `.htaccess` rewrite rules work out the base path
+themselves, so they need no `RewriteBase` edit. Session cookies are named `__Host-` at a
+domain root. Under a subdirectory they use `__Secure-` with `Path` set to the subdirectory,
+because browsers only accept `__Host-` cookies with `Path=/`.
+
+### Self-test
 
 `bin/kneppetelt check` makes HTTP requests to sensitive paths (`/README.md`,
 `/config/local.php`, `/.git/HEAD`) and fails if any of them returns 200. It runs during
@@ -142,7 +154,7 @@ interface Module {
 | Layer | Where | Examples | Who changes it |
 |-------|-------|----------|----------------|
 | Defaults | `config/defaults.php` (committed) | default link lifetime 30d, session lifetime, password policy | Developers |
-| Local overrides | `config/local.php` (gitignored), or the file named by the `KNEPPETELT_CONFIG` env var | DB DSN and credentials, app secret key, base URL, local storage roots, hard-disabled modules | Server operator |
+| Local overrides | `config/local.php` (gitignored), or the file named by the `KNEPPETELT_CONFIG` env var | DB DSN and credentials, app secret key, `base_url`, local storage roots, ClamAV socket, hard-disabled modules | Server operator |
 | Runtime settings | `settings` + `module_settings` tables | enabled modules, available themes, MFA policy, corp auth enforcement, mail provider, API keys | Admin, through UI or CLI |
 
 Values are read in order: runtime setting, then local override, then default. Secrets kept

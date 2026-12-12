@@ -55,20 +55,32 @@ harvest-now attacks, so this is low risk.
 
 ## Link tokens: store or not?
 
-Recommended: store `token_hash` (used for lookup) **and** `token_enc` (an encrypted copy).
-Staff can then copy or resend a link later without creating a new one. Setting
-`links.store_retrievable_tokens = false` removes the encrypted copy for stricter
+Decided: store `token_hash` (used for lookup) **and** `token_enc` (an encrypted copy).
+Staff can then copy or resend a link later without creating a new one. This is acceptable
+because every link has a time limit. The encrypted copy is **erased as soon as the link
+ends** (expired, revoked, limit reached or items removed), and a cron job re-checks this.
+Setting `links.store_retrievable_tokens = false` removes the encrypted copy for stricter
 environments. Resending then generates a new token.
+
+## Classification as a security control
+
+Sensitive content can be reached only through authenticated, MFA-protected sessions. It
+can never be moved into standard spaces. Its links are short-lived, and its emails do not
+reveal file names. The movement and mode rules live in the central policy service, and
+tests cover each rule. See [05](05-sharing-and-receiving.md#classification).
 
 ## Threat model (summary)
 
 | Threat | Controls |
 |--------|----------|
 | Guessing or enumerating links | 256-bit tokens, rate limits on `/s/` and `/r/`, no sequential IDs |
-| Link forwarded to the wrong person | `guest` mode, or *token + email verify*; per-recipient revocation |
+| Link forwarded to the wrong person | `guest` mode (forced for sensitive content), or *token + email verify*; per-recipient revocation |
+| Sensitive file leaked through a public link | Classification: sensitive content allows only `guest` mode and cannot move into standard spaces |
+| Break-glass account abuse | 20+ character password, TOTP only, every login emailed to admins, optional IP allow-list |
+| Automatic account creation abused | Rule matches the UPN domain plus the tenant ID, never the editable `email` claim; only staff can be created; audited |
 | Source or config readable over HTTP | `.htaccess` deny-all with an allow-list; `check` command; config can live outside the repo |
 | Path traversal | Storage keys built from item IDs and sanitized names; driver refuses `..` and absolute paths |
-| Malicious uploads | Size and extension limits, ClamAV option, served as attachment with `nosniff`, strict CSP |
+| Malicious uploads | Size, extension and quota limits, ClamAV scanning (v1), served as attachment with `nosniff`, strict CSP |
 | XSS / CSRF | Templates escape output by default, CSP without `unsafe-inline`, CSRF token on every state change |
 | Session theft | `__Host-` cookies, session ID changed on login, idle and absolute timeouts |
 | Credential stuffing | Argon2id, lockout with back-off, MFA, Entra for corp users |
