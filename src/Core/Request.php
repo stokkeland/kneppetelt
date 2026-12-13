@@ -13,6 +13,12 @@ final class Request
     /** @var array<string, string> route parameters, filled in by the router */
     public array $params = [];
 
+    /** Set by App before the handler runs. */
+    public ?Session $session = null;
+
+    /** The logged-in user (password and MFA done), set by App. */
+    public ?\Kneppetelt\Users\User $user = null;
+
     /**
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
@@ -67,5 +73,21 @@ final class Request
     public function param(string $name): ?string
     {
         return $this->params[$name] ?? null;
+    }
+
+    /** A POST field as a string ('' when missing or not a string). */
+    public function input(string $name): string
+    {
+        $value = $this->post[$name] ?? '';
+
+        return is_string($value) ? $value : '';
+    }
+
+    /** A query-string value ('' when missing or not a string). */
+    public function queryValue(string $name): string
+    {
+        $value = $this->query[$name] ?? '';
+
+        return is_string($value) ? $value : '';
     }
 }

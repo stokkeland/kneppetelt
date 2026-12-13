@@ -2,22 +2,70 @@
 
 /**
  * Web routes. Each handler receives (Request, App) and returns a Response.
+ * Every POST is CSRF-checked by App before the handler runs.
  *
  * Reserved URL prefixes (see docs/plan/05-sharing-and-receiving.md):
- *   /s/{token}   share links (guests, token recipients, public)
- *   /r/{token}   upload requests
- *   /app/...     pages for logged-in corp users
- *   /api/...     internal JSON API
+ *   /s/{token}   share links (guests, token recipients, public)  - phase 3
+ *   /r/{token}   upload requests                                 - phase 4
+ *   /app/...     pages for signed-in users
+ *   /admin/...   administration
+ *   /api/...     internal JSON API                               - later phases
  */
 
 declare(strict_types=1);
 
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\Router;
-use Kneppetelt\Web\Controllers\HomeController;
+use Kneppetelt\Web\Controllers\AccountController;
+use Kneppetelt\Web\Controllers\Admin\AdminController;
+use Kneppetelt\Web\Controllers\Admin\UsersController;
+use Kneppetelt\Web\Controllers\AuthController;
 
 return static function (Router $router, App $app): void {
-    $home = new HomeController();
+    $auth = new AuthController();
+    $account = new AccountController();
+    $admin = new AdminController();
+    $users = new UsersController();
 
-    $router->get('/', [$home, 'index']);
+    // Sign-in
+    $router->get('/', [$auth, 'home']);
+    $router->get('/login', [$auth, 'loginForm']);
+    $router->post('/login', [$auth, 'login']);
+    $router->get('/login/mfa', [$auth, 'mfaForm']);
+    $router->post('/login/mfa', [$auth, 'mfa']);
+    $router->post('/login/mfa/email', [$auth, 'mfaSendEmail']);
+    $router->post('/logout', [$auth, 'logout']);
+    $router->get('/password/forgot', [$auth, 'forgotForm']);
+    $router->post('/password/forgot', [$auth, 'forgot']);
+    $router->get('/password/set/{token}', [$auth, 'setPasswordForm']);
+    $router->post('/password/set/{token}', [$auth, 'setPassword']);
+
+    // Signed-in users
+    $router->get('/app', [$account, 'dashboard']);
+    $router->get('/account', [$account, 'show']);
+    $router->post('/account/profile', [$account, 'updateProfile']);
+    $router->post('/account/theme', [$account, 'saveTheme']);
+    $router->post('/account/password', [$account, 'changePassword']);
+    $router->get('/account/totp', [$account, 'totpForm']);
+    $router->post('/account/totp', [$account, 'totpConfirm']);
+    $router->post('/account/totp/remove', [$account, 'totpRemove']);
+    $router->post('/account/recovery-codes', [$account, 'recoveryRegenerate']);
+
+    // Administration
+    $router->get('/admin', [$admin, 'dashboard']);
+    $router->get('/admin/users', [$users, 'index']);
+    $router->get('/admin/users/new', [$users, 'createForm']);
+    $router->post('/admin/users/new', [$users, 'create']);
+    $router->get('/admin/users/{uuid}', [$users, 'show']);
+    $router->post('/admin/users/{uuid}', [$users, 'update']);
+    $router->post('/admin/users/{uuid}/{action}', [$users, 'action']);
+    $router->get('/admin/settings', [$admin, 'settings']);
+    $router->post('/admin/settings', [$admin, 'saveSettings']);
+    $router->get('/admin/modules', [$admin, 'modules']);
+    $router->post('/admin/modules/{id}', [$admin, 'toggleModule']);
+    $router->get('/admin/audit', [$admin, 'audit']);
+    $router->get('/admin/audit/export', [$admin, 'auditExport']);
+    $router->post('/admin/audit/verify', [$admin, 'auditVerify']);
+    $router->get('/admin/mail', [$admin, 'mail']);
+    $router->post('/admin/mail/test', [$admin, 'mailTest']);
 };

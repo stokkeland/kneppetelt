@@ -7,18 +7,31 @@
  * @var string $productName
  * @var array<string, array{id: string, name: string, type: string, css: string}> $themes
  * @var string $defaultTheme
+ * @var string|null $userTheme
  * @var string|null $customCss
  * @var string $sourceUrl
  * @var string $year
  * @var string|null $title
+ * @var \Kneppetelt\Users\User|null $currentUser
+ * @var list<array{type: string, key: string, params: array<string, string|int>}> $flash
  */
 ?>
 <!DOCTYPE html>
-<html lang="en" data-themes="<?= $h->e(implode(' ', array_keys($themes))) ?>" data-theme-default="<?= $h->e($defaultTheme) ?>">
+<html lang="en"
+      data-themes="<?= $h->e(implode(' ', array_keys($themes))) ?>"
+      data-theme-default="<?= $h->e($defaultTheme) ?>"
+<?php if ($currentUser !== null) : ?>
+      data-theme-user="<?= $h->e($userTheme ?? 'auto') ?>"
+      data-theme-save="<?= $h->url('/account/theme') ?>"
+<?php endif ?>
+>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+<?php if ($currentUser !== null) : ?>
+    <meta name="csrf-token" content="<?= $h->e($h->csrfToken()) ?>">
+<?php endif ?>
     <title><?= isset($title) ? $h->e($title) . ' · ' : '' ?><?= $h->e($productName) ?></title>
     <link rel="stylesheet" href="<?= $h->asset('assets/css/base.css') ?>">
 <?php foreach ($themes as $theme) : ?>
@@ -28,16 +41,35 @@
     <link rel="stylesheet" href="<?= $h->asset($customCss) ?>">
 <?php endif ?>
     <script src="<?= $h->asset('assets/js/theme.js') ?>"></script>
+    <script src="<?= $h->asset('assets/js/app.js') ?>" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main"><?= $h->t('layout.skip_to_content') ?></a>
     <header class="site-header">
         <div class="container site-header__inner">
             <a class="brand" href="<?= $h->url('/') ?>"><?= $h->e($productName) ?></a>
+<?php if ($currentUser !== null) : ?>
+            <nav class="site-nav" aria-label="<?= $h->t('layout.main_menu') ?>">
+                <a href="<?= $h->url('/app') ?>"><?= $h->t('nav.home') ?></a>
+<?php if ($currentUser->isAdmin()) : ?>
+                <a href="<?= $h->url('/admin') ?>"><?= $h->t('nav.admin') ?></a>
+<?php endif ?>
+                <a href="<?= $h->url('/account') ?>"><?= $h->t('nav.account') ?></a>
+                <form method="post" action="<?= $h->url('/logout') ?>" class="inline-form">
+                    <?= $h->csrf() ?>
+                    <button type="submit" class="link-button"><?= $h->t('nav.logout') ?></button>
+                </form>
+            </nav>
+<?php endif ?>
         </div>
     </header>
 
     <main id="main" class="site-main container">
+<?php foreach ($flash as $message) : ?>
+        <div class="alert alert--<?= $h->e($message['type']) ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>">
+            <?= $h->t($message['key'], $message['params']) ?>
+        </div>
+<?php endforeach ?>
 <?= $content ?>
     </main>
 

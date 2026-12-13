@@ -6,7 +6,7 @@
     <file>tests</file>
     <file>index.php</file>
     <file>config</file>
-    <file>lang</file>
+    <!-- lang/ is plain message strings: long lines are expected there. -->
     <arg name="extensions" value="php"/>
     <rule ref="PSR12"/>
     <rule ref="Generic.Files.LineLength">

@@ -7,10 +7,38 @@ namespace Kneppetelt\Core;
 /** Helpers available in every template as `$h`. */
 final class ViewHelpers
 {
+    private ?Session $session = null;
+
     public function __construct(
         private readonly Url $url,
         private readonly Translator $translator,
     ) {
+    }
+
+    public function useSession(?Session $session): void
+    {
+        $this->session = $session;
+    }
+
+    /** The hidden CSRF field every POST form must include. */
+    public function csrf(): string
+    {
+        return '<input type="hidden" name="_csrf" value="' . $this->e($this->csrfToken()) . '">';
+    }
+
+    public function csrfToken(): string
+    {
+        return $this->session?->csrfToken() ?? '';
+    }
+
+    /** Formats a UTC 'Y-m-d H:i:s' value from the database for display. */
+    public function datetime(?string $utc): string
+    {
+        if ($utc === null || $utc === '') {
+            return '';
+        }
+
+        return $this->e(substr($utc, 0, 16) . ' UTC');
     }
 
     /** Escapes text for HTML content and attribute values. */
@@ -27,6 +55,17 @@ final class ViewHelpers
     public function t(string $key, array $params = []): string
     {
         return $this->e($this->translator->get($key, $params));
+    }
+
+    /**
+     * Translated text WITHOUT HTML escaping: only for plain-text output such as
+     * the text part of emails. Never use it in HTML.
+     *
+     * @param array<string, string|int|float> $params
+     */
+    public function text(string $key, array $params = []): string
+    {
+        return $this->translator->get($key, $params);
     }
 
     /**

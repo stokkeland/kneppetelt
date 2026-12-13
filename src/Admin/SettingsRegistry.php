@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Admin;
+
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Core\Settings;
+use Kneppetelt\Core\Themes;
+use Kneppetelt\Modules\ModuleRegistry;
+
+/**
+ * The settings admins may change at runtime, with their types and limits.
+ * Used by the admin settings page and `bin/kneppetelt settings`.
+ *
+ * Every setting here also has a default in config/defaults.php.
+ */
+final class SettingsRegistry
+{
+    public function __construct(
+        private readonly Settings $settings,
+        private readonly AuditLog $audit,
+        private readonly Themes $themes,
+        private readonly ModuleRegistry $modules,
+    ) {
+    }
+
+    /**
+     * Setting definitions, grouped for display. Types: string, email, int,
+     * bool, choice, multi, secret.
+     *
+     * @return array<string, array<string, array{type: string, min?: int, max?: int, options?: list<string>}>>
+     */
+    public function groups(): array
+    {
+        $themeIds = array_keys($this->themes->available($this->allThemeIds()));
+
+        return [
+            'general' => [
+                'branding.product_name' => ['type' => 'string', 'min' => 1, 'max' => 60],
+                'themes.available' => ['type' => 'multi', 'options' => $themeIds],
+                'themes.default' => ['type' => 'choice', 'options' => ['auto', ...$themeIds]],
+            ],
+            'security' => [
+                'mfa.guest.required' => ['type' => 'bool'],
+                'auth.password_min_length' => ['type' => 'int', 'min' => 12, 'max' => 128],
+                'auth.lockout_threshold' => ['type' => 'int', 'min' => 3, 'max' => 20],
+                'auth.lockout_minutes' => ['type' => 'int', 'min' => 1, 'max' => 1440],
+                'session.idle_minutes_corp' => ['type' => 'int', 'min' => 5, 'max' => 480],
+                'session.idle_minutes_guest' => ['type' => 'int', 'min' => 5, 'max' => 240],
+                'session.absolute_hours' => ['type' => 'int', 'min' => 1, 'max' => 72],
+            ],
+            'email' => [
+                'mail.driver' => ['type' => 'choice', 'options' => $this->modules->enabledMailDrivers()],
+                'mail.from_email' => ['type' => 'email'],
+                'mail.from_name' => ['type' => 'string', 'min' => 1, 'max' => 100],
+                'mail.resend_api_key' => ['type' => 'secret'],
+                'mail.sendgrid_api_key' => ['type' => 'secret'],
+            ],
+            'retention' => [
+                'audit.retention_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
+            ],
+        ];
+    }
+
+    /** @return array{type: string, min?: int, max?: int, options?: list<string>}|null */
+    public function definition(string $key): ?array
+    {
+        foreach ($this->groups() as $settings) {
+            if (isset($settings[$key])) {
+                return $settings[$key];
+            }
+        }
+
+        return null;
+    }
+
+    /** The current value for display. Secrets are never returned, only whether one is set. */
+    public function displayValue(string $key): mixed
+    {
+        $definition = $this->definition($key);
+        if (($definition['type'] ?? '') === 'secret') {
+            $value = $this->settings->get($key, '');
+
+            return is_string($value) && $value !== '';
+        }
+
+        return $this->settings->get($key);
+    }
+
+    /**
+     * Validates and stores one setting. Returns a lang key describing the
+     * problem, or null on success. An empty secret means "keep the current one".
+     */
+    public function update(string $key, mixed $raw, Actor $actor): ?string
+    {
+        $definition = $this->definition($key);
+        if ($definition === null) {
+            return 'settings.error.unknown';
+        }
+
+        $type = $definition['type'];
+        if ($type === 'secret') {
+            $raw = is_string($raw) ? trim($raw) : '';
+            if ($raw === '') {
+                return null;
+            }
+            $this->settings->setSecret($key, $raw, $actor->userId);
+            $this->audit->record($actor, 'settings.update', 'setting', $key, ['secret' => true]);
+
+            return null;
+        }
+
+        [$value, $error] = self::coerce($type, $raw, $definition);
+        if ($error !== null) {
+            return $error;
+        }
+        if ($key === 'themes.available' && $value === []) {
+            return 'settings.error.need_theme';
+        }
+
+        $old = $this->settings->get($key);
+        if ($old === $value) {
+            return null;
+        }
+        $this->settings->set($key, $value, $actor->userId);
+        $this->audit->record($actor, 'settings.update', 'setting', $key, ['from' => $old, 'to' => $value]);
+
+        return null;
+    }
+
+    /**
+     * @param array{type: string, min?: int, max?: int, options?: list<string>} $definition
+     * @return array{0: mixed, 1: ?string}
+     */
+    private static function coerce(string $type, mixed $raw, array $definition): array
+    {
+        switch ($type) {
+            case 'bool':
+                return [in_array($raw, [true, 1, '1', 'on', 'true', 'yes'], true), null];
+            case 'int':
+                if (!is_scalar($raw) || filter_var($raw, FILTER_VALIDATE_INT) === false) {
+                    return [null, 'settings.error.int'];
+                }
+                $int = (int) $raw;
+                if ($int < ($definition['min'] ?? PHP_INT_MIN) || $int > ($definition['max'] ?? PHP_INT_MAX)) {
+                    return [null, 'settings.error.range'];
+                }
+
+                return [$int, null];
+            case 'email':
+                $email = is_string($raw) ? trim($raw) : '';
+
+                return filter_var($email, FILTER_VALIDATE_EMAIL) === false ? [null, 'settings.error.email'] : [$email, null];
+            case 'choice':
+                return in_array($raw, $definition['options'] ?? [], true) ? [$raw, null] : [null, 'settings.error.choice'];
+            case 'multi':
+                $values = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : [];
+                foreach ($values as $value) {
+                    if (!in_array($value, $definition['options'] ?? [], true)) {
+                        return [null, 'settings.error.choice'];
+                    }
+                }
+
+                return [array_values(array_unique($values)), null];
+            default:
+                $text = is_string($raw) ? trim($raw) : '';
+                $length = mb_strlen($text);
+                if ($length < ($definition['min'] ?? 0) || $length > ($definition['max'] ?? 1000)) {
+                    return [null, 'settings.error.length'];
+                }
+
+                return [$text, null];
+        }
+    }
+
+    /** @return list<string> */
+    private function allThemeIds(): array
+    {
+        $ids = [];
+        foreach (glob(dirname(__DIR__, 2) . '/themes/*/theme.css') ?: [] as $file) {
+            $ids[] = basename(dirname($file));
+        }
+        sort($ids);
+
+        return $ids;
+    }
+}

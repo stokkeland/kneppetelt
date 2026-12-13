@@ -6,9 +6,14 @@ Kneppetelt lets a business send files to staff, clients and the public, and rece
 from them, through expiring links that never reveal where the files are stored. It runs on
 a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
 
-> **Status: early development.** The project skeleton exists (phase 0): routing, themes,
-> configuration, database migrations and the `bin/kneppetelt` tool. Sign-in and file
-> sharing are not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
+> **Status: early development.** Phases 0 and 1 are built:
+> - local accounts, with a second sign-in step by authenticator app or emailed code
+> - an admin area
+> - email through Resend or SendGrid
+> - a tamper-evident audit log
+> - the `bin/kneppetelt` tool
+>
+> File sharing is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
 > build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
 > [CHANGELOG.md](CHANGELOG.md).
 

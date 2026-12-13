@@ -74,6 +74,8 @@ final class SystemCheck
             PHP_VERSION . ' (need ' . self::MIN_PHP . ' or newer)',
         );
 
+        $this->result('Password hashing (Argon2id)', defined('PASSWORD_ARGON2ID'), 'available', 'PHP was built without Argon2id support');
+
         foreach (self::EXTENSIONS as $extension) {
             $this->result("PHP extension {$extension}", extension_loaded($extension), 'loaded', 'missing');
         }
@@ -186,6 +188,34 @@ final class SystemCheck
         }
         $pending = count($migrator->pending());
         $this->add('Migrations', $pending === 0 ? 'ok' : 'fail', $pending === 0 ? 'up to date' : "{$pending} pending: run `bin/kneppetelt migrate`");
+        if ($pending > 0) {
+            return;
+        }
+
+        $settings = new \Kneppetelt\Core\Settings($config, $db);
+        $driver = (string) $settings->get('mail.driver', 'log');
+        $this->result('Email', $driver !== 'log', "sent with {$driver}", "driver is 'log': emails are written to var/log/mail.log, not sent", 'warn');
+
+        $lastCron = $db->fetchValue("SELECT UNIX_TIMESTAMP(last_finished_at) FROM cron_state WHERE task = 'mail.send'");
+        $this->result(
+            'Cron',
+            $lastCron !== null && time() - (int) $lastCron < 600,
+            'running',
+            $lastCron === null ? 'has never run: add the crontab line (see `bin/kneppetelt help cron`)' : 'has not run for over 10 minutes',
+            'warn',
+        );
+
+        $admins = (int) $db->fetchValue("SELECT COUNT(*) FROM users WHERE user_type = 'admin' AND status = 'active'");
+        $this->result(
+            'Administrators',
+            $admins > 0,
+            "{$admins} active",
+            'none active: create one with `bin/kneppetelt user:create --type=admin --totp`',
+            'warn',
+        );
+
+        $audit = (new \Kneppetelt\Audit\AuditLog($db))->verify();
+        $this->result('Audit log integrity', $audit['ok'], "{$audit['rows']} records intact", (string) $audit['problem']);
     }
 
     private function checkHttp(string $baseUrl, bool $verifyTls): void

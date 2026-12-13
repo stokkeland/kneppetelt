@@ -8,6 +8,9 @@ namespace Kneppetelt\Core;
  * Runtime settings: values admins change from the UI or CLI, stored in the
  * `settings` table as JSON. A setting not stored in the database falls back to
  * the file configuration ({@see Config}), so every setting has a default.
+ *
+ * Secret settings (API keys) are stored encrypted with the app key as
+ * `{"enc": "v1:..."}` and decrypted on read.
  */
 final class Settings
 {
@@ -17,6 +20,7 @@ final class Settings
     public function __construct(
         private readonly Config $config,
         private readonly ?Database $db,
+        private readonly ?Crypto $crypto = null,
     ) {
     }
 
@@ -24,10 +28,21 @@ final class Settings
     {
         $stored = $this->stored();
         if (array_key_exists($key, $stored)) {
-            return $stored[$key];
+            $value = $stored[$key];
+            if (is_array($value) && array_keys($value) === ['enc'] && is_string($value['enc'])) {
+                return $this->crypto?->decrypt($value['enc'], 'setting:' . $key);
+            }
+
+            return $value;
         }
 
         return $this->config->get($key, $default);
+    }
+
+    /** True if an admin has stored a value (rather than the file default applying). */
+    public function isStored(string $key): bool
+    {
+        return array_key_exists($key, $this->stored());
     }
 
     /** Stores a runtime setting. $updatedBy is the acting user's id, if any. */
@@ -44,6 +59,15 @@ final class Settings
             [$key, json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $updatedBy],
         );
         $this->stored = null;
+    }
+
+    /** Stores a secret, encrypted with the app key. */
+    public function setSecret(string $key, string $value, ?int $updatedBy = null): void
+    {
+        if ($this->crypto === null) {
+            throw new \RuntimeException('Secrets cannot be saved without the app key.');
+        }
+        $this->set($key, ['enc' => $this->crypto->encrypt($value, 'setting:' . $key)], $updatedBy);
     }
 
     /** Removes a runtime setting, so the file configuration applies again. */

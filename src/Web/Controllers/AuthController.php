@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Web\Controllers;
+
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Auth\Authenticator;
+use Kneppetelt\Auth\MfaService;
+use Kneppetelt\Auth\PasswordTokens;
+use Kneppetelt\Core\App;
+use Kneppetelt\Core\Request;
+use Kneppetelt\Core\Response;
+use Kneppetelt\Core\SessionManager;
+use Kneppetelt\Core\UserError;
+use Kneppetelt\Users\UserService;
+
+/** Login, second factor, logout, forgotten password, invitation links. */
+final class AuthController
+{
+    public function home(Request $request, App $app): Response
+    {
+        return $app->redirect($request->user !== null ? '/app' : '/login');
+    }
+
+    public function loginForm(Request $request, App $app): Response
+    {
+        if ($request->user !== null) {
+            return $app->redirect('/app');
+        }
+
+        return $app->render($request, 'auth/login', ['title' => $app->translator->get('login.title'), 'email' => '']);
+    }
+
+    public function login(Request $request, App $app): Response
+    {
+        $session = $app->session($request);
+        $email = trim($request->input('email'));
+        $auth = $app->services->get(Authenticator::class);
+        $result = $auth->attemptPassword($email, $request->input('password'), $request, $session);
+
+        if ($result === Authenticator::RESULT_OK) {
+            return $this->afterLogin($request, $app);
+        }
+        if ($result === Authenticator::RESULT_MFA) {
+            $user = $auth->pendingUser($session);
+            $mfa = $app->services->get(MfaService::class);
+            if ($user !== null && $mfa->methods($user)[0] === 'email') {
+                try {
+                    $mfa->sendEmailCode($user, Actor::user($user, $request));
+                } catch (UserError $e) {
+                    $session->flash('error', $e->key, $e->params);
+                }
+            }
+
+            return $app->redirect('/login/mfa');
+        }
+
+        $message = match ($result) {
+            Authenticator::RESULT_LOCKED => 'login.error.locked',
+            Authenticator::RESULT_RATE_LIMITED => 'login.error.rate_limited',
+            default => 'login.error.invalid',
+        };
+
+        return $app->render($request, 'auth/login', [
+            'title' => $app->translator->get('login.title'),
+            'email' => $email,
+            'error' => $message,
+        ], 422);
+    }
+
+    public function mfaForm(Request $request, App $app): Response
+    {
+        $user = $app->services->get(Authenticator::class)->pendingUser($app->session($request));
+        if ($user === null) {
+            return $app->redirect('/login');
+        }
+
+        $methods = $app->services->get(MfaService::class)->methods($user);
+        $method = $request->queryValue('method');
+
+        return $app->render($request, 'auth/mfa', [
+            'title' => $app->translator->get('mfa.title'),
+            'methods' => $methods,
+            'method' => in_array($method, $methods, true) ? $method : ($methods[0] ?? 'email'),
+            'email' => $user->email,
+        ]);
+    }
+
+    public function mfa(Request $request, App $app): Response
+    {
+        $session = $app->session($request);
+        $auth = $app->services->get(Authenticator::class);
+        $user = $auth->pendingUser($session);
+        if ($user === null) {
+            $session->flash('error', 'mfa.error.expired');
+
+            return $app->redirect('/login');
+        }
+
+        $method = $request->input('method');
+        $result = $auth->attemptSecondFactor($user, $method, $request->input('code'), $request, $session);
+        if ($result === Authenticator::RESULT_OK) {
+            if ($method === 'recovery') {
+                $session->flash('warning', 'mfa.recovery_used', [
+                    'count' => $app->services->get(MfaService::class)->recoveryCodesLeft($user),
+                ]);
+            }
+            $request->user = $user;
+
+            return $this->afterLogin($request, $app);
+        }
+        if ($result === Authenticator::RESULT_LOCKED) {
+            $session->logout();
+            $session->flash('error', 'login.error.locked');
+
+            return $app->redirect('/login');
+        }
+
+        $session->flash('error', $result === Authenticator::RESULT_RATE_LIMITED ? 'login.error.rate_limited' : 'mfa.error.invalid');
+
+        return $app->redirect('/login/mfa', ['method' => $method]);
+    }
+
+    public function mfaSendEmail(Request $request, App $app): Response
+    {
+        $session = $app->session($request);
+        $user = $app->services->get(Authenticator::class)->pendingUser($session);
+        if ($user === null) {
+            return $app->redirect('/login');
+        }
+
+        try {
+            $app->services->get(MfaService::class)->sendEmailCode($user, Actor::user($user, $request));
+            $session->flash('success', 'mfa.email_sent');
+        } catch (UserError $e) {
+            $session->flash('error', $e->key, $e->params);
+        }
+
+        return $app->redirect('/login/mfa', ['method' => 'email']);
+    }
+
+    public function logout(Request $request, App $app): Response
+    {
+        $app->services->get(Authenticator::class)->logout($request->user, $app->session($request), $request);
+
+        return $app->redirect('/login');
+    }
+
+    public function forgotForm(Request $request, App $app): Response
+    {
+        return $app->render($request, 'auth/forgot', ['title' => $app->translator->get('forgot.title')]);
+    }
+
+    public function forgot(Request $request, App $app): Response
+    {
+        $email = trim($request->input('email'));
+        if ($email !== '') {
+            $app->services->get(UserService::class)->requestPasswordReset(
+                $email,
+                Actor::anonymous($request, mb_substr($email, 0, 254)),
+                SessionManager::clientIp($request) ?? 'unknown',
+            );
+        }
+        // Same answer whether or not the address has an account.
+        $app->session($request)->flash('success', 'forgot.sent');
+
+        return $app->redirect('/login');
+    }
+
+    public function setPasswordForm(Request $request, App $app): Response
+    {
+        $found = $app->services->get(PasswordTokens::class)->peek((string) $request->param('token'));
+        if ($found === null) {
+            return $app->render($request, 'auth/link_invalid', ['title' => $app->translator->get('set_password.invalid_title')], 404);
+        }
+
+        return $app->render($request, 'auth/set_password', [
+            'title' => $app->translator->get('set_password.title'),
+            'purpose' => $found['purpose'],
+            'email' => $found['user']->email,
+            'breakGlass' => $found['user']->breakGlass,
+        ]);
+    }
+
+    public function setPassword(Request $request, App $app): Response
+    {
+        $token = (string) $request->param('token');
+        $tokens = $app->services->get(PasswordTokens::class);
+        $found = $tokens->peek($token);
+        if ($found === null) {
+            return $app->render($request, 'auth/link_invalid', ['title' => $app->translator->get('set_password.invalid_title')], 404);
+        }
+
+        $user = $found['user'];
+        $password = $request->input('password');
+        $error = null;
+        if (!hash_equals($password, $request->input('password_confirm'))) {
+            $error = ['key' => 'password.mismatch', 'params' => []];
+        } else {
+            try {
+                $users = $app->services->get(UserService::class);
+                // Check the policy first, so a rejected password does not use up the link.
+                $users->checkPassword($password, $user->email, $user->breakGlass);
+                if (!$tokens->consume($token)) {
+                    throw new UserError('set_password.used');
+                }
+                $users->setPassword($user, $password, Actor::anonymous($request, $user->email));
+            } catch (UserError $e) {
+                $error = ['key' => $e->key, 'params' => $e->params];
+            }
+        }
+
+        if ($error !== null) {
+            return $app->render($request, 'auth/set_password', [
+                'title' => $app->translator->get('set_password.title'),
+                'purpose' => $found['purpose'],
+                'email' => $user->email,
+                'breakGlass' => $user->breakGlass,
+                'error' => $error['key'],
+                'errorParams' => $error['params'],
+            ], 422);
+        }
+
+        $app->session($request)->flash('success', 'set_password.done');
+
+        return $app->redirect('/login');
+    }
+
+    private function afterLogin(Request $request, App $app): Response
+    {
+        $session = $app->session($request);
+        $returnTo = $session->get('return_to');
+        $session->remove('return_to');
+
+        // Only same-site paths: never redirect to another host after login.
+        if (is_string($returnTo) && preg_match('#^/[A-Za-z0-9/_.-]*$#', $returnTo) === 1 && !str_starts_with($returnTo, '//')) {
+            return $app->redirect($returnTo);
+        }
+
+        return $app->redirect('/app');
+    }
+}

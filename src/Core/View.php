@@ -45,6 +45,8 @@ final class View
     {
         $file = $this->resolve($template);
         $data['h'] = $this->helpers;
+        // Templates call $partial('partials/pager', [...]) to render another template inline.
+        $data['partial'] = fn (string $name, array $vars = []): string => $this->renderFile($name, $vars + $this->shared);
 
         ob_start();
         try {
