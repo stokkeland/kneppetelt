@@ -19,6 +19,22 @@
         }
     });
 
+    // Show <time data-local> (rendered in UTC) in the browser's time zone.
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Intl || !Intl.DateTimeFormat) {
+            return;
+        }
+        var format = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        var times = document.querySelectorAll('time[data-local]');
+        for (var i = 0; i < times.length; i++) {
+            var date = new Date(times[i].getAttribute('datetime'));
+            if (!isNaN(date.getTime())) {
+                times[i].title = times[i].textContent;
+                times[i].textContent = format.format(date);
+            }
+        }
+    });
+
     document.addEventListener('click', function (event) {
         var button = event.target.closest ? event.target.closest('[data-copy], [data-print]') : null;
         if (!button) {

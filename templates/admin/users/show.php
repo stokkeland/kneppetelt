@@ -21,7 +21,7 @@ $base = '/admin/users/' . $user->uuid;
             <dd>
                 <?= $h->t('user.status.' . $user->status) ?>
 <?php if ($user->isLocked()) : ?>
-                <span class="badge badge--danger"><?= $h->t('user.locked_until', ['time' => substr((string) $user->lockedUntil, 0, 16)]) ?></span>
+                <span class="badge badge--danger"><?= $h->t('user.locked_until') . ' ' . $h->datetime($user->lockedUntil) ?></span>
 <?php endif ?>
             </dd>
             <dt><?= $h->t('admin.users.created_at') ?></dt><dd><?= $h->datetime($user->createdAt) ?></dd>

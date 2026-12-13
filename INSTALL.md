@@ -80,6 +80,11 @@ sudo ufw enable
 Accurate time matters: authenticator-app codes are time-based, and a clock that is off by
 more than 30 seconds makes sign-in fail.
 
+The server's time zone does not matter to Kneppetelt: it stores and compares everything in
+UTC and shows each user times in their own zone (from their browser, or chosen on their
+account page). Pick whatever zone suits your logs. `bin/kneppetelt check` reports the
+clocks and zones it sees.
+
 ## 3. Install packages
 
 ```bash
@@ -141,6 +146,7 @@ date.timezone = UTC
 upload_max_filesize = 16M
 post_max_size = 16M
 
+; Kneppetelt always works in UTC itself; this only affects PHP's own messages.
 ; Finishing an upload hashes and virus-scans the file. 5 minutes covers 100 MB
 ; scans on modest hardware. (Time spent streaming downloads does not count.)
 max_execution_time = 300

@@ -9,10 +9,22 @@ final class ViewHelpers
 {
     private ?Session $session = null;
 
+    /** The viewer's chosen time zone, or null to let the browser decide. */
+    private ?\DateTimeZone $timezone = null;
+
     public function __construct(
         private readonly Url $url,
         private readonly Translator $translator,
     ) {
+    }
+
+    public function useTimezone(?string $timezone): void
+    {
+        try {
+            $this->timezone = $timezone === null || $timezone === '' ? null : new \DateTimeZone($timezone);
+        } catch (\Exception) {
+            $this->timezone = null;
+        }
     }
 
     public function useSession(?Session $session): void
@@ -37,14 +49,31 @@ final class ViewHelpers
         return $this->e(\Kneppetelt\Files\UploadService::formatBytes($bytes));
     }
 
-    /** Formats a UTC 'Y-m-d H:i:s' value from the database for display. */
+    /**
+     * A UTC 'Y-m-d H:i:s' value from the database, as a <time> element shown in
+     * the viewer's time zone: the one chosen on their account page, or else the
+     * browser's (assets/js/app.js converts it; without JavaScript it reads UTC).
+     */
     public function datetime(?string $utc): string
     {
         if ($utc === null || $utc === '') {
             return '';
         }
+        try {
+            $time = new \DateTimeImmutable(substr($utc, 0, 19), new \DateTimeZone('UTC'));
+        } catch (\Exception) {
+            return $this->e($utc);
+        }
+        $iso = $time->format('Y-m-d\TH:i:s\Z');
 
-        return $this->e(substr($utc, 0, 16) . ' UTC');
+        if ($this->timezone !== null) {
+            $local = $time->setTimezone($this->timezone);
+
+            return '<time datetime="' . $iso . '" title="' . $this->e($time->format('Y-m-d H:i') . ' UTC') . '">'
+                . $this->e($local->format('Y-m-d H:i T')) . '</time>';
+        }
+
+        return '<time datetime="' . $iso . '" data-local>' . $this->e($time->format('Y-m-d H:i') . ' UTC') . '</time>';
     }
 
     /** Escapes text for HTML content and attribute values. */

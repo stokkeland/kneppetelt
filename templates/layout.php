@@ -14,6 +14,7 @@
  * @var string|null $title
  * @var \Kneppetelt\Users\User|null $currentUser
  * @var list<array{type: string, key: string, params: array<string, string|int>}> $flash
+ * @var bool $showFooter
  */
 ?>
 <!DOCTYPE html>
@@ -48,6 +49,7 @@
     <header class="site-header">
         <div class="container site-header__inner">
             <a class="brand" href="<?= $h->url('/') ?>"><?= $h->e($productName) ?></a>
+            <div class="site-header__right">
 <?php if ($currentUser !== null) : ?>
             <nav class="site-nav" aria-label="<?= $h->t('layout.main_menu') ?>">
                 <a href="<?= $h->url('/app') ?>"><?= $h->t('nav.home') ?></a>
@@ -61,6 +63,18 @@
                 </form>
             </nav>
 <?php endif ?>
+<?php if (count($themes) > 1) : ?>
+            <label class="theme-picker">
+                <span class="visually-hidden"><?= $h->t('layout.theme') ?></span>
+                <select id="theme-select" title="<?= $h->t('layout.theme') ?>">
+                    <option value="auto"><?= $h->t('layout.theme_auto') ?></option>
+<?php foreach ($themes as $theme) : ?>
+                    <option value="<?= $h->e($theme['id']) ?>"><?= $h->e($theme['name']) ?></option>
+<?php endforeach ?>
+                </select>
+            </label>
+<?php endif ?>
+            </div>
         </div>
     </header>
 
@@ -73,6 +87,7 @@
 <?= $content ?>
     </main>
 
+<?php if ($showFooter) : ?>
     <footer class="site-footer">
         <div class="container site-footer__inner">
             <p class="site-footer__legal">
@@ -81,18 +96,10 @@
                 · <a href="<?= $h->e($sourceUrl) ?>" rel="noopener"><?= $h->t('layout.source_code') ?></a>
                 (<abbr title="GNU Affero General Public License v3.0">AGPL-3.0</abbr>)
             </p>
-<?php if (count($themes) > 1) : ?>
-            <label class="theme-picker">
-                <span><?= $h->t('layout.theme') ?></span>
-                <select id="theme-select">
-                    <option value="auto"><?= $h->t('layout.theme_auto') ?></option>
-<?php foreach ($themes as $theme) : ?>
-                    <option value="<?= $h->e($theme['id']) ?>"><?= $h->e($theme['name']) ?></option>
-<?php endforeach ?>
-                </select>
-            </label>
-<?php endif ?>
         </div>
     </footer>
+<?php else : ?>
+    <!-- Kneppetelt · © <?= $h->e($year) ?> J.T. Stokkeland · Source: <?= $h->e($sourceUrl) ?> (AGPL-3.0) -->
+<?php endif ?>
 </body>
 </html>

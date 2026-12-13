@@ -52,11 +52,14 @@ spaces, groups, the file browser, chunked uploads and ClamAV scanning. Next is p
 7. **All UI text goes through `lang/en.php`** (English only for now). Use `$h->t()` in HTML and
    `$h->text()` only in plain-text email templates. `tests/Unit/LangTest.php` fails on missing
    keys.
-8. **Cryptography** follows [docs/plan/06-security.md](docs/plan/06-security.md):
+8. **Times are UTC everywhere** (PHP, database sessions, stored values). Print dates in
+   templates only with `$h->datetime()`, which shows them in the viewer's zone. Never format a
+   date for display with `date()` or `substr()`.
+9. **Cryptography** follows [docs/plan/06-security.md](docs/plan/06-security.md):
    - Use only libsodium, `random_bytes`, `password_hash` (Argon2id) and SHA-256/SHA3-256.
      Never write your own crypto.
    - Never log tokens, passwords or file contents.
-9. **Web, API and CLI share one service layer**, which does authorization and audit
+10. **Web, API and CLI share one service layer**, which does authorization and audit
    logging. Controllers and commands stay thin.
    - Services are wired in `src/services.php` and fetched with `$app->services->get(Foo::class)`.
    - A rule that refuses an action throws `UserError('lang.key')`. Controllers turn it into a
@@ -64,11 +67,11 @@ spaces, groups, the file browser, chunked uploads and ClamAV scanning. Next is p
    - **Write audit records after the change commits, never inside a transaction.** `AuditLog`
      refuses, because writing mid-transaction could fork the hash chain.
    - Every state change gets an audit record. Never put passwords, tokens or codes in its details.
-10. **Every file permission check goes through `Kneppetelt\Files\Policy`**; never test roles
+11. **Every file permission check goes through `Kneppetelt\Files\Policy`**; never test roles
     inline. Every file operation goes through `FileService` (rules, storage and audit together).
-11. **No byte reaches a browser before its virus scan** (`Item::isReleased()`), and downloads
+12. **No byte reaches a browser before its virus scan** (`Item::isReleased()`), and downloads
     are always attachments with a sandbox CSP. Never expose storage paths or Azure URLs.
-12. Copyright: J.T. Stokkeland, AGPL-3.0. The footer must keep the source link, because
+13. Copyright: J.T. Stokkeland, AGPL-3.0. The footer must keep the source link, because
     the AGPL requires offering the source to network users.
 
 ## Layout

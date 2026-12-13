@@ -175,6 +175,24 @@ from `local.php` (see [06-security.md](06-security.md)).
   logo, product name and accent color without writing CSS.
 - A `themes/custom/` folder, gitignored, holds operator-specific CSS that survives upgrades.
 
+## Time and time zones
+
+Users may be in different time zones; the server, the database and the application are not.
+
+- **Everything is stored and compared in UTC.** PHP runs with the UTC zone set at start-up
+  (there is no time zone setting), and every database connection sets `time_zone = '+00:00'`.
+  The OS and MariaDB server defaults therefore do not matter.
+- **Times are shown in each user's zone.** Templates print dates with `$h->datetime()`, which
+  outputs a `<time datetime="...Z">` element:
+  - if the user picked a zone on their account page, it is rendered in that zone on the server;
+  - otherwise it is rendered in UTC and `assets/js/app.js` converts it to the browser's zone
+    (with the UTC value kept as a tooltip). Without JavaScript the reader sees UTC, labelled.
+- **Emails** that mention a time (for example a link's expiry, from phase 3) use the
+  recipient's zone when they have an account with one set, and otherwise UTC, labelled as such.
+- **Clocks matter more than zones**: sign-in codes are time-based and links expire.
+  `bin/kneppetelt check` compares the PHP and MariaDB clocks and, on Linux, whether the OS
+  clock is synchronized (NTP), and shows the zone settings for information.
+
 ## Front end
 
 - Pages are rendered on the server. Plain JavaScript handles the few interactions (uploads,

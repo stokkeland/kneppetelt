@@ -30,7 +30,7 @@
     <tbody>
 <?php foreach ($rows as $row) : ?>
         <tr>
-            <td class="nowrap"><?= $h->e(substr((string) $row['created_at'], 0, 16)) ?></td>
+            <td class="nowrap"><?= $h->datetime((string) $row['created_at']) ?></td>
             <td><?= $h->e($row['to_email']) ?></td>
             <td><?= $h->e($row['subject']) ?></td>
             <td><span class="badge badge--<?= ['sent' => 'success', 'failed' => 'danger', 'pending' => 'info', 'sending' => 'info'][$row['status']] ?? 'muted' ?>"><?= $h->e($row['status']) ?></span></td>

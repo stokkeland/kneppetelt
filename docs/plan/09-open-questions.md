@@ -75,6 +75,19 @@ These questions came from the classification feature and from answer 12.
 | 26 | Files too large to virus-scan (over 4 GB)? | "as proposed". Allowed in standard spaces, marked "not scanned"; refused in sensitive spaces. | [05](05-sharing-and-receiving.md#upload-safety) |
 | 27 | Automatic accounts from domain rules: staff only, admin by manual assignment or Entra app role? | "admin role should ONLY be assigned manually in this app." | [03](03-data-model.md), [04](04-auth-and-access.md#just-in-time-provisioning-in-v1), [06](06-security.md): no Entra app-role mapping |
 
+## Part C: Owner requests (round 3, after the first install)
+
+| Request | Decision | Applied in |
+|---------|----------|------------|
+| Option to hide the footer ("Powered by", copyright) | Setting `layout.show_footer` (on by default). When off, the notice stays in the page source as an HTML comment. | Settings page, `templates/layout.php` |
+| Theme picker in the header instead of the footer | Moved to the right of the header, for everyone. | `templates/layout.php` |
+| `check` failed with "Front page: HTTP 303" | Was a bug in `check`: the front page redirects to `/login` since phase 1. It now tests `/login`. | `SystemCheck` |
+| Be time-zone agnostic: UTC on the system, local time for users | Everything in UTC; dates shown in the user's chosen zone or the browser's; `check` reports clocks and zones. | [02](02-architecture.md#time-and-time-zones) |
+
+Note on the footer: the copyright holder may hide it. For anyone else running a modified
+copy for network users, the AGPL-3.0 requires offering them the source; the HTML comment
+alone may not be enough there.
+
 ## Open questions
 
 None at the moment. New questions that come up during the build will be added here.

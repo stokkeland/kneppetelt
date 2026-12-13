@@ -16,7 +16,7 @@
 <?php if (is_array($verify)) : ?>
 <div class="alert alert--<?= $verify['ok'] ? 'success' : 'error' ?>">
     <?= $verify['ok']
-        ? $h->t('admin.audit.verify_ok', ['rows' => $verify['rows'], 'time' => substr($verify['at'], 0, 16)])
+        ? $h->t('admin.audit.verify_ok', ['rows' => $verify['rows']]) . ' ' . $h->datetime($verify['at'])
         : $h->t('admin.audit.verify_failed', ['problem' => (string) $verify['problem']]) ?>
 </div>
 <?php endif ?>
@@ -47,7 +47,7 @@
     <tbody>
 <?php foreach ($rows as $row) : ?>
         <tr>
-            <td class="nowrap"><?= $h->e(substr((string) $row['occurred_at'], 0, 19)) ?></td>
+            <td class="nowrap"><?= $h->datetime((string) $row['occurred_at']) ?></td>
             <td><?= $h->e($row['actor_label'] ?? '') ?> <span class="muted small">(<?= $h->e($row['actor_type']) ?>)</span></td>
             <td><code><?= $h->e($row['action']) ?></code></td>
             <td class="small">

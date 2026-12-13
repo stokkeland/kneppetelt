@@ -123,13 +123,23 @@ All notable changes to Kneppetelt are recorded here. The format follows
   TLS, cron, email (SPF, DKIM, DMARC), log rotation, backups, upgrades, a security
   checklist and troubleshooting.
 
+- Setting `layout.show_footer` (Administration → Settings → General): hide the page footer.
+  The copyright and source notice then stays in the page source as an HTML comment.
+- Time zones: dates are shown in each user's time zone, either chosen on the account page or
+  taken from the browser. The system stays on UTC. `check` now compares the PHP and MariaDB
+  clocks, checks NTP sync on Linux, and lists the zone settings.
+- Migration `0005`: users' time zone.
+
 ### Changed
 
 - The start page now lists the spaces you can open.
+- The theme picker moved from the footer to the right of the header.
+- The `app.timezone` setting was removed: the application always runs in UTC.
 - `upgrade --backup` uses `mariadb-dump`, falling back to `mysqldump`. Newer MariaDB
   packages may no longer provide the old name.
 - Plain JavaScript is used instead of jQuery (no build step and no library needed so far).
 
 ### Fixed
 
+- `check` reported "Front page: HTTP 303" on a working install. It now tests the sign-in page.
 - PHPStan and PHPCS findings in the phase 0 code, from the first run of the real tools.

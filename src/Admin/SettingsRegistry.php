@@ -39,6 +39,7 @@ final class SettingsRegistry
         return [
             'general' => [
                 'branding.product_name' => ['type' => 'string', 'min' => 1, 'max' => 60],
+                'layout.show_footer' => ['type' => 'bool'],
                 'themes.available' => ['type' => 'multi', 'options' => $themeIds],
                 'themes.default' => ['type' => 'choice', 'options' => ['auto', ...$themeIds]],
             ],

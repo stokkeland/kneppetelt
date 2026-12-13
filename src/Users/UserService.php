@@ -224,7 +224,8 @@ final class UserService
         $this->setPassword($user, $new, $actor, $session);
     }
 
-    public function updateProfile(User $user, string $displayName, ?string $theme, Actor $actor): void
+    /** $timezone: an IANA zone such as "Europe/Oslo", or null for the browser's zone. */
+    public function updateProfile(User $user, string $displayName, ?string $theme, ?string $timezone, Actor $actor): void
     {
         $displayName = trim($displayName);
         if ($user->isCorp() && ($displayName === '' || mb_strlen($displayName) > 200)) {
@@ -236,6 +237,12 @@ final class UserService
         }
         if ($theme !== $user->theme) {
             $changes['theme'] = $theme;
+        }
+        if ($timezone !== null && !in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+            throw new UserError('account.error.timezone');
+        }
+        if ($timezone !== $user->timezone) {
+            $changes['timezone'] = $timezone;
         }
         if ($changes !== []) {
             $this->users->update($user->id, $changes);

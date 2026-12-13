@@ -48,7 +48,9 @@ final class App
     public static function create(string $root, string $fallbackBasePath = ''): self
     {
         $config = Config::load($root);
-        date_default_timezone_set((string) $config->get('app.timezone', 'UTC'));
+        // Always UTC: stored times, the database session and PHP all agree. Users see
+        // times in their own zone (ViewHelpers::datetime()).
+        date_default_timezone_set('UTC');
         $logger = Logger::fromConfig($config, $root);
 
         $db = $config->isInstalled() ? Database::fromConfig($config) : null;
@@ -308,6 +310,8 @@ final class App
         $this->view->share('sourceUrl', (string) $this->config->get('source.repository_url', ''));
         $this->view->share('year', gmdate('Y'));
         $this->view->share('currentUser', $user);
+        $this->view->share('showFooter', (bool) $this->settings->get('layout.show_footer', true));
+        $this->helpers->useTimezone($user?->timezone);
         $this->view->share('flash', $request?->session?->takeFlash() ?? []);
     }
 }
