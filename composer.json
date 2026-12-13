@@ -16,15 +16,18 @@
         "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-pdo_mysql": "*",
-        "ext-sodium": "*"
-    },
-    "autoload": {
-        "psr-4": {
-            "Kneppetelt\\": "src/"
-        }
+        "ext-sodium": "*",
+        "chillerlan/php-qrcode": "^5.0"
     },
     "config": {
         "sort-packages": true,
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.4.0"
+        },
+        "platform-check": false
+    },
+    "extra": {
+        "comment": "vendor/ is committed (production packages only). Our own classes are autoloaded by src/bootstrap.php, not Composer."
     }
 }
