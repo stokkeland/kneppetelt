@@ -91,6 +91,9 @@ return [
         'lockout_threshold' => 5,
         // First lockout; doubles with each further round, up to 24 hours.
         'lockout_minutes' => 15,
+        // "Remember this device" after the second sign-in step: days a browser may
+        // skip the code. 0 turns the option off. Never for break-glass accounts.
+        'mfa_remember_days' => 30,
         'corp' => [
             // How admin and staff may sign in: 'local' (password + second step) and/or
             // 'entra' (Microsoft Entra ID). Without 'local', only break-glass accounts

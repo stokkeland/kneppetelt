@@ -22,6 +22,18 @@ really you, even if someone learned your password.
 On the code page you can switch methods with **Email me a code instead**, **Use my
 authenticator app instead** or **Use a recovery code**.
 
+## Remember this device
+
+The code page has a box **Remember this device for 30 days** (your administrator sets the
+number of days). Tick it on your own computer or phone, and that browser skips the code
+when you sign in there. You still need your password every time.
+
+- Never tick it on a shared or public computer.
+- **My account** shows how many devices are remembered. **Forget remembered devices**
+  makes all of them ask for a code again.
+- Changing your password forgets them too, and so does an administrator resetting your
+  sign-in codes.
+
 ## Set up an authenticator app
 
 1. Go to **My account** and select **Set up authenticator app**.

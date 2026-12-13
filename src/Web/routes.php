@@ -136,6 +136,7 @@ return static function (Router $router, App $app): void {
     $router->post('/account/totp/remove', [$account, 'totpRemove']);
     $router->post('/account/recovery-codes', [$account, 'recoveryRegenerate']);
     $router->post('/account/tokens', [$account, 'createToken']);
+    $router->post('/account/devices/forget', [$account, 'forgetDevices']);
     $router->post('/account/tokens/revoke', [$account, 'revokeToken']);
 
     // Administration

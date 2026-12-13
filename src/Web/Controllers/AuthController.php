@@ -82,6 +82,23 @@ final class AuthController
         return $this->afterLogin($request, $app);
     }
 
+    /** Sets the "remembered device" cookie, so this browser skips the second step for a while. */
+    private function rememberDevice(Request $request, App $app, \Kneppetelt\Users\User $user, Response $response): void
+    {
+        $mfa = $app->services->get(MfaService::class);
+        $token = $mfa->rememberDevice(
+            $user,
+            $request->header('User-Agent'),
+            SessionManager::clientIp($request),
+            \Kneppetelt\Audit\Actor::user($user, $request),
+        );
+        if ($token !== null) {
+            $sessions = $app->services->get(SessionManager::class);
+            $expires = time() + $mfa->rememberDays($user) * 86400;
+            $response->setCookie($sessions->deviceCookieName(), $token, $sessions->deviceCookieOptions($expires));
+        }
+    }
+
     /** @return list<array{uuid: string, name: string}> providers offered on the sign-in page */
     private function providers(App $app): array
     {
@@ -100,7 +117,14 @@ final class AuthController
         $session = $app->session($request);
         $email = trim($request->input('email'));
         $auth = $app->services->get(Authenticator::class);
-        $result = $auth->attemptPassword($email, $request->input('password'), $request, $session);
+        $sessions = $app->services->get(SessionManager::class);
+        $result = $auth->attemptPassword(
+            $email,
+            $request->input('password'),
+            $request,
+            $session,
+            $request->cookies[$sessions->deviceCookieName()] ?? null,
+        );
 
         if ($result === Authenticator::RESULT_OK) {
             return $this->afterLogin($request, $app);
@@ -146,6 +170,7 @@ final class AuthController
 
         return $app->render($request, 'auth/mfa', [
             'title' => $app->translator->get('mfa.title'),
+            'rememberDays' => $app->services->get(MfaService::class)->rememberDays($user),
             'methods' => $methods,
             'method' => in_array($method, $methods, true) ? $method : ($methods[0] ?? 'email'),
             'email' => $user->email,
@@ -172,8 +197,12 @@ final class AuthController
                 ]);
             }
             $request->user = $user;
+            $response = $this->afterLogin($request, $app);
+            if ($request->input('remember') === '1') {
+                $this->rememberDevice($request, $app, $user, $response);
+            }
 
-            return $this->afterLogin($request, $app);
+            return $response;
         }
         if ($result === Authenticator::RESULT_LOCKED) {
             $session->logout();

@@ -91,6 +91,7 @@ php bin/kneppetelt settings:doc links.default_ttl_days          # same as settin
 php bin/kneppetelt settings:list --doc [--json]                 # documentation for every setting
 php bin/kneppetelt settings:set links.default_ttl_days 14
 php bin/kneppetelt settings:set themes.available light,dark      # lists use commas
+php bin/kneppetelt settings:set auth.mfa_remember_days 14         # "remember this device" length; 0 = off
 php bin/kneppetelt settings:set mail.resend_api_key             # secret: asked for, not echoed
 php bin/kneppetelt settings:reset links.default_ttl_days
 ```

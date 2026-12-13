@@ -52,6 +52,7 @@ final class SettingsRegistry
                 'auth.password_min_length' => ['type' => 'int', 'min' => 12, 'max' => 128],
                 'auth.lockout_threshold' => ['type' => 'int', 'min' => 3, 'max' => 20],
                 'auth.lockout_minutes' => ['type' => 'int', 'min' => 1, 'max' => 1440],
+                'auth.mfa_remember_days' => ['type' => 'int', 'min' => 0, 'max' => 365],
                 'session.idle_minutes_corp' => ['type' => 'int', 'min' => 5, 'max' => 480],
                 'session.idle_minutes_guest' => ['type' => 'int', 'min' => 5, 'max' => 240],
                 'session.absolute_hours' => ['type' => 'int', 'min' => 1, 'max' => 72],

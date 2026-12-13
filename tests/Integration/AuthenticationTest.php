@@ -136,4 +136,55 @@ final class AuthenticationTest extends IntegrationTestCase
         $this->assertStringContainsString('Break-glass sign-in: glass@example.test', $this->mail->last()->subject);
         $this->assertSame('ada@example.test', $this->mail->last()->toEmail);
     }
+
+    public function testRememberedDeviceSkipsTheCodeUntilForgotten(): void
+    {
+        $user = $this->user();
+        $other = $this->user('lee@example.test');
+        $mfa = $this->app->services->get(MfaService::class);
+        $auth = $this->auth();
+        $try = fn (string $email, string $password, ?string $device): string
+            => $auth->attemptPassword($email, $password, $this->request(), $this->session(), $device);
+        $token = $mfa->rememberDevice($user, 'Firefox', '203.0.113.10', Actor::user($user));
+        $this->assertNotNull($token);
+        $this->assertSame(1, $mfa->rememberedDeviceCount($user));
+
+        $session = $this->session();
+        $this->assertSame(Authenticator::RESULT_OK, $auth->attemptPassword('kim@example.test', self::PASSWORD, $this->request(), $session, $token));
+        $this->assertSame($user->id, $session->authenticatedUserId());
+
+        // The password is still checked, and the token only works for its own user.
+        $this->assertSame(Authenticator::RESULT_INVALID, $try('kim@example.test', 'wrong password!', $token));
+        $this->assertSame(Authenticator::RESULT_MFA, $try('lee@example.test', self::PASSWORD, $token));
+        $this->assertSame(Authenticator::RESULT_MFA, $try('kim@example.test', self::PASSWORD, 'made-up'));
+
+        // Turning the setting off stops remembered devices at once.
+        $this->app->settings->set('auth.mfa_remember_days', 0);
+        $this->assertSame(Authenticator::RESULT_MFA, $try('kim@example.test', self::PASSWORD, $token));
+        $this->app->settings->set('auth.mfa_remember_days', 30);
+
+        // A password change signs out everywhere and forgets the device.
+        $this->app->services->get(UserService::class)->setPassword($user, 'another long passphrase 7', Actor::cli());
+        $this->assertSame(0, $mfa->rememberedDeviceCount($user));
+        $this->assertSame(Authenticator::RESULT_MFA, $try('kim@example.test', 'another long passphrase 7', $token));
+        $this->assertSame(0, $mfa->rememberedDeviceCount($other));
+    }
+
+    public function testBreakGlassAccountsAreNeverRemembered(): void
+    {
+        $user = $this->user('glass@example.test', true);
+        $mfa = $this->app->services->get(MfaService::class);
+
+        $this->assertSame(0, $mfa->rememberDays($user));
+        $this->assertNull($mfa->rememberDevice($user, null, null, Actor::user($user)));
+    }
+
+    public function testAdminResetForgetsRememberedDevices(): void
+    {
+        $user = $this->user();
+        $mfa = $this->app->services->get(MfaService::class);
+        $mfa->rememberDevice($user, null, null, Actor::user($user));
+        $mfa->reset($user, Actor::cli());
+        $this->assertSame(0, $mfa->rememberedDeviceCount($user));
+    }
 }

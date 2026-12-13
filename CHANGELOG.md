@@ -232,6 +232,16 @@ All notable changes to Kneppetelt are recorded here. The format follows
   show their explanation on the Settings page too.
 - `space:list --json` includes each space's ID, for scripts using the API.
 
+- **Remember this device** on the sign-in code page:
+  - the ticked browser skips the code for a number of days, set with
+    `auth.mfa_remember_days` (default 30; 0 turns the option off)
+  - the password is still required every time, and break-glass accounts always need a code
+  - the browser keeps a random token in an HttpOnly cookie; only its hash is stored
+  - remembered devices are forgotten when the password changes, when the account is
+    disabled, when an admin resets the sign-in codes, or with **Forget remembered
+    devices** on the account page
+  - migration `0010`
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

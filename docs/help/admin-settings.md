@@ -16,7 +16,7 @@ Each setting has a short explanation below it.
 | Group | Main settings |
 |-------|---------------|
 | **General** | Product name (shown in the header, emails and authenticator apps); whether to show the page footer; which themes people may choose, and the default theme. |
-| **Security** | Second sign-in step for guests; minimum password length; lockout after failed attempts; idle timeouts for staff and guests; maximum session length; sign-in methods for staff (password and/or Microsoft); emergency-account password length and allowed addresses. |
+| **Security** | Second sign-in step for guests; minimum password length; lockout after failed attempts; how many days a device may skip the sign-in code after "remember this device" (0 turns it off); idle timeouts for staff and guests; maximum session length; sign-in methods for staff (password and/or Microsoft); emergency-account password length and allowed addresses. |
 | **Sharing** | Default and longest link lifetime for standard and sensitive files; downloads per person for sensitive files; whether senders may copy links again later. |
 | **Email** | Mail service (Resend, SendGrid, or a log file for testing); sender address and name; API keys (stored encrypted, never shown again). |
 | **Retention** | How long to keep audit records, deleted files in the trash, and link activity. |

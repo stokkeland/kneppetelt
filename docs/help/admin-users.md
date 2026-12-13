@@ -40,7 +40,7 @@ sign in that way instead, without a password.
 | **Disable user** | Someone leaves. They are signed out at once, cannot sign in, and their API tokens stop working. Their files and links stay. |
 | **Enable user** | Undo a disable. |
 | **Unlock** | Someone locked themselves out with wrong passwords or codes. |
-| **Reset sign-in codes** | Someone lost their phone and recovery codes. Their authenticator app and recovery codes are removed; they get codes by email until they set up a new app. They are told by email. |
+| **Reset sign-in codes** | Someone lost their phone and recovery codes. Their authenticator app, recovery codes and remembered devices are removed; they get codes by email until they set up a new app. They are told by email. |
 | **Send invitation again** | The invitation expired or was lost. |
 | **Unlink** (under Single sign-on) | The person's Microsoft account was linked to the wrong user. The next sign-in matches by email again. |
 
