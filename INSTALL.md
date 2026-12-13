@@ -47,6 +47,11 @@ name throughout.
 | Optional | An Azure storage account, if files should live in Azure Blob Storage instead of on the server. The guide is in the site's Help, and in [docs/help/admin-azure-storage.md](docs/help/admin-azure-storage.md). |
 | Optional | A Microsoft Entra ID tenant, for single sign-on. The server then needs outbound HTTPS to `login.microsoftonline.com`. |
 
+> **Before you start:** the *sensitive* classification adds stricter sharing rules, but
+> Kneppetelt is not designed or certified for classified information or regulated data,
+> such as protected health information (PHI) under HIPAA or card data under PCI DSS. Do not
+> store such data here unless your compliance and security officers have approved it.
+
 Software versions (all from Ubuntu's own repositories):
 
 | Software | Version | Why |
@@ -601,6 +606,7 @@ Read `CHANGELOG.md` before upgrading: it lists anything that needs doing by hand
 - [ ] `app.base_url` starts with `https://`.
 - [ ] `app.debug` is not set (it shows error details to visitors).
 - [ ] `config/local.php` is mode 640, owned by root:www-data, and backed up off the server.
+- [ ] Staff know not to store protected health information (PHI) or other regulated data, unless your compliance and security officers have approved it.
 - [ ] The code is owned by root; only `var/` and the storage folder are writable by `www-data`.
 - [ ] The storage folder is outside `/var/www`.
 - [ ] Only ports 22, 80 and 443 are open (`sudo ufw status`).

@@ -36,8 +36,16 @@ Under **Spaces → New space**:
 | **Short name** | Used in addresses, such as `/app/spaces/accounting`. Lower-case letters, digits and dashes. It cannot be changed later. |
 | **Folder in the storage** | A new folder is created for the space. It may not overlap another space's folder. By default it is the short name. |
 | **Kind** | **Share space** for everyday work; **Inbox** to receive files through upload requests. |
-| **Classification** | **Standard**, or **Sensitive** for confidential material. See the help page on sensitive files. |
+| **Classification** | **Standard**, or **Sensitive** for confidential material. See the help page on sensitive files, and the warning below. |
 | **Quota (GB)** | Optional size limit. The space's managers and the administrators are warned at 80% and 95%. |
+
+> **Not for regulated or classified data.** The *sensitive* classification adds stricter
+> sharing rules and limits inside this application. It does **not** make the application
+> suitable for classified information, or for data that must meet regulatory standards:
+> protected health information (PHI) under HIPAA, payment card data under PCI DSS,
+> government classified material, and similar. Use systems built and certified for that
+> purpose. Do not store PHI or other regulated data here unless your compliance and
+> security officers have approved it.
 
 Then open the space and use **Give access** to choose the groups that may use it. A space
 without groups is visible only to administrators.

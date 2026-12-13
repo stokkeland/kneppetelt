@@ -8,9 +8,17 @@ summary: The stricter rules for confidential material, and how marking works.
 
 # Sensitive files
 
-Some material needs extra care: contracts, personal data, board papers. A file is
+Some material needs extra care: contracts, client details, board papers. A file is
 **sensitive** when it is marked sensitive, or when it is in a sensitive folder or a
 sensitive space. A **Sensitive** badge shows next to it.
+
+> **Not for regulated or classified data.** The *sensitive* classification adds stricter
+> sharing rules and limits inside this application. It does **not** make the application
+> suitable for classified information, or for data that must meet regulatory standards:
+> protected health information (PHI) under HIPAA, payment card data under PCI DSS,
+> government classified material, and similar. Use systems built and certified for that
+> purpose. Do not store PHI or other regulated data here unless your compliance and
+> security officers have approved it.
 
 ## What changes for sensitive files
 

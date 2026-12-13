@@ -50,20 +50,20 @@ through groups.
 |-------|------|----------------|---------------|
 | `general` – Company files | share | standard | All staff (viewer), Office (contributor), Management (manager) |
 | `clients` – Client work | share | standard | Accountants (contributor), Management (manager) |
-| `payroll` – Payroll and HR | share | **sensitive** | HR (contributor), Management (manager) |
+| `budget` – Accounting and budgeting | share | **sensitive** | Finance (contributor), Management (manager) |
 | `board` – Board papers | share | **sensitive** | Management (manager) |
 | `client-inbox` – Files from clients | **inbox** | standard | Accountants (own files only), Management (manager) |
-| `hr-inbox` – CVs and personal documents | **inbox** | **sensitive** | HR (own files only), Management (manager) |
+| `contracts-inbox` – Signed contracts and engagement letters | **inbox** | **sensitive** | Accountants (own files only), Management (manager) |
 
-Groups: **All staff** (everyone), **Office**, **Accountants**, **HR** and **Management**.
+Groups: **All staff** (everyone), **Office**, **Accountants**, **Finance** and **Management**.
 
 How this plays out:
 - A new employee joins *All staff* and one team group, and sees exactly the right spaces.
 - Accountants ask clients for documents with upload requests into `client-inbox`. With
   *own files only*, each accountant sees the files from their own requests, and not their
   colleagues' clients.
-- CVs arrive in a sensitive inbox. Only people who sign in can send them, and notices never
-  name the files.
+- Signed contracts come back through a sensitive inbox. Only people who sign in can send
+  them, and notices never name the files.
 - Board papers can only be shared with people who sign in, for at most 30 days.
 
 ## Inboxes
@@ -73,20 +73,36 @@ How this plays out:
 - Give request-makers **own files only** in the inbox when their requests are private to
   them, such as each accountant's clients. Give **contributor** when a team works from one
   shared pile, such as a support desk.
-- Use a **sensitive inbox** for personal data: ID documents, health information, CVs, tax
-  files.
+- Use a **sensitive inbox** for confidential business documents: signed contracts, ID
+  documents for client onboarding, tax files. Not for health information or other regulated
+  data; see the warning below.
 - An inbox is a landing area. Move finished material on to a share space, and let the
   inbox stay small.
 
 ## Sensitive or standard?
 
-Choose **sensitive** when a leak would cause real harm or break a rule: personal data,
-health, payroll, contracts under NDA, board and legal material. The cost is convenience.
-Shares need guest accounts, links are shorter, downloads are limited, and the emails are
-vaguer.
+Choose **sensitive** when a leak would cause real harm to the business or to people:
+contracts under NDA, budgets and forecasts, board and legal material, client personal
+details. The cost is convenience: shares need guest accounts, links are shorter, downloads
+are limited, and the emails are vaguer.
 
 If unsure, start sensitive. Making a space standard later needs a reason, which is kept in
 the audit log. Making a standard space sensitive ends its email and public links at once.
+
+## Regulated and classified data
+
+> **Not for regulated or classified data.** The *sensitive* classification adds stricter
+> sharing rules and limits inside this application. It does **not** make the application
+> suitable for classified information, or for data that must meet regulatory standards:
+> protected health information (PHI) under HIPAA, payment card data under PCI DSS,
+> government classified material, and similar. Use systems built and certified for that
+> purpose. Do not store PHI or other regulated data here unless your compliance and
+> security officers have approved it.
+
+When planning spaces, leave such material out entirely. Payroll, employee health and
+benefits records, patient files and card data belong in the systems made for them, such as
+your payroll provider or practice-management system, not in a sensitive space here. Tell
+staff this when you introduce the system.
 
 ## Naming
 

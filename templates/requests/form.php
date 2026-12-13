@@ -29,6 +29,7 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
             </select>
             <small class="muted"><?= $h->t('requests.inbox_help') ?></small>
         </label>
+        <p class="compliance-note" role="note"><?= $h->t('compliance.requests') ?> <a href="<?= $h->url('/help/requesting-files') ?>"><?= $h->t('compliance.more_requests') ?></a></p>
         <fieldset class="field">
             <legend><?= $h->t('requests.who') ?></legend>
 <?php foreach (['guest', 'token', 'public'] as $option) : ?>

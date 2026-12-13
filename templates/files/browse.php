@@ -65,6 +65,7 @@ $spaceUrl = '/app/spaces/' . $space->slug;
         </label>
     </div>
     <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
+    <p class="compliance-note" role="note"><?= $h->t('compliance.staff') ?> <a href="<?= $h->url('/help/sensitive-files') ?>"><?= $h->t('compliance.more') ?></a></p>
     <form method="post" action="<?= $h->url($spaceUrl . '/folders') ?>" class="inline-fields">
         <?= $h->csrf() ?>
         <input type="hidden" name="parent" value="<?= $h->e($folder?->uuid ?? '') ?>">

@@ -36,6 +36,8 @@ For a link for anyone you can set a **passphrase** (at least 8 characters). Tell
 passphrase separately, for example by phone, and never in the same message as the link.
 
 Sensitive files only allow **People who sign in**. See [Sensitive files](sensitive-files.md).
+Never share protected health information (PHI) or other regulated data from here unless
+your compliance and security officers have approved it.
 
 ## Message and limits
 

@@ -12,6 +12,11 @@ Someone at the business asked you for files, for example tax documents, and sent
 link. The link opens an upload page that shows who is asking, their message, and any
 rules, such as which file types are accepted.
 
+> **Health information and other regulated data.** This service is not meant for protected
+> health information (PHI) or other data covered by regulations such as HIPAA. Do not send
+> such documents here unless the person who asked confirms that their organization has
+> approved it.
+
 ## Upload your files
 
 1. Open the link from the email.
