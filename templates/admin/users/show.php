@@ -6,6 +6,7 @@
  * @var \Kneppetelt\Users\User $currentUser
  * @var bool $hasTotp
  * @var int $recoveryLeft
+ * @var list<array<string, mixed>> $identities
  */
 $base = '/admin/users/' . $user->uuid;
 ?>
@@ -82,6 +83,20 @@ $base = '/admin/users/' . $user->uuid;
             </form>
 <?php endif ?>
         </div>
+<?php if ($identities !== []) : ?>
+        <h2><?= $h->t('admin.users.identities') ?></h2>
+        <ul class="plain-list">
+<?php foreach ($identities as $identity) : ?>
+            <li><?= $h->e($identity['provider_name']) ?>: <?= $h->e($identity['upn'] ?? $identity['external_email'] ?? '') ?>
+                <span class="muted small"><?= $identity['last_login_at'] !== null ? $h->t('links.last_seen') . ' ' . $h->datetime((string) $identity['last_login_at']) : '' ?></span>
+                <form method="post" action="<?= $h->url($base . '/unlink') ?>" class="inline-form" data-confirm="<?= $h->t('admin.users.unlink_confirm') ?>">
+                    <?= $h->csrf() ?><input type="hidden" name="identity" value="<?= $h->e($identity['id']) ?>">
+                    <button type="submit" class="link-button"><?= $h->t('admin.users.unlink') ?></button>
+                </form>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
         <p class="muted small"><a href="<?= $h->url('/admin/audit', ['subject' => $user->uuid]) ?>"><?= $h->t('admin.users.audit_link') ?></a></p>
     </section>
 </div>

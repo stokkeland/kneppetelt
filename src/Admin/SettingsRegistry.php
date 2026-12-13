@@ -6,8 +6,11 @@ namespace Kneppetelt\Admin;
 
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Auth\Sso\ProviderService;
+use Kneppetelt\Core\IpRange;
 use Kneppetelt\Core\Settings;
 use Kneppetelt\Core\Themes;
+use Kneppetelt\Core\UserError;
 use Kneppetelt\Modules\ModuleRegistry;
 
 /**
@@ -23,6 +26,7 @@ final class SettingsRegistry
         private readonly AuditLog $audit,
         private readonly Themes $themes,
         private readonly ModuleRegistry $modules,
+        private readonly ?ProviderService $providers = null,
     ) {
     }
 
@@ -51,6 +55,9 @@ final class SettingsRegistry
                 'session.idle_minutes_corp' => ['type' => 'int', 'min' => 5, 'max' => 480],
                 'session.idle_minutes_guest' => ['type' => 'int', 'min' => 5, 'max' => 240],
                 'session.absolute_hours' => ['type' => 'int', 'min' => 1, 'max' => 72],
+                'auth.corp.allowed_providers' => ['type' => 'multi', 'options' => ['local', 'entra']],
+                'auth.break_glass.min_length' => ['type' => 'int', 'min' => 16, 'max' => 128],
+                'auth.break_glass.allowed_ips' => ['type' => 'string', 'min' => 0, 'max' => 2000],
             ],
             'sharing' => [
                 'links.default_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 3650],
@@ -129,6 +136,22 @@ final class SettingsRegistry
         }
         if ($key === 'themes.available' && $value === []) {
             return 'settings.error.need_theme';
+        }
+        if ($key === 'auth.corp.allowed_providers') {
+            if ($value === []) {
+                return 'settings.error.need_provider';
+            }
+            // Never block passwords before single sign-on works.
+            if (!in_array('local', (array) $value, true) && ($this->providers === null || $this->providers->enabled() === [])) {
+                return 'settings.error.need_sso_provider';
+            }
+        }
+        if ($key === 'auth.break_glass.allowed_ips') {
+            try {
+                IpRange::parseList((string) $value);
+            } catch (UserError $e) {
+                return $e->key;
+            }
         }
 
         $old = $this->settings->get($key);

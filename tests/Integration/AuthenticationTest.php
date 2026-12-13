@@ -113,4 +113,27 @@ final class AuthenticationTest extends IntegrationTestCase
         $this->expectException(\Kneppetelt\Core\UserError::class);
         $mfa->sendEmailCode($user, Actor::cli());
     }
+
+    public function testBreakGlassSignInIsEmailedToAdmins(): void
+    {
+        $this->app->services->get(UserService::class)->create('ada@example.test', 'Ada', 'admin', Actor::cli(), self::PASSWORD);
+        $user = $this->user('glass@example.test', true);
+        $mfa = $this->app->services->get(MfaService::class);
+        $secret = Totp::generateSecret();
+        $step = Totp::step();
+        $mfa->confirmTotp($user, $secret, Totp::code($secret, $step), Actor::user($user));
+
+        $session = $this->session();
+        $this->assertSame(Authenticator::RESULT_MFA, $this->login('glass@example.test', 'violet rocket meadow lantern 9', $session));
+        $pending = $this->auth()->pendingUser($session);
+        $this->assertNotNull($pending);
+        $this->assertSame(
+            Authenticator::RESULT_OK,
+            $this->auth()->attemptSecondFactor($pending, 'totp', Totp::code($secret, $step + 1), $this->request(), $session),
+        );
+
+        $this->app->services->get(\Kneppetelt\Mail\Mailer::class)->processQueue();
+        $this->assertStringContainsString('Break-glass sign-in: glass@example.test', $this->mail->last()->subject);
+        $this->assertSame('ada@example.test', $this->mail->last()->toEmail);
+    }
 }

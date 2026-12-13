@@ -91,6 +91,18 @@ return [
         'lockout_threshold' => 5,
         // First lockout; doubles with each further round, up to 24 hours.
         'lockout_minutes' => 15,
+        'corp' => [
+            // How admin and staff may sign in: 'local' (password + second step) and/or
+            // 'entra' (Microsoft Entra ID). Without 'local', only break-glass accounts
+            // may use a password. Guests always sign in locally.
+            'allowed_providers' => ['local', 'entra'],
+        ],
+        'break_glass' => [
+            // Emergency admin accounts (created with `user:create --break-glass`).
+            'min_length' => 20,
+            // Optional allow-list of addresses or ranges, e.g. "203.0.113.0/24, 2001:db8::/32".
+            'allowed_ips' => '',
+        ],
     ],
 
     'session' => [

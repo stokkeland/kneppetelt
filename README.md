@@ -6,7 +6,7 @@ Kneppetelt lets a business send files to staff, clients and the public, and rece
 from them, through expiring links that never reveal where the files are stored. It runs on
 a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
 
-> **Status: early development.** Phases 0-4 are built:
+> **Status: early development.** Phases 0-5 are built:
 > - local accounts, with a second sign-in step by authenticator app or emailed code
 > - an admin area
 > - email through Resend or SendGrid
@@ -16,8 +16,9 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 > - a file browser for staff, with resumable uploads and ClamAV scanning
 > - sharing with outsiders: sign-in guest links, personal links, public links, with limits
 > - receiving files from outsiders: upload requests into inbox spaces, with receipts
+> - sign-in with Microsoft Entra ID, automatic accounts by domain, and break-glass accounts
 >
-> Sign-in with Microsoft Entra ID is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
+> CLI parity, API tokens and the 1.0 hardening pass are still to come. The plan is in [docs/plan/](docs/plan/README.md), and the
 > build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
 > [CHANGELOG.md](CHANGELOG.md).
 
@@ -71,9 +72,8 @@ Apache, TLS, the database, ClamAV, permissions, cron, email, backups and upgrade
 |----------|----------|
 | [Planning documents](docs/plan/README.md) | Architecture, data model, security, operations and roadmap |
 | [Decision log](docs/plan/09-open-questions.md) | Design decisions and the reasons for them |
-
-Install, configuration, administration and Entra ID setup guides will be added to `docs/`
-as the application is built.
+| [INSTALL.md](INSTALL.md) | Installing on Ubuntu with Apache, MariaDB and ClamAV |
+| [Entra ID setup](docs/entra-id-setup.md) | Single sign-on with Microsoft Entra ID, automatic accounts, break-glass |
 
 ## License
 
