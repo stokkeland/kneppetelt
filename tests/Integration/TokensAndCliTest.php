@@ -193,4 +193,24 @@ final class TokensAndCliTest extends FilesTestCase
         $this->assertSame(1, $code);
         $this->assertStringContainsString('Did you mean: links.default_ttl_days', $out);
     }
+
+    public function testConfigListShowsFileSettingsWithoutSecrets(): void
+    {
+        [$code, $out] = $this->cli(['config:list']);
+        $this->assertSame(0, $code, $out);
+        $this->assertMatchesRegularExpression('/^L  db\.password\s+\(set, hidden\)\r?$/m', $out);
+        $this->assertMatchesRegularExpression('/^D  scan\.timeout_seconds\s+300\r?$/m', $out);
+        $this->assertStringNotContainsString((string) $this->app->config->get('db.password'), $out);
+        $this->assertStringNotContainsString((string) $this->app->config->get('app.key'), $out);
+        $this->assertStringNotContainsString('links.default_ttl_days', $out, 'runtime settings are under settings:list');
+
+        [$code, $out] = $this->cli(['config:doc', 'scan.socket']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString("'scan' => ['socket' =>", $out);
+        [, $out] = $this->cli(['config:doc', 'links.default_ttl_days']);
+        $this->assertStringContainsString('settings:doc links.default_ttl_days', $out);
+
+        [$code, $out] = $this->cli(['config:list', '--token=' . $this->token('admin')]);
+        $this->assertSame(1, $code, 'the file holds the database login: server only');
+    }
 }

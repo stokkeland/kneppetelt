@@ -140,14 +140,22 @@ final class SystemCheck
         $this->result('Clock: PHP and MariaDB agree', $drift <= 2, 'within 2 seconds', "{$drift} seconds apart", 'warn');
 
         if (PHP_OS_FAMILY === 'Linux' && is_dir('/run/systemd')) {
-            $synced = is_file('/run/systemd/timesync/synchronized');
-            $this->result(
-                'Clock: synchronized (NTP)',
-                $synced,
-                'yes',
-                'not confirmed: check `timedatectl status` (authenticator codes need an accurate clock)',
-                'warn',
-            );
+            $synced = self::clockSynchronized();
+            if ($synced === null) {
+                $this->add(
+                    'Clock: synchronized (NTP)',
+                    'warn',
+                    'could not be checked from PHP: confirm "System clock synchronized: yes" in `timedatectl status`',
+                );
+            } else {
+                $this->result(
+                    'Clock: synchronized (NTP)',
+                    $synced,
+                    'yes',
+                    'no: check `timedatectl status` and the time service (authenticator codes need an accurate clock)',
+                    'warn',
+                );
+            }
         }
 
         $zones = $db->fetchOne('SELECT @@global.time_zone AS global_zone, @@system_time_zone AS system_zone');
@@ -305,6 +313,30 @@ final class SystemCheck
 
         $audit = (new \Kneppetelt\Audit\AuditLog($db))->verify();
         $this->result('Audit log integrity', $audit['ok'], "{$audit['rows']} records intact", (string) $audit['problem']);
+    }
+
+    /**
+     * Is the system clock synchronized? true or false, or null when it cannot be told.
+     *
+     * systemd-timesyncd leaves a marker file. Other time services (chrony, ntpd,
+     * a cloud provider's agent) do not, so ask timedatectl, which reports the
+     * kernel's own "synchronized" state whichever service keeps the time.
+     */
+    private static function clockSynchronized(): ?bool
+    {
+        if (is_file('/run/systemd/timesync/synchronized')) {
+            return true;
+        }
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        if (!function_exists('exec') || in_array('exec', $disabled, true)) {
+            return null;
+        }
+        $lines = [];
+        $code = 1;
+        @exec('timedatectl show --property=NTPSynchronized --value 2>/dev/null', $lines, $code);
+        $answer = strtolower(trim($lines[0] ?? ''));
+
+        return $code === 0 && in_array($answer, ['yes', 'no'], true) ? $answer === 'yes' : null;
     }
 
     private function checkHttp(string $baseUrl, bool $verifyTls): void

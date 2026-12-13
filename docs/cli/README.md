@@ -19,7 +19,7 @@ those pages under **Help**.
 
 | Guide | For | Contents |
 |-------|-----|----------|
-| [System commands](system.md) | Server operators | install, upgrade, migrate, check, maintenance, cron, audit, mail |
+| [System commands](system.md) | Server operators | install, upgrade, migrate, check, config, maintenance, cron, audit, mail |
 | [Administration](admin.md) | Administrators | users, groups, spaces, modules, settings, tokens |
 | [Files, sharing and requests](staff.md) | Staff, scripts | file, share, request (needs a token) |
 | [Scripting and the API](scripting.md) | Developers | tokens, `--json`, environment variables, `/api` with Bearer tokens |
@@ -30,7 +30,7 @@ There are two kinds of commands:
 
 | Kind | Commands | Credential | Audited as |
 |------|----------|------------|------------|
-| **System** | `install`, `upgrade`, `migrate`, `check`, `maintenance`, `cron`, `audit`, `mail` | Shell access as the web server user | `cli` (with the shell user's name) |
+| **System** | `install`, `upgrade`, `migrate`, `check`, `config`, `maintenance`, `cron`, `audit`, `mail` | Shell access as the web server user | `cli` (with the shell user's name) |
 | **People's actions** | `file`, `share`, `request`; `user`, `group`, `space`, `module`, `settings`, `token` | A **personal API token** (`--token=…` or `KNEPPETELT_TOKEN`) | The token's owner |
 
 With a token, a command has exactly its owner's rights. The same rules apply as on the
