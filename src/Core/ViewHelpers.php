@@ -31,6 +31,12 @@ final class ViewHelpers
         return $this->session?->csrfToken() ?? '';
     }
 
+    /** A byte count for people: "4.2 MB". */
+    public function bytes(int $bytes): string
+    {
+        return $this->e(\Kneppetelt\Files\UploadService::formatBytes($bytes));
+    }
+
     /** Formats a UTC 'Y-m-d H:i:s' value from the database for display. */
     public function datetime(?string $utc): string
     {

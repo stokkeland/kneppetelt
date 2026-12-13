@@ -10,9 +10,10 @@ businesses: PHP 8.4+, MariaDB, Apache httpd, server-rendered pages. The full des
 [docs/plan/09-open-questions.md](docs/plan/09-open-questions.md). Read the relevant plan
 document before building a feature, and follow it unless the owner agrees to a change.
 
-Current status: phases 0 and 1 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
-users, sign-in with MFA, email, audit log, admin pages and cron. Next is phase 2 (storage, spaces,
-groups).
+Current status: phases 0-2 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
+users, sign-in with MFA, email, audit log, admin pages, cron, storage (local and Azure Blob),
+spaces, groups, the file browser, chunked uploads and ClamAV scanning. Next is phase 3
+(outgoing sharing).
 
 ## Git workflow (owner's standing instructions)
 
@@ -63,7 +64,11 @@ groups).
    - **Write audit records after the change commits, never inside a transaction.** `AuditLog`
      refuses, because writing mid-transaction could fork the hash chain.
    - Every state change gets an audit record. Never put passwords, tokens or codes in its details.
-10. Copyright: J.T. Stokkeland, AGPL-3.0. The footer must keep the source link, because
+10. **Every file permission check goes through `Kneppetelt\Files\Policy`**; never test roles
+    inline. Every file operation goes through `FileService` (rules, storage and audit together).
+11. **No byte reaches a browser before its virus scan** (`Item::isReleased()`), and downloads
+    are always attachments with a sandbox CSP. Never expose storage paths or Azure URLs.
+12. Copyright: J.T. Stokkeland, AGPL-3.0. The footer must keep the source link, because
     the AGPL requires offering the source to network users.
 
 ## Layout
@@ -78,6 +83,9 @@ groups).
 | `src/Cli/` | `bin/kneppetelt` commands (`group:action` names map to one command class) | denied |
 | `src/Auth/`, `src/Users/`, `src/Audit/`, `src/Mail/` | Sign-in and MFA, users, audit log, email | denied |
 | `src/Admin/`, `src/Modules/`, `src/Cron/` | Settings registry, module switches, scheduled tasks | denied |
+| `src/Storage/` | Storage drivers (local, Azure Blob), keys and names | denied |
+| `src/Files/` | Spaces, items, `Policy` (all access decisions), file operations, uploads | denied |
+| `src/Groups/`, `src/Scanning/` | Groups and memberships; ClamAV client and scan service | denied |
 | `src/services.php` | Service wiring | denied |
 | `templates/` | Plain-PHP views. `templates/custom/` (gitignored) overrides them | denied |
 | `lang/` | UI text | denied |

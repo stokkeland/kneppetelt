@@ -214,6 +214,36 @@ final class SystemCheck
             'warn',
         );
 
+        $modules = new \Kneppetelt\Modules\ModuleRegistry($db, $config, new \Kneppetelt\Audit\AuditLog($db));
+        if ($modules->isEnabled('scan.clamav')) {
+            $scanner = new \Kneppetelt\Scanning\ClamavScanner((string) $settings->get('scan.socket', 'unix:///var/run/clamav/clamd.ctl'), 10);
+            try {
+                $this->add('Virus scanner (clamd)', 'ok', $scanner->version());
+            } catch (\Kneppetelt\Scanning\ScanException $e) {
+                $this->add('Virus scanner (clamd)', 'fail', $e->getMessage() . ': uploads stay "pending" and cannot be downloaded');
+            }
+        } else {
+            $this->add('Virus scanner (clamd)', 'warn', 'switched off under Modules: new files are not scanned');
+        }
+
+        try {
+            $crypto = \Kneppetelt\Core\Crypto::fromConfig($config);
+            $storages = new \Kneppetelt\Storage\StorageService(
+                $db,
+                $crypto,
+                new \Kneppetelt\Core\HttpClient(),
+                $modules,
+                new \Kneppetelt\Audit\AuditLog($db),
+                $this->root,
+            );
+            foreach ($storages->all() as $storage) {
+                $problem = $storages->test($storage['id']);
+                $this->result("Storage \"{$storage['name']}\"", $problem === null, 'reachable and writable', (string) $problem);
+            }
+        } catch (\RuntimeException $e) {
+            $this->add('Storage', 'fail', $e->getMessage());
+        }
+
         $audit = (new \Kneppetelt\Audit\AuditLog($db))->verify();
         $this->result('Audit log integrity', $audit['ok'], "{$audit['rows']} records intact", (string) $audit['problem']);
     }

@@ -71,6 +71,56 @@ All notable changes to Kneppetelt are recorded here. The format follows
     `0003` (audit log, mail queue, cron state).
   - Third-party library: `chillerlan/php-qrcode` (QR codes), committed in `vendor/`.
   - Database integration tests (`tests/Integration`), run against a throwaway database.
+- Phase 2: storage, spaces, groups and the file browser:
+  - **Storage:**
+    - local folders, plus Azure Blob containers (REST API with Shared Key, streamed in
+      both directions)
+    - settings are stored encrypted, and each storage is tested when saved
+    - local folders inside the web root are refused
+  - **Spaces:**
+    - each space is a new folder in a storage, and spaces never overlap
+    - share or inbox, standard or sensitive
+    - per-space quota (20 GB default) with email warnings at 80% and 95%
+    - archiving
+  - **Groups:** members have roles (manager, contributor, viewer, own-files-only), and
+    groups are given access to spaces. Admins manage everything; a group's managers manage
+    its members from their own page.
+  - **Permission service:** one place for every access decision, following the
+    permission matrix in plan doc 04.
+  - **File browser** at readable URLs (`/app/spaces/{space}/{folder}/{file}`):
+    - folders, rename, move and copy (across spaces and storages)
+    - delete to a trash, restore, and automatic purge after 30 days (configurable)
+    - own-files-only behaviour
+  - **Classification:**
+    - mark files and folders sensitive
+    - sensitive content can never be moved or copied to a standard place
+    - only managers can remove a marking, and only with a reason
+  - **Uploads:**
+    - chunked and resumable (up to 10 GB), with drag and drop
+    - SHA-256 checksums, file type detected from content, quota checks
+    - duplicate names become "name (2).ext"
+  - **Downloads:**
+    - streamed, with HTTP Range (resume) support
+    - always sent as attachments, with safe content types and a sandbox CSP
+    - audited
+  - **Virus scanning with ClamAV:**
+    - small uploads are scanned before they are stored
+    - larger ones stay "being scanned" until cron has checked them
+    - infected files are refused or quarantined, and admins are emailed
+    - files too large to scan are marked "not scanned" in standard spaces and refused in
+      sensitive ones
+  - **Commands and cron:**
+    - `bin/kneppetelt space:list` and `space:reindex`, which re-reads files changed
+      directly in the storage
+    - new cron tasks: pending scans, abandoned uploads, quota warnings and trash purge
+  - **`check`** reports clamd and every storage.
+  - **Admin pages:** Storage, Spaces, Groups.
+  - **Migration `0004`:** storages, spaces, groups, members, grants, items, upload sessions.
+
+### Changed
+
+- The start page now lists the spaces you can open.
+- Plain JavaScript is used instead of jQuery (no build step and no library needed so far).
 
 ### Fixed
 

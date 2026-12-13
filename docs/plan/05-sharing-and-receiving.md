@@ -202,16 +202,19 @@ sequenceDiagram
   - The app streams each assembled file to `clamd` with the `INSTREAM` command over its
     Unix socket. clamd therefore never needs read access to the storage, which also makes
     scanning work for Azure Blob.
-  - While a scan is pending, the item is shown but cannot be downloaded or shared.
-  - Infected files go to a quarantine area outside every space. Admins and the requester are
-    alerted, and the uploader sees "file rejected".
-  - If clamd is unreachable, items stay `pending` and are re-queued by cron, so nothing is
-    released unscanned. Admins are alerted. Admins can mark items `skipped` manually, and
-    that is audited.
+  - Uploads up to 100 MB (`scan.sync_max_bytes`) are scanned **before they are stored**, so
+    an infected file never reaches the storage; the uploader sees "file rejected". Larger
+    files are stored as `pending` and scanned by cron within a minute or two.
+  - While a scan is pending, the item is shown but cannot be downloaded, copied or shared.
+  - Infected files found by cron move to a `.kneppetelt-quarantine` folder at the storage
+    root (outside every space) and are hidden; they are deleted with the trash retention.
+    Admins are emailed in both cases. (From phase 4, requesters will be told too.)
+  - If clamd is unreachable, items stay `pending` and cron retries, so nothing is released
+    unscanned. `bin/kneppetelt check` reports clamd as failed. A manual "release without
+    scanning" action for admins is not built yet.
   - clamd cannot scan streams larger than 4 GB (its `StreamMaxLength` ceiling). Files above
-    the configured scan limit are handled by the `scan.oversize_action` setting: `skip`
-    (allowed, marked `skipped` and shown as "not scanned") or `refuse`. The default is
-    `skip` for standard spaces and `refuse` for sensitive ones.
+    the scan limit (`scan.max_bytes`) are allowed in standard spaces, marked `skipped` and
+    shown as "not scanned", and refused in sensitive ones (decision 26; not a setting).
   - Packages needed: `clamav-daemon`, plus `clamav-freshclam` for signature updates (see
     [07-operations.md](07-operations.md#install-target-experience)).
 - The `Content-Type` header comes from a server-side allow-list. HTML, SVG and similar

@@ -13,6 +13,9 @@ final class Response
     /** @var array<string, array{0: string, 1: array<string, mixed>}> */
     private array $cookies = [];
 
+    /** @var (\Closure(): void)|null writes the body itself (large downloads) */
+    private ?\Closure $writer = null;
+
     /** @param array<string, string> $headers */
     public function __construct(
         private string $body = '',
@@ -37,6 +40,26 @@ final class Response
             $status,
             ['Content-Type' => 'application/json; charset=utf-8'],
         );
+    }
+
+    /**
+     * A response whose body is produced by $writer at send time (e.g. a file
+     * streamed from storage), so large files never sit in memory.
+     *
+     * @param callable(): void $writer
+     * @param array<string, string> $headers
+     */
+    public static function stream(callable $writer, int $status = 200, array $headers = []): self
+    {
+        $response = new self('', $status, $headers);
+        $response->writer = \Closure::fromCallable($writer);
+
+        return $response;
+    }
+
+    public function isStream(): bool
+    {
+        return $this->writer !== null;
     }
 
     public static function redirect(string $location, int $status = 303): self
@@ -110,6 +133,18 @@ final class Response
             foreach ($this->cookies as $name => [$value, $options]) {
                 setcookie($name, $value, $options);
             }
+        }
+        if ($this->writer !== null) {
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
+                return;
+            }
+            while (ob_get_level() > 0) {
+                ob_end_flush();
+            }
+            set_time_limit(0);
+            ($this->writer)();
+
+            return;
         }
         echo $this->body;
     }

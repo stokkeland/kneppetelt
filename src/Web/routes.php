@@ -9,7 +9,7 @@
  *   /r/{token}   upload requests                                 - phase 4
  *   /app/...     pages for signed-in users
  *   /admin/...   administration
- *   /api/...     internal JSON API                               - later phases
+ *   /api/...     internal JSON API (uploads; more in later phases)
  */
 
 declare(strict_types=1);
@@ -18,14 +18,24 @@ use Kneppetelt\Core\App;
 use Kneppetelt\Core\Router;
 use Kneppetelt\Web\Controllers\AccountController;
 use Kneppetelt\Web\Controllers\Admin\AdminController;
+use Kneppetelt\Web\Controllers\Admin\GroupsController;
+use Kneppetelt\Web\Controllers\Admin\SpacesController;
+use Kneppetelt\Web\Controllers\Admin\StoragesController;
 use Kneppetelt\Web\Controllers\Admin\UsersController;
 use Kneppetelt\Web\Controllers\AuthController;
+use Kneppetelt\Web\Controllers\FilesController;
+use Kneppetelt\Web\Controllers\UploadApiController;
 
 return static function (Router $router, App $app): void {
     $auth = new AuthController();
     $account = new AccountController();
     $admin = new AdminController();
     $users = new UsersController();
+    $files = new FilesController();
+    $uploads = new UploadApiController();
+    $storages = new StoragesController();
+    $spaces = new SpacesController();
+    $groups = new GroupsController();
 
     // Sign-in
     $router->get('/', [$auth, 'home']);
@@ -41,7 +51,24 @@ return static function (Router $router, App $app): void {
     $router->post('/password/set/{token}', [$auth, 'setPassword']);
 
     // Signed-in users
-    $router->get('/app', [$account, 'dashboard']);
+    $router->get('/app', [$files, 'home']);
+
+    // Files (corp users). A path naming a file downloads it.
+    $router->get('/app/spaces/{slug}', [$files, 'browse']);
+    $router->get('/app/spaces/{slug}/{path:.+}', [$files, 'browse']);
+    $router->post('/app/spaces/{slug}/folders', [$files, 'createFolder']);
+    $router->post('/app/items/{uuid}/{action}', [$files, 'action']);
+    $router->get('/app/trash/{slug}', [$files, 'trash']);
+    $router->get('/app/groups/{uuid}', [$groups, 'show']);
+    $router->post('/app/groups/{uuid}/{action}', [$groups, 'action']);
+
+    // Internal JSON API for chunked uploads
+    $router->post('/api/uploads', [$uploads, 'start']);
+    $router->get('/api/uploads/{uuid}', [$uploads, 'status']);
+    $router->add(['PUT'], '/api/uploads/{uuid}', [$uploads, 'chunk']);
+    $router->post('/api/uploads/{uuid}/complete', [$uploads, 'complete']);
+    $router->add(['DELETE'], '/api/uploads/{uuid}', [$uploads, 'abort']);
+
     $router->get('/account', [$account, 'show']);
     $router->post('/account/profile', [$account, 'updateProfile']);
     $router->post('/account/theme', [$account, 'saveTheme']);
@@ -59,6 +86,20 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/users/{uuid}', [$users, 'show']);
     $router->post('/admin/users/{uuid}', [$users, 'update']);
     $router->post('/admin/users/{uuid}/{action}', [$users, 'action']);
+    $router->get('/admin/storages', [$storages, 'index']);
+    $router->get('/admin/storages/{uuid}', [$storages, 'form']);
+    $router->post('/admin/storages/{uuid}', [$storages, 'save']);
+    $router->post('/admin/storages/{uuid}/test', [$storages, 'test']);
+    $router->get('/admin/spaces', [$spaces, 'index']);
+    $router->get('/admin/spaces/new', [$spaces, 'createForm']);
+    $router->post('/admin/spaces/new', [$spaces, 'create']);
+    $router->get('/admin/spaces/{uuid}', [$spaces, 'show']);
+    $router->post('/admin/spaces/{uuid}', [$spaces, 'update']);
+    $router->post('/admin/spaces/{uuid}/{action}', [$spaces, 'action']);
+    $router->get('/admin/groups', [$groups, 'index']);
+    $router->post('/admin/groups', [$groups, 'create']);
+    $router->get('/admin/groups/{uuid}', [$groups, 'show']);
+    $router->post('/admin/groups/{uuid}/{action}', [$groups, 'action']);
     $router->get('/admin/settings', [$admin, 'settings']);
     $router->post('/admin/settings', [$admin, 'saveSettings']);
     $router->get('/admin/modules', [$admin, 'modules']);

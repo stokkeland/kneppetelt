@@ -16,6 +16,9 @@ final class Request
     /** Set by App before the handler runs. */
     public ?Session $session = null;
 
+    /** @var resource|null request body; php://input unless a test sets it */
+    public $body = null;
+
     /** The logged-in user (password and MFA done), set by App. */
     public ?\Kneppetelt\Users\User $user = null;
 
@@ -81,6 +84,28 @@ final class Request
         $value = $this->post[$name] ?? '';
 
         return is_string($value) ? $value : '';
+    }
+
+    /** @return resource the raw request body (e.g. an upload chunk) */
+    public function bodyStream()
+    {
+        if ($this->body === null) {
+            $body = fopen('php://input', 'rb');
+            if ($body === false) {
+                throw new \RuntimeException('Cannot read the request body.');
+            }
+            $this->body = $body;
+        }
+
+        return $this->body;
+    }
+
+    /** @return array<string, mixed> the JSON request body ([] if not JSON) */
+    public function json(): array
+    {
+        $data = json_decode((string) stream_get_contents($this->bodyStream(), 1024 * 1024), true);
+
+        return is_array($data) ? $data : [];
     }
 
     /** A query-string value ('' when missing or not a string). */

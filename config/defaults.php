@@ -122,6 +122,25 @@ return [
         'quota_warning_percents' => [80, 95],
     ],
 
+    // Virus scanning with ClamAV (packages clamav-daemon, clamav-freshclam).
+    // See docs/plan/05-sharing-and-receiving.md ("Upload safety").
+    'scan' => [
+        // clamd socket: 'unix:///var/run/clamav/clamd.ctl' (Ubuntu) or 'tcp://127.0.0.1:3310'.
+        'socket' => 'unix:///var/run/clamav/clamd.ctl',
+        // clamd cannot scan more than 4 GB (its StreamMaxLength ceiling). Larger files are
+        // marked "not scanned" in standard spaces and refused in sensitive ones.
+        'max_bytes' => 4000 * 1024 ** 2,
+        // Uploads up to this size are scanned before the upload finishes; larger
+        // ones are scanned by cron and cannot be downloaded until then.
+        'sync_max_bytes' => 100 * 1024 ** 2,
+        'timeout_seconds' => 300,
+    ],
+
+    'items' => [
+        // Days deleted files stay in the trash before they are removed for good.
+        'trash_days' => 30,
+    ],
+
     'uploads' => [
         // 10 GB
         'max_file_bytes' => 10 * 1024 ** 3,

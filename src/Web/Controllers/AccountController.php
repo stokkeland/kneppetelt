@@ -22,13 +22,6 @@ final class AccountController
 {
     private const PENDING_TOTP = 'totp_pending';
 
-    public function dashboard(Request $request, App $app): Response
-    {
-        $user = $app->requireUser($request);
-
-        return $app->render($request, 'app/dashboard', ['title' => $app->translator->get('dashboard.title'), 'user' => $user]);
-    }
-
     public function show(Request $request, App $app): Response
     {
         $user = $app->requireUser($request);

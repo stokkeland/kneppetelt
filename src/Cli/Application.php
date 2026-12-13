@@ -12,6 +12,7 @@ use Kneppetelt\Cli\Commands\MailCommand;
 use Kneppetelt\Cli\Commands\MaintenanceCommand;
 use Kneppetelt\Cli\Commands\MigrateCommand;
 use Kneppetelt\Cli\Commands\SettingsCommand;
+use Kneppetelt\Cli\Commands\SpaceCommand;
 use Kneppetelt\Cli\Commands\UpgradeCommand;
 use Kneppetelt\Cli\Commands\UserCommand;
 use Kneppetelt\Core\App;
@@ -47,6 +48,7 @@ final class Application
             new AuditCommand($app),
             new MailCommand($app),
             new CronCommand($app),
+            new SpaceCommand($app),
             ] as $command
         ) {
             $this->commands[$command->name()] = $command;

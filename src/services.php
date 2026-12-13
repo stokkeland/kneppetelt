@@ -23,6 +23,16 @@ use Kneppetelt\Core\HttpClient;
 use Kneppetelt\Core\RateLimiter;
 use Kneppetelt\Core\SessionManager;
 use Kneppetelt\Cron\Scheduler;
+use Kneppetelt\Files\FileService;
+use Kneppetelt\Files\ItemRepository;
+use Kneppetelt\Files\Policy;
+use Kneppetelt\Files\SpaceRepository;
+use Kneppetelt\Files\SpaceService;
+use Kneppetelt\Files\UploadService;
+use Kneppetelt\Groups\GroupRepository;
+use Kneppetelt\Groups\GroupService;
+use Kneppetelt\Scanning\ScanService;
+use Kneppetelt\Storage\StorageService;
 use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Modules\ModuleRegistry;
 use Kneppetelt\Users\UserRepository;
@@ -96,6 +106,66 @@ return static function (Container $c, App $app): void {
         $c->get(ModuleRegistry::class),
     ));
 
+    // --- Phase 2: storage, spaces, groups, files -------------------------------
+    $tmp = $app->root . '/var/tmp';
+    $c->set(Policy::class, static fn () => new Policy($db()));
+    $c->set(SpaceRepository::class, static fn () => new SpaceRepository($db()));
+    $c->set(ItemRepository::class, static fn () => new ItemRepository($db()));
+    $c->set(GroupRepository::class, static fn () => new GroupRepository($db()));
+    $c->set(StorageService::class, static fn (Container $c) => new StorageService(
+        $db(),
+        $crypto(),
+        $c->get(HttpClient::class),
+        $c->get(ModuleRegistry::class),
+        $c->get(AuditLog::class),
+        $app->root,
+    ));
+    $c->set(FileService::class, static fn (Container $c) => new FileService(
+        $c->get(ItemRepository::class),
+        $c->get(SpaceRepository::class),
+        $c->get(StorageService::class),
+        $c->get(Policy::class),
+        $c->get(AuditLog::class),
+        $app->settings,
+        $tmp,
+    ));
+    $c->set(ScanService::class, static fn (Container $c) => new ScanService(
+        $c->get(ModuleRegistry::class),
+        $app->settings,
+        $db(),
+        $c->get(ItemRepository::class),
+        $c->get(SpaceRepository::class),
+        $c->get(StorageService::class),
+        $c->get(AuditLog::class),
+        $c->get(Mailer::class),
+        $app->logger,
+        $tmp,
+    ));
+    $c->set(UploadService::class, static fn (Container $c) => new UploadService(
+        $db(),
+        $c->get(ItemRepository::class),
+        $c->get(SpaceRepository::class),
+        $c->get(FileService::class),
+        $c->get(ScanService::class),
+        $app->settings,
+        $tmp . '/uploads',
+    ));
+    $c->set(SpaceService::class, static fn (Container $c) => new SpaceService(
+        $db(),
+        $c->get(SpaceRepository::class),
+        $c->get(ItemRepository::class),
+        $c->get(GroupRepository::class),
+        $c->get(StorageService::class),
+        $c->get(AuditLog::class),
+        $app->settings,
+        $c->get(Mailer::class),
+    ));
+    $c->set(GroupService::class, static fn (Container $c) => new GroupService(
+        $c->get(GroupRepository::class),
+        $c->get(UserRepository::class),
+        $c->get(AuditLog::class),
+    ));
+
     $c->set(Scheduler::class, static function (Container $c) use ($db, $app): Scheduler {
         $scheduler = new Scheduler($db(), $app->logger, $app->root . '/var/cron.lock');
 
@@ -122,6 +192,15 @@ return static function (Container $c, App $app): void {
 
             return "{$removed} audit rows older than {$days} days removed";
         });
+
+        $scheduler->add('scan.pending', 1, static function () use ($c): string {
+            $s = $c->get(ScanService::class)->scanPending();
+
+            return "{$s['clean']} clean, {$s['infected']} infected, {$s['skipped']} skipped, {$s['failed']} failed";
+        });
+        $scheduler->add('uploads.cleanup', 60, static fn (): string => $c->get(UploadService::class)->cleanup() . ' abandoned uploads removed');
+        $scheduler->add('quota.warn', 60, static fn (): string => $c->get(SpaceService::class)->quotaWarnings() . ' quota warnings sent');
+        $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 
         return $scheduler;
     });

@@ -25,7 +25,7 @@ final class LangTest extends TestCase
         // Literal keys passed to t()/text()/get(), UserError, flash(), and the
         // error keys returned from services ('xxx.error.yyy' style strings).
         $patterns = [
-            '/->(?:t|text|get)\(\'([a-z0-9_]+(?:\.[a-z0-9_]+)+)\'/',
+            '/->(?:t|text|get)\(\'([a-z0-9_]+(?:\.[a-z0-9_]+)+)\'(?=\s*[,)])/',
             '/new UserError\(\'([a-z0-9_.]+)\'/',
             '/->flash\(\'[a-z]+\', \'([a-z0-9_.]+)\'/',
             '/return \'([a-z_]+\.error\.[a-z_]+)\';/',
@@ -41,7 +41,7 @@ final class LangTest extends TestCase
                 preg_match_all($pattern, $code, $matches);
                 foreach ($matches[1] as $key) {
                     // Config and settings keys share the dot style; skip those reads.
-                    $configKey = '/^(app|db|mail|auth|session|mfa|themes|branding|links|spaces|uploads|audit|log|modules|source)\./';
+                    $configKey = '/^(app|db|mail|auth|session|mfa|themes|branding|links|spaces|uploads|audit|log|modules|source|items|scan)\./';
                     if (str_contains($path, 'Settings') || preg_match($configKey, $key) === 1) {
                         continue;
                     }
@@ -53,6 +53,15 @@ final class LangTest extends TestCase
         }
 
         $this->assertSame([], $missing, 'Missing lang keys: ' . json_encode($missing));
+    }
+
+    /** PHP keeps only the last of two equal array keys, silently: catch it here. */
+    public function testNoDuplicateKeys(): void
+    {
+        preg_match_all("/^\\s*'([^']+)'\\s*=>/m", (string) file_get_contents(dirname(__DIR__, 2) . '/lang/en.php'), $m);
+        $counts = array_count_values($m[1]);
+
+        $this->assertSame([], array_keys(array_filter($counts, static fn (int $n): bool => $n > 1)));
     }
 
     public function testEveryEmailTemplateHasASubject(): void

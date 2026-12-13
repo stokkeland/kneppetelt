@@ -106,7 +106,7 @@ final class App
     /** Renders the error page for $status, falling back to plain text if that fails. */
     public function errorResponse(int $status, ?\Throwable $debug = null, ?Request $request = null): Response
     {
-        $key = in_array($status, [403, 404, 405, 419, 429, 500, 503], true) ? (string) $status : '500';
+        $key = in_array($status, [403, 404, 405, 409, 419, 429, 500, 503], true) ? (string) $status : '500';
         try {
             $this->shareLayoutData($request);
             $body = $this->view->render('errors/error', [
