@@ -65,7 +65,7 @@ final class Database
      */
     public function fetchAll(string $sql, array $params = []): array
     {
-        return $this->query($sql, $params)->fetchAll();
+        return array_values($this->query($sql, $params)->fetchAll());
     }
 
     /** @param array<int|string, mixed> $params */

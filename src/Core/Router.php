@@ -62,14 +62,16 @@ final class Router
         $regex = preg_replace_callback(
             '/\{([a-zA-Z_][a-zA-Z0-9_]*)(?::([^}]+))?\}|([^{]+)/',
             static function (array $m): string {
-                if (isset($m[3]) && $m[3] !== '') {
+                if (isset($m[3])) {
                     return preg_quote($m[3], '#');
                 }
-                $part = isset($m[2]) && $m[2] !== '' ? $m[2] : '[^/]+';
 
-                return '(?P<' . $m[1] . '>' . $part . ')';
+                return '(?P<' . $m[1] . '>' . ($m[2] ?? '[^/]+') . ')';
             },
             $pattern,
+            -1,
+            $count,
+            PREG_UNMATCHED_AS_NULL,
         );
 
         return '#^' . $regex . '$#u';

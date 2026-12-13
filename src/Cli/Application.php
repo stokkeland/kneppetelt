@@ -18,13 +18,15 @@ final class Application
 
     public function __construct(private readonly string $root)
     {
-        foreach ([
+        foreach (
+            [
             new InstallCommand($root),
             new UpgradeCommand($root),
             new MigrateCommand($root),
             new CheckCommand($root),
             new MaintenanceCommand($root),
-        ] as $command) {
+            ] as $command
+        ) {
             $this->commands[$command->name()] = $command;
         }
     }

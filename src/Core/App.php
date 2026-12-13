@@ -137,8 +137,12 @@ final class App
             return $this->errorResponse(405)->setHeader('Allow', implode(', ', $match->allowedMethods));
         }
 
+        $handler = $match->handler;
+        if (!is_callable($handler)) {
+            throw new \LogicException('Matched route has no handler.');
+        }
         $request->params = $match->params;
-        $response = ($match->handler)($request, $this);
+        $response = $handler($request, $this);
         if (!$response instanceof Response) {
             throw new \UnexpectedValueException('Route handlers must return a Response.');
         }

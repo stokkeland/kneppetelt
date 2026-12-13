@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- Run with: tools/vendor/bin/phpcs (see CLAUDE.md, "Development tools"). -->
 <ruleset name="Kneppetelt">
-    <description>PSR-12 coding standard.</description>
+    <description>PSR-12 coding standard, with a 150-character soft line limit.</description>
     <file>src</file>
     <file>tests</file>
     <file>index.php</file>
@@ -9,6 +9,16 @@
     <file>lang</file>
     <arg name="extensions" value="php"/>
     <rule ref="PSR12"/>
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="150"/>
+            <property name="absoluteLineLimit" value="0"/>
+        </properties>
+    </rule>
+    <!-- Bootstrap files register autoloaders on purpose. -->
+    <rule ref="PSR1.Files.SideEffects">
+        <exclude-pattern>*/bootstrap.php</exclude-pattern>
+    </rule>
     <!-- Templates mix PHP and HTML, which PSR-12 does not cover. -->
     <exclude-pattern>templates/*</exclude-pattern>
 </ruleset>

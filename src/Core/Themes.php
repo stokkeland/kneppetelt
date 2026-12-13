@@ -21,7 +21,7 @@ final class Themes
     /**
      * The themes from $enabled that exist on disk, in the given order.
      *
-     * @param list<string> $enabled
+     * @param array<mixed> $enabled from settings, so not trusted to be strings
      * @return array<string, array{id: string, name: string, type: string, css: string}>
      */
     public function available(array $enabled): array
