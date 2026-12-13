@@ -207,6 +207,7 @@ return static function (Container $c, App $app): void {
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
 
     // --- Phase 4: receiving ---------------------------------------------------------
+    $c->set(\Kneppetelt\Help\HelpPages::class, static fn () => new \Kneppetelt\Help\HelpPages($app->root . '/docs/help'));
     $c->set(ApiTokenService::class, static fn (Container $c) => new ApiTokenService(
         $db(),
         $crypto(),

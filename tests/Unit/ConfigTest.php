@@ -39,6 +39,17 @@ final class ConfigTest extends TestCase
         $this->assertFalse($config->has('db.missing'));
     }
 
+    public function testKnowsWhichValuesTheLocalFileSets(): void
+    {
+        $local = ['links' => ['default_ttl_days' => 14]];
+        $config = new Config(Config::merge(['links' => ['default_ttl_days' => 30, 'max_ttl_days' => 365]], $local), '/x/local.php', $local);
+
+        $this->assertTrue($config->isSetLocally('links.default_ttl_days'));
+        $this->assertFalse($config->isSetLocally('links.max_ttl_days'));
+        $this->assertFalse($config->isSetLocally('links.default_ttl_days.deeper'));
+        $this->assertSame(14, $config->get('links.default_ttl_days'));
+    }
+
     public function testNotInstalledWithoutLocalFile(): void
     {
         $this->assertFalse((new Config([]))->isInstalled());

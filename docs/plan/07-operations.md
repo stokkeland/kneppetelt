@@ -73,7 +73,7 @@ Every command supports `--json` output for scripting.
 
 *As built (phase 6):* tokens are given with `--token` or `KNEPPETELT_TOKEN` and the
 commands run on the server. The remote `--url` mode is not built yet. See
-[docs/cli.md](../cli.md).
+[docs/cli/](../cli/README.md).
 
 ## Cron / maintenance
 
@@ -126,6 +126,8 @@ Tasks can also be run one at a time: `kneppetelt cron:run purge-sessions`.
   and how to set up domain provisioning rules, with screenshots or step lists
 - `email-setup.md`: Resend and SendGrid domain verification, SPF, DKIM and DMARC
 - `azure-blob-setup.md`: storage account, container, access keys or service principal
-- `admin-guide.md`, `staff-guide.md`, `cli.md`
+- `admin-guide.md`, `staff-guide.md`, `cli.md`. *As built:* the user guide is `docs/help/`
+  (one page per topic, shown on the site under Help, by user level), and the command-line
+  guide is `docs/cli/`.
 - `architecture.md`, with the diagrams from this plan
 - `security.md`

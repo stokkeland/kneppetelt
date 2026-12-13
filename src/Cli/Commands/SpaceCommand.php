@@ -65,7 +65,7 @@ final class SpaceCommand implements Command
                 $rows = [];
                 foreach ($spaces->all(true) as $space) {
                     $rows[] = [
-                        'slug' => $space->slug, 'name' => $space->name, 'kind' => $space->kind,
+                        'slug' => $space->slug, 'id' => $space->uuid, 'name' => $space->name, 'kind' => $space->kind,
                         'classification' => $space->classification, 'used_bytes' => $spaces->usedBytes($space),
                         'quota_bytes' => $space->quotaBytes, 'archived' => $space->archivedAt !== null,
                     ];

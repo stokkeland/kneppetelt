@@ -53,7 +53,9 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
    `on*=` attributes or `style=""` attributes.
 7. **All UI text goes through `lang/en.php`** (English only for now). Use `$h->t()` in HTML and
    `$h->text()` only in plain-text email templates. `tests/Unit/LangTest.php` fails on missing
-   keys.
+   keys. The exception is the help pages: Markdown files in `docs/help/` (see its README),
+   shown under `/help` by user level. Keep them in step with the UI when labels or
+   behaviour change.
 8. **Times are UTC everywhere** (PHP, database sessions, stored values). Print dates in
    templates only with `$h->datetime()`, which shows them in the viewer's zone. Never format a
    date for display with `date()` or `substr()`.
@@ -91,6 +93,7 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
 | `src/Admin/`, `src/Modules/`, `src/Cron/` | Settings registry, module switches, scheduled tasks | denied |
 | `src/Storage/` | Storage drivers (local, Azure Blob), keys and names | denied |
 | `src/Files/` | Spaces, items, `Policy` (all access decisions), file operations, uploads | denied |
+| `src/Help/` | Help pages from `docs/help/`: audience filtering and a safe Markdown renderer | denied |
 | `src/Groups/`, `src/Scanning/` | Groups and memberships; ClamAV client and scan service | denied |
 | `src/Sharing/` | Share links (`LinkService`: all sharing rules), guests, guest lists, recipient lists | denied |
 | `src/Receiving/` | Upload requests (`ReceivingService`: all receiving rules) | denied |
@@ -105,7 +108,7 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
 | `vendor/` | Committed production libraries | denied |
 | `tools/` | Developer-only Composer project for PHPUnit, PHPStan, PHPCS | denied |
 | `tests/` | PHPUnit tests | denied |
-| `docs/` | Documentation and the plan | denied |
+| `docs/` | Documentation and the plan; `docs/help/` is the user guide shown under /help, `docs/cli/` the CLI guide | denied |
 
 The source folder is `src/` rather than `app/`, because `/app/...` is the URL prefix for
 corp pages and a real `app/` folder would collide with it in Apache.

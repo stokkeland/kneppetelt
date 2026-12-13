@@ -74,11 +74,16 @@
 <?php if ($currentUser->isAdmin()) : ?>
                 <a href="<?= $h->url('/admin') ?>"><?= $h->t('nav.admin') ?></a>
 <?php endif ?>
+                <a href="<?= $h->url('/help') ?>"><?= $h->t('nav.help') ?></a>
                 <a href="<?= $h->url('/account') ?>"><?= $h->t('nav.account') ?></a>
                 <form method="post" action="<?= $h->url('/logout') ?>" class="inline-form">
                     <?= $h->csrf() ?>
                     <button type="submit" class="link-button"><?= $h->t('nav.logout') ?></button>
                 </form>
+            </nav>
+<?php else : ?>
+            <nav class="site-nav" aria-label="<?= $h->t('layout.main_menu') ?>">
+                <a href="<?= $h->url('/help') ?>"><?= $h->t('nav.help') ?></a>
             </nav>
 <?php endif ?>
 <?php if (count($themes) > 1) : ?>
