@@ -5,6 +5,9 @@
  * @var bool $hasTotp
  * @var int $recoveryLeft
  * @var bool $mfaRequired
+ * @var list<array{id: int, uuid: string, user_id: int, name: string, scope: string, expires_at: string, last_used_at: ?string,
+ *     last_used_ip: ?string, revoked_at: ?string, created_at: string}> $tokens
+ * @var string|null $newToken
  * @var array<string, array{id: string, name: string, type: string, css: string}> $themes
  */
 ?>
@@ -99,4 +102,57 @@
         </form>
 <?php endif ?>
     </section>
+<?php if ($user->isCorp()) : ?>
+    <section class="card" id="tokens">
+        <h2><?= $h->t('token.title') ?></h2>
+        <p class="muted small"><?= $h->t('token.intro') ?></p>
+<?php if ($newToken !== null) : ?>
+        <div class="alert alert--success" role="status">
+            <p><?= $h->t('token.created') ?></p>
+            <p class="copy-row"><code id="new-token"><?= $h->e($newToken) ?></code>
+                <button type="button" class="button--secondary" data-copy="#new-token" data-copied="<?= $h->t('common.copied') ?>"><?= $h->t('common.copy') ?></button></p>
+        </div>
+<?php endif ?>
+<?php if ($tokens !== []) : ?>
+        <table class="table table--compact">
+            <thead><tr><th><?= $h->t('token.name') ?></th><th><?= $h->t('token.scope') ?></th><th><?= $h->t('token.expires') ?></th><th><?= $h->t('token.last_used') ?></th><th></th></tr></thead>
+            <tbody>
+<?php foreach ($tokens as $token) : ?>
+                <tr>
+                    <td><?= $h->e($token['name']) ?></td>
+                    <td><?= $h->t('token.scope.' . $token['scope']) ?></td>
+                    <td class="small"><?= $h->datetime($token['expires_at']) ?></td>
+                    <td class="small"><?= $token['last_used_at'] === null ? $h->t('common.never') : $h->datetime($token['last_used_at']) ?></td>
+                    <td>
+                        <form method="post" action="<?= $h->url('/account/tokens/revoke') ?>" data-confirm="<?= $h->t('token.revoke_confirm') ?>">
+                            <?= $h->csrf() ?><input type="hidden" name="token" value="<?= $h->e($token['uuid']) ?>">
+                            <button type="submit" class="link-button"><?= $h->t('token.revoke') ?></button>
+                        </form>
+                    </td>
+                </tr>
+<?php endforeach ?>
+            </tbody>
+        </table>
+<?php endif ?>
+        <form method="post" action="<?= $h->url('/account/tokens') ?>" class="form form--compact">
+            <?= $h->csrf() ?>
+            <label class="field">
+                <span><?= $h->t('token.name') ?></span>
+                <input type="text" name="name" maxlength="100" required placeholder="<?= $h->t('token.name_placeholder') ?>">
+            </label>
+            <label class="field">
+                <span><?= $h->t('token.scope') ?></span>
+                <select name="scope">
+                    <option value="write"><?= $h->t('token.scope.write') ?></option>
+                    <option value="read"><?= $h->t('token.scope.read') ?></option>
+                </select>
+            </label>
+            <label class="field">
+                <span><?= $h->t('token.days') ?></span>
+                <input type="number" name="days" min="1" max="365" value="90" required>
+            </label>
+            <button type="submit"><?= $h->t('token.create') ?></button>
+        </form>
+    </section>
+<?php endif ?>
 </div>

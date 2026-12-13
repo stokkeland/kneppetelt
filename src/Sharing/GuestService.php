@@ -91,16 +91,19 @@ final class GuestService
      */
     public function pickable(User $user): array
     {
-        $where = $user->isAdmin() ? '1 = 1' : 'gm.user_id = ' . $user->id;
+        $where = $user->isAdmin() ? '1 = 1' : 'gm.user_id = ?';
+        $params = $user->isAdmin() ? [] : [$user->id];
         $join = $user->isAdmin() ? '' : 'JOIN group_members gm ON gm.group_id = %s';
 
         $guests = $this->db->fetchAll(
             "SELECT DISTINCT u.email, u.display_name FROM users u " . sprintf($join, 'u.sponsor_group_id')
             . " WHERE u.user_type = 'guest' AND u.status <> 'disabled' AND {$where} ORDER BY u.email LIMIT 5000",
+            $params,
         );
         $lists = $this->db->fetchAll(
             "SELECT DISTINCT l.uuid, l.name, (SELECT COUNT(*) FROM guest_list_members m WHERE m.list_id = l.id) AS members
              FROM guest_lists l " . sprintf($join, 'l.group_id') . " WHERE {$where} ORDER BY l.name",
+            $params,
         );
 
         return [

@@ -110,7 +110,23 @@ Built as planned, with these choices made during the build:
   password, TOTP only, optional IP allow-list)
 - `docs/entra-id-setup.md`
 
-## Phase 6: CLI parity and hardening
+## Phase 6: CLI parity and hardening (built; release tag waits for the owner)
+
+Built, with these choices made during the build:
+- Personal API tokens (`knp_…`, keyed hash only, `read` or `write`, at most 365 days, 20 per
+  person, staff and admins only). Made on the Account page or with `token:create`.
+- A token works for the CLI (`--token` / `KNEPPETELT_TOKEN`) and for `/api` as
+  `Authorization: Bearer` (no session or CSRF then). Tokens never sign in to web pages.
+- New commands: `token`, `group`, `module`, `file` (list, upload), `share` (create, list,
+  revoke), `request` (create, list, close), plus `space:create`, `space:grant` and
+  `user:update`. Existing admin commands accept an admin's token. Passwords and break-glass
+  accounts stay server-only.
+- Not built: the remote CLI mode (`--url`, running commands against another server through
+  `/api`). Scripts on other machines can call `/api` directly; today that covers uploads.
+- Hardening pass: the last SQL strings built with values were changed to parameters, `check`
+  warns when passwords are off with no break-glass account and when Entra cannot be
+  reached, and the guide `docs/cli.md` was added.
+- The `v1.0.0` tag is left to the owner.
 - Personal API tokens; every admin and staff action available as a CLI command
 - Security review, rate-limit tuning, header audit, full documentation pass
 - First tagged release, `v1.0.0`

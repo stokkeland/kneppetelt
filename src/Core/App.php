@@ -232,8 +232,26 @@ final class App
         $request->user = $this->loadUser($request->session);
         $this->helpers->useSession($request->session);
 
+        // Scripts and the CLI may call /api with a personal token instead of a session.
+        $bearer = self::bearerToken($request);
+        $viaToken = false;
+        if ($bearer !== null) {
+            if (!str_starts_with($path, '/api/')) {
+                return Response::json(['error' => 'Tokens are accepted only under /api/.'], 401);
+            }
+            $found = $this->services->get(\Kneppetelt\Auth\ApiTokenService::class)->authenticate($bearer, SessionManager::clientIp($request));
+            if ($found === null) {
+                return Response::json(['error' => 'Invalid or expired token.'], 401)->setHeader('WWW-Authenticate', 'Bearer');
+            }
+            if ($found['scope'] === 'read' && !in_array($request->method, ['GET', 'HEAD'], true)) {
+                return Response::json(['error' => 'This token may only read.'], 403);
+            }
+            $request->user = $found['user'];
+            $viaToken = true;
+        }
+
         try {
-            if (!in_array($request->method, ['GET', 'HEAD'], true) && !$this->validCsrf($request)) {
+            if (!$viaToken && !in_array($request->method, ['GET', 'HEAD'], true) && !$this->validCsrf($request)) {
                 $response = $this->errorResponse(419, null, $request);
             } else {
                 $response = $handler($request, $this);
@@ -258,6 +276,19 @@ final class App
         $sessions->save($request->session, $response, $request, $request->user?->type);
 
         return $response;
+    }
+
+    /** The token from "Authorization: Bearer knp_...", if one was sent. */
+    private static function bearerToken(Request $request): ?string
+    {
+        // Apache with PHP-FPM passes the header only with CGIPassAuth On (see INSTALL.md).
+        $header = $request->header('Authorization') ?? (is_string($request->server['REDIRECT_HTTP_AUTHORIZATION'] ?? null)
+            ? $request->server['REDIRECT_HTTP_AUTHORIZATION'] : null);
+        if ($header === null || preg_match('/^Bearer\s+(\S+)$/i', trim($header), $m) !== 1) {
+            return null;
+        }
+
+        return $m[1];
     }
 
     private function loadUser(Session $session): ?User

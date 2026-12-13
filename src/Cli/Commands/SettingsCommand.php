@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kneppetelt\Cli\Commands;
 
 use Kneppetelt\Admin\SettingsRegistry;
-use Kneppetelt\Audit\Actor;
+use Kneppetelt\Cli\Acting;
 use Kneppetelt\Cli\Command;
 use Kneppetelt\Cli\Input;
 use Kneppetelt\Cli\Output;
@@ -48,6 +48,8 @@ final class SettingsCommand implements Command
     public function run(Input $input, Output $output): int
     {
         $app = ($this->app)();
+        $acting = Acting::resolve($input, $app);
+        $acting->requireAdmin();
         $registry = $app->services->get(SettingsRegistry::class);
         $action = (string) $input->argument(0, 'list');
         $key = (string) $input->argument(1, '');
@@ -99,7 +101,8 @@ final class SettingsCommand implements Command
         }
         $value = $definition['type'] === 'multi' ? array_values(array_filter(array_map('trim', explode(',', $raw)))) : $raw;
 
-        $error = $registry->update($key, $value, Actor::cli());
+        $acting->requireWrite();
+        $error = $registry->update($key, $value, $acting->actor);
         if ($error !== null) {
             $output->error(Translator::load($app->root . '/lang', 'en')->get($error, ['setting' => $key]));
 

@@ -279,6 +279,30 @@ final class SystemCheck
             $this->add('Storage', 'fail', $e->getMessage());
         }
 
+        $sso = (int) $db->fetchValue('SELECT COUNT(*) FROM auth_providers WHERE enabled = 1');
+        if ($sso > 0) {
+            // Entra sign-in needs the tenant's signing keys from Microsoft.
+            try {
+                $keys = 'https://login.microsoftonline.com/common/discovery/v2.0/keys';
+                $response = (new \Kneppetelt\Core\HttpClient())->request('GET', $keys, [], null, 10);
+                $ok = $response['status'] === 200;
+                $this->result('Entra ID reachable', $ok, 'login.microsoftonline.com answers', "HTTP {$response['status']}", 'warn');
+            } catch (\RuntimeException $e) {
+                $this->add('Entra ID reachable', 'warn', 'cannot reach login.microsoftonline.com: ' . $e->getMessage());
+            }
+        }
+        $breakGlass = (int) $db->fetchValue("SELECT COUNT(*) FROM users WHERE break_glass = 1 AND status = 'active'");
+        $local = json_decode((string) $db->fetchValue("SELECT value FROM settings WHERE name = 'auth.corp.allowed_providers'"), true);
+        if (is_array($local) && !in_array('local', $local, true)) {
+            $this->result(
+                'Break-glass accounts',
+                $breakGlass > 0,
+                "{$breakGlass} active",
+                'none: passwords are off for staff, so an Entra outage would lock everyone out. See docs/entra-id-setup.md',
+                'warn',
+            );
+        }
+
         $audit = (new \Kneppetelt\Audit\AuditLog($db))->verify();
         $this->result('Audit log integrity', $audit['ok'], "{$audit['rows']} records intact", (string) $audit['problem']);
     }

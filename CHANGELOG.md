@@ -194,6 +194,29 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - **Migration `0008`:** sign-in providers, linked identities and provisioning rules.
   - **New library:** `firebase/php-jwt` 7.x (committed in `vendor/`).
 
+- Phase 6: command line and API tokens:
+  - **Personal API tokens** on the Account page:
+    - read-only, or read and change
+    - expire after at most a year
+    - only a keyed hash is stored, and the token is shown once
+  - **API access:** `/api` accepts `Authorization: Bearer` tokens, so scripts can upload
+    without a browser session.
+  - **New `bin/kneppetelt` commands** act as the token's owner, with their rights, and are
+    audited under their name:
+    - `file:list` and `file:upload`
+    - `share:create`, `share:list` and `share:revoke`
+    - `request:create`, `request:list` and `request:close`
+    - `group:*`, `module:*`, `token:*`
+    - `space:create`, `space:grant` and `user:update`
+  - **Existing admin commands** also accept an admin's token. Setting passwords and creating
+    break-glass accounts remain server-only.
+  - **`check` warns** when passwords are off for staff but no break-glass account exists,
+    and when Entra ID cannot be reached.
+  - **Guide:** `docs/cli.md`.
+  - **Migration `0009`:** API tokens. **Cron:** `tokens.purge` (daily).
+  - **Apache:** the `.htaccess` passes the `Authorization` header on to PHP-FPM, and the
+    INSTALL vhost adds `CGIPassAuth On`.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").
@@ -209,5 +232,7 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 - `check` reported "Front page: HTTP 303" on a working install. It now tests the sign-in page.
 - PHPStan and PHPCS findings in the phase 0 code, from the first run of the real tools.
+- Three list queries put a user ID into the SQL text instead of passing it as a parameter
+  (safe, because IDs are integers, but against the project rules). They now use parameters.
 - A crypto unit test failed now and then, because it changed a base64 character that can
   carry unused bits.

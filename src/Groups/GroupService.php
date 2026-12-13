@@ -69,13 +69,13 @@ final class GroupService
     }
 
     /**
-     * Adds a member, or changes their role.
+     * Adds a member, or changes their role. $by is null for the local command line.
      *
      * @param array{id: int, uuid: string, name: string, description: ?string} $group
      */
-    public function setMember(User $by, array $group, string $email, string $role, Actor $actor): void
+    public function setMember(?User $by, array $group, string $email, string $role, Actor $actor): void
     {
-        if (!$this->canManage($by, $group)) {
+        if ($by !== null && !$this->canManage($by, $group)) {
             throw new UserError('files.error.forbidden');
         }
         if (!in_array($role, GroupRepository::ROLES, true)) {
@@ -89,7 +89,7 @@ final class GroupService
         if ($old === $role) {
             return;
         }
-        if ($old === 'manager' && $this->groups->countManagers($group['id']) <= 1 && !$by->isAdmin()) {
+        if ($old === 'manager' && $this->groups->countManagers($group['id']) <= 1 && $by !== null && !$by->isAdmin()) {
             // Only an admin may leave a group without managers.
             throw new UserError('group.error.last_manager');
         }
@@ -101,9 +101,9 @@ final class GroupService
     }
 
     /** @param array{id: int, uuid: string, name: string, description: ?string} $group */
-    public function removeMember(User $by, array $group, string $userUuid, Actor $actor): void
+    public function removeMember(?User $by, array $group, string $userUuid, Actor $actor): void
     {
-        if (!$this->canManage($by, $group)) {
+        if ($by !== null && !$this->canManage($by, $group)) {
             throw new UserError('files.error.forbidden');
         }
         $user = $this->users->findByUuid($userUuid) ?? throw new UserError('group.error.no_such_staff');
@@ -111,7 +111,7 @@ final class GroupService
         if ($old === null) {
             return;
         }
-        if ($old === 'manager' && $this->groups->countManagers($group['id']) <= 1 && !$by->isAdmin()) {
+        if ($old === 'manager' && $this->groups->countManagers($group['id']) <= 1 && $by !== null && !$by->isAdmin()) {
             throw new UserError('group.error.last_manager');
         }
 

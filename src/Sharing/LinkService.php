@@ -512,8 +512,9 @@ final class LinkService
                     (SELECT COUNT(*) FROM share_recipients r WHERE r.link_id = l.id) AS recipient_count,
                     (SELECT COUNT(*) FROM access_events e WHERE e.link_id = l.id AND e.kind = 'download' AND e.status = 'completed') AS download_count
              FROM share_links l JOIN spaces s ON s.id = l.space_id JOIN users u ON u.id = l.created_by"
-            . ($all ? '' : ' WHERE l.created_by = ' . $user->id)
+            . ($all ? '' : ' WHERE l.created_by = ?')
             . ' ORDER BY l.created_at DESC LIMIT 1000',
+            $all ? [] : [$user->id],
         );
         $out = [];
         foreach ($rows as $row) {

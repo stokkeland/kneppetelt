@@ -46,6 +46,11 @@ RedirectMatch 404 /\.(?!well-known/)
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^(assets|themes)/ - [END]
 
+    # Pass "Authorization: Bearer" (personal API tokens) on to PHP-FPM, which
+    # otherwise never sees it.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
     # Everything else is handled by the front controller.
     RewriteRule ^ %{ENV:KNEPPETELT_BASE}/index.php [END]
 </IfModule>

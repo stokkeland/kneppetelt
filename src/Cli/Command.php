@@ -7,9 +7,9 @@ namespace Kneppetelt\Cli;
 /**
  * A `bin/kneppetelt` command.
  *
- * Phase 0 commands are local system commands: running them as the web user on
- * the server is the credential. Admin and staff actions (phase 6) will
- * authenticate with a personal API token instead.
+ * System commands are run by someone at the server: running them as the web
+ * user is the credential. Admin and staff actions can act as a person with a
+ * personal API token (see Acting and docs/cli.md).
  */
 interface Command
 {

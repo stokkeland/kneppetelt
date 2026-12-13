@@ -71,6 +71,10 @@ A single entry point, `bin/kneppetelt <command>`, with two kinds of commands:
 
 Every command supports `--json` output for scripting.
 
+*As built (phase 6):* tokens are given with `--token` or `KNEPPETELT_TOKEN` and the
+commands run on the server. The remote `--url` mode is not built yet. See
+[docs/cli.md](../cli.md).
+
 ## Cron / maintenance
 
 One crontab line that is safe to run every minute. A lock file prevents two runs at once:
