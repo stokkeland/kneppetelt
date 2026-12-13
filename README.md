@@ -6,7 +6,7 @@ Kneppetelt lets a business send files to staff, clients and the public, and rece
 from them, through expiring links that never reveal where the files are stored. It runs on
 a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
 
-> **Status: early development.** Phases 0-2 are built:
+> **Status: early development.** Phases 0-4 are built:
 > - local accounts, with a second sign-in step by authenticator app or emailed code
 > - an admin area
 > - email through Resend or SendGrid
@@ -15,8 +15,9 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 > - spaces on local or Azure Blob storage, with groups and roles
 > - a file browser for staff, with resumable uploads and ClamAV scanning
 > - sharing with outsiders: sign-in guest links, personal links, public links, with limits
+> - receiving files from outsiders: upload requests into inbox spaces, with receipts
 >
-> Receiving files from outside (upload requests) is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
+> Sign-in with Microsoft Entra ID is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
 > build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
 > [CHANGELOG.md](CHANGELOG.md).
 

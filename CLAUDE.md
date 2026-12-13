@@ -10,10 +10,10 @@ businesses: PHP 8.4+, MariaDB, Apache httpd, server-rendered pages. The full des
 [docs/plan/09-open-questions.md](docs/plan/09-open-questions.md). Read the relevant plan
 document before building a feature, and follow it unless the owner agrees to a change.
 
-Current status: phases 0-3 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
+Current status: phases 0-4 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
 users, sign-in with MFA, email, audit log, admin pages, cron, storage (local and Azure Blob),
-spaces, groups, the file browser, chunked uploads, ClamAV scanning, and sharing (links,
-guests, lists). Next is phase 4 (receiving).
+spaces, groups, the file browser, chunked uploads, ClamAV scanning, sharing (links,
+guests, lists) and receiving (upload requests). Next is phase 5 (Entra ID).
 
 ## Git workflow (owner's standing instructions)
 
@@ -90,6 +90,7 @@ guests, lists). Next is phase 4 (receiving).
 | `src/Files/` | Spaces, items, `Policy` (all access decisions), file operations, uploads | denied |
 | `src/Groups/`, `src/Scanning/` | Groups and memberships; ClamAV client and scan service | denied |
 | `src/Sharing/` | Share links (`LinkService`: all sharing rules), guests, guest lists, recipient lists | denied |
+| `src/Receiving/` | Upload requests (`ReceivingService`: all receiving rules) | denied |
 | `src/Web/FileResponse.php` | Every file download (Range, safe headers, completion tracking) | denied |
 | `src/services.php` | Service wiring | denied |
 | `templates/` | Plain-PHP views. `templates/custom/` (gitignored) overrides them | denied |

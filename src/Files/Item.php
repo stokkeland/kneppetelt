@@ -25,6 +25,9 @@ final class Item
         public readonly ?string $deletedAt,
         public readonly string $createdAt,
         public readonly string $updatedAt,
+        /** Received through an upload request: the person who asked for it. */
+        public readonly ?int $receivedFor = null,
+        public readonly ?int $receivedViaRequest = null,
     ) {
     }
 
@@ -51,6 +54,8 @@ final class Item
             $string('deleted_at'),
             (string) $row['created_at'],
             (string) $row['updated_at'],
+            isset($row['received_for_user_id']) ? (int) $row['received_for_user_id'] : null,
+            isset($row['received_via_request_id']) ? (int) $row['received_via_request_id'] : null,
         );
     }
 

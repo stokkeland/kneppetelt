@@ -322,6 +322,8 @@ final class App
         $sharing = $user !== null && $this->db !== null
             && $this->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled('feature.sharing');
         $this->view->share('navSharing', $sharing);
+        $this->view->share('navRequests', $user !== null && $this->db !== null && $user->isCorp()
+            && $this->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled('feature.receiving'));
         $this->view->share('navGuests', $sharing && $user->isCorp()
             && ($user->isAdmin() || $this->services->get(\Kneppetelt\Groups\GroupRepository::class)->managedBy($user->id) !== []));
         $this->helpers->useTimezone($user?->timezone);

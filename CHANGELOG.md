@@ -162,6 +162,21 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - **Cron:** `links.expire` (every 15 minutes) and `links.purge` (daily).
   - **Migration `0006`:** share links, recipients, guest lists, recipient lists, access log.
 
+- Phase 4: receiving files from people outside the business:
+  - **Upload requests** to inbox spaces, in three modes: named accounts who sign in, personal
+    links by email, or one public link. Sensitive inboxes accept named accounts only.
+  - Each request gets its own folder in the inbox. Received files belong to the requester.
+  - **Limits:** how long the request stays open, most files, largest file, total size and
+    allowed file types.
+  - **Upload page** (`/r/...`) with resumable uploads. Uploaders see only the files they sent
+    in this visit, and an unfinished upload can only be continued from the same browser.
+  - **Emails:** the request itself, a receipt with SHA-256 checksums for the uploader, and a
+    notice to the requester (sent right away when the uploader finishes, otherwise batched).
+  - **Pages:** "Requests" (list, create, see received files, extend, close).
+  - **Module:** `feature.receiving`. When off, request links stop working and the pages disappear.
+  - **Cron:** `requests.expire` (every 15 minutes) and `requests.notify` (every 5 minutes).
+  - **Migration `0007`:** upload requests and their recipients; received-file columns on items.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").
@@ -177,3 +192,5 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 - `check` reported "Front page: HTTP 303" on a working install. It now tests the sign-in page.
 - PHPStan and PHPCS findings in the phase 0 code, from the first run of the real tools.
+- A crypto unit test failed now and then, because it changed a base64 character that can
+  carry unused bits.

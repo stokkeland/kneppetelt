@@ -206,6 +206,54 @@ final class FileService
         return $item;
     }
 
+    /**
+     * Stores a file received through an upload request (the caller has checked
+     * the request: who may upload, limits, scan). No role check here: the
+     * request is the permission. $tmpPath is consumed.
+     *
+     * @param array{status: string, detail: ?string} $scan
+     * @param array{uploader: ?int, requester: int, request: int, recipient: ?int} $from
+     */
+    public function storeReceived(
+        Space $space,
+        Item $folder,
+        string $name,
+        string $tmpPath,
+        int $size,
+        string $sha256,
+        string $mimeType,
+        array $scan,
+        array $from,
+        Actor $actor,
+    ): Item {
+        if (!$folder->isFolder || $folder->isDeleted() || $folder->spaceId !== $space->id) {
+            throw new UserError('files.error.not_found');
+        }
+        $this->assertQuota($space, $size);
+
+        $name = $this->freeName($space, $folder, $this->cleanName($name));
+        $key = $this->keyFor($space, $folder, $name);
+        $this->storage($space)->putFile($key, $tmpPath);
+        try {
+            $item = $this->items->insert([
+                'space_id' => $space->id, 'parent_id' => $folder->id, 'name' => $name, 'storage_key' => $key,
+                'size' => $size, 'mime_type' => $mimeType, 'sha256' => $sha256,
+                'uploaded_by_user_id' => $from['uploader'], 'received_for_user_id' => $from['requester'],
+                'received_via_request_id' => $from['request'], 'received_from_recipient_id' => $from['recipient'],
+                'scan_status' => $scan['status'], 'scan_detail' => $scan['detail'],
+            ]);
+        } catch (\PDOException) {
+            $this->storage($space)->delete($key);
+            throw new UserError('files.error.name_taken', ['name' => $name]);
+        }
+
+        $this->audit->record($actor, 'item.receive', 'item', $item->uuid, [
+            'space' => $space->slug, 'path' => $this->pathOf($item), 'size' => $size, 'sha256' => $sha256, 'scan' => $scan['status'],
+        ]);
+
+        return $item;
+    }
+
     public function rename(User $user, Item $item, string $newName, Actor $actor): Item
     {
         $space = $this->spaceOf($item);
