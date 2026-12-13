@@ -250,6 +250,17 @@ textarea {
     gap: var(--space-2);
 }
 
+.site-header__right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.theme-picker select {
+    font-size: 0.875rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;

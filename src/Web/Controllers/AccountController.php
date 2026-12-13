@@ -47,6 +47,7 @@ final class AccountController
                 $user,
                 $request->input('display_name'),
                 isset($themes[$theme]) ? $theme : null,
+                $request->input('timezone') === '' ? null : $request->input('timezone'),
                 $app->actor($request),
             );
             $app->session($request)->flash('success', 'account.saved');

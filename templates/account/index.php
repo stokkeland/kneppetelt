@@ -32,6 +32,16 @@
 <?php endforeach ?>
                 </select>
             </label>
+            <label class="field">
+                <span><?= $h->t('account.timezone') ?></span>
+                <select name="timezone">
+                    <option value=""><?= $h->t('account.timezone_auto') ?></option>
+<?php foreach (\DateTimeZone::listIdentifiers() as $zone) : ?>
+                    <option value="<?= $h->e($zone) ?>"<?= $user->timezone === $zone ? ' selected' : '' ?>><?= $h->e(str_replace('_', ' ', $zone)) ?></option>
+<?php endforeach ?>
+                </select>
+                <small class="muted"><?= $h->t('account.timezone_help') ?></small>
+            </label>
             <button type="submit"><?= $h->t('common.save') ?></button>
         </form>
     </section>

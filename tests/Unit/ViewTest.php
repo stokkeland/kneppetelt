@@ -39,6 +39,25 @@ final class ViewTest extends TestCase
         $this->assertSame('/files/app?a=1&amp;b=2', $this->helpers()->url('/app', ['a' => 1, 'b' => 2]));
     }
 
+    public function testDatetimeUsesTheViewersZoneOrLeavesItToTheBrowser(): void
+    {
+        $h = $this->helpers();
+        $this->assertSame('', $h->datetime(null));
+        $this->assertSame(
+            '<time datetime="2026-07-01T12:00:00Z" data-local>2026-07-01 12:00 UTC</time>',
+            $h->datetime('2026-07-01 12:00:00'),
+        );
+
+        $h->useTimezone('Europe/Oslo');
+        $this->assertSame(
+            '<time datetime="2026-07-01T12:00:00Z" title="2026-07-01 12:00 UTC">2026-07-01 14:00 CEST</time>',
+            $h->datetime('2026-07-01 12:00:00.123456'),
+        );
+
+        $h->useTimezone('Not/AZone');
+        $this->assertStringContainsString('data-local', $h->datetime('2026-07-01 12:00:00'));
+    }
+
     public function testRefusesTemplateNamesWithTraversal(): void
     {
         $view = new View(dirname(__DIR__, 2) . '/templates', $this->helpers());

@@ -9,6 +9,12 @@ use PHPUnit\Framework\TestCase;
 /** Every lang key used in code or templates must exist in lang/en.php. */
 final class LangTest extends TestCase
 {
+    /** Configuration keys use the same dotted style; reads of these are not lang keys. */
+    private const CONFIG_PREFIXES = [
+        'app', 'db', 'mail', 'auth', 'session', 'mfa', 'themes', 'branding', 'links', 'spaces',
+        'uploads', 'audit', 'log', 'modules', 'source', 'items', 'scan', 'layout',
+    ];
+
     public function testAllUsedKeysExist(): void
     {
         $root = dirname(__DIR__, 2);
@@ -41,7 +47,7 @@ final class LangTest extends TestCase
                 preg_match_all($pattern, $code, $matches);
                 foreach ($matches[1] as $key) {
                     // Config and settings keys share the dot style; skip those reads.
-                    $configKey = '/^(app|db|mail|auth|session|mfa|themes|branding|links|spaces|uploads|audit|log|modules|source|items|scan)\./';
+                    $configKey = '/^(' . implode('|', self::CONFIG_PREFIXES) . ')\./';
                     if (str_contains($path, 'Settings') || preg_match($configKey, $key) === 1) {
                         continue;
                     }

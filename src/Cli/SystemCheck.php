@@ -129,6 +129,38 @@ final class SystemCheck
         return $this->results;
     }
 
+    /**
+     * Time: the app stores and compares everything in UTC, so time zones do not
+     * matter, but clocks do (sign-in codes are time-based, links expire).
+     */
+    private function checkClock(Database $db): void
+    {
+        $dbTime = (int) $db->fetchValue('SELECT UNIX_TIMESTAMP()');
+        $drift = abs($dbTime - time());
+        $this->result('Clock: PHP and MariaDB agree', $drift <= 2, 'within 2 seconds', "{$drift} seconds apart", 'warn');
+
+        if (PHP_OS_FAMILY === 'Linux' && is_dir('/run/systemd')) {
+            $synced = is_file('/run/systemd/timesync/synchronized');
+            $this->result(
+                'Clock: synchronized (NTP)',
+                $synced,
+                'yes',
+                'not confirmed: check `timedatectl status` (authenticator codes need an accurate clock)',
+                'warn',
+            );
+        }
+
+        $zones = $db->fetchOne('SELECT @@global.time_zone AS global_zone, @@system_time_zone AS system_zone');
+        $os = is_link('/etc/localtime') ? preg_replace('#^.*/zoneinfo/#', '', (string) readlink('/etc/localtime')) : date_default_timezone_get();
+        $this->add('Time zones', 'ok', sprintf(
+            'app: UTC (always); MariaDB connection: UTC (set per connection; server default %s/%s); PHP ini: %s; OS: %s',
+            (string) ($zones['global_zone'] ?? '?'),
+            (string) ($zones['system_zone'] ?? '?'),
+            ini_get('date.timezone') ?: 'not set',
+            $os,
+        ));
+    }
+
     /** @param list<array{check: string, status: string, message: string}> $results */
     public static function hasFailures(array $results): bool
     {
@@ -182,6 +214,8 @@ final class SystemCheck
 
             return;
         }
+
+        $this->checkClock($db);
 
         $migrator = new Migrator($db, $this->root . '/migrations');
         foreach ($migrator->verify() as $problem) {
@@ -257,7 +291,8 @@ final class SystemCheck
             return;
         }
 
-        $home = $this->fetch($baseUrl . '/', $verifyTls);
+        // The front page redirects to /login (303), so test the sign-in page itself.
+        $home = $this->fetch($baseUrl . '/login', $verifyTls);
         if ($home['error'] !== null) {
             $this->add('Web exposure test', 'warn', "cannot reach {$baseUrl}/ from this server ({$home['error']}). "
                 . 'Run the test from another machine, or use --skip-http');
@@ -265,8 +300,9 @@ final class SystemCheck
             return;
         }
 
+        // 503 = maintenance mode or not installed yet; headers must be present either way.
         $homeOk = in_array($home['status'], [200, 503], true);
-        $this->add('Front page', $homeOk ? 'ok' : 'fail', "HTTP {$home['status']}");
+        $this->add('Sign-in page', $homeOk ? 'ok' : 'fail', "/login: HTTP {$home['status']}");
         $this->add(
             'Security headers',
             isset($home['headers']['content-security-policy'], $home['headers']['x-content-type-options']) ? 'ok' : 'fail',
