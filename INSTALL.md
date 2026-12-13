@@ -44,7 +44,7 @@ name throughout.
 | DNS name | An A/AAAA record such as `files.example.com` pointing at the server. |
 | Ports | 80 and 443 open to the internet (80 is needed for certificate renewal and redirects). |
 | Email provider | An account with [Resend](https://resend.com) or [SendGrid](https://sendgrid.com), with your sending domain verified. Not needed to install, but needed before real users sign in. |
-| Optional | An Azure storage account, if files should live in Azure Blob Storage instead of on the server. |
+| Optional | An Azure storage account, if files should live in Azure Blob Storage instead of on the server. The guide is in the site's Help, and in [docs/help/admin-azure-storage.md](docs/help/admin-azure-storage.md). |
 | Optional | A Microsoft Entra ID tenant, for single sign-on. The server then needs outbound HTTPS to `login.microsoftonline.com`. |
 
 Software versions (all from Ubuntu's own repositories):

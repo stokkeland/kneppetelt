@@ -253,6 +253,10 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - `config:doc` explains a key and prints the line to put in `config/local.php`.
   - Unknown keys in `config/local.php`, usually typos, are reported.
 
+- A help page for administrators: storing files in Azure Blob Storage, step by step. It
+  covers creating the storage account and container, the key, connecting it here, key
+  rotation, costs, backups and common errors.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").
