@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 290" width="940" height="290" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title>How storage, spaces, groups and people connect</title>
+  <desc>A storage holds many spaces; each space is in one storage. A group can open many spaces, and a space can be opened by many groups. A group has many members, each with one role, and a person can be in many groups.</desc>
+  <rect x="0" y="0" width="940" height="290" rx="12" fill="#ffffff"/>
+  <defs>
+    <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7"><circle cx="5" cy="5" r="4" fill="#5b6474"/></marker>
+  </defs>
+
+  <!-- Boxes -->
+  <g font-size="17" font-weight="600" text-anchor="middle">
+    <rect x="20" y="70" width="140" height="64" rx="10" fill="#eef0f4" stroke="#5b6474" stroke-width="1.5"/>
+    <text x="90" y="100" fill="#1b1f27">Storage</text>
+    <text x="90" y="120" font-size="12" font-weight="400" fill="#5b6474">disk or Azure</text>
+
+    <rect x="273" y="70" width="140" height="64" rx="10" fill="#e3ebff" stroke="#2f5bd3" stroke-width="1.5"/>
+    <text x="343" y="100" fill="#1b1f27">Space</text>
+    <text x="343" y="120" font-size="12" font-weight="400" fill="#5b6474">files and folders</text>
+
+    <rect x="526" y="70" width="140" height="64" rx="10" fill="#e6f4ec" stroke="#1d7a46" stroke-width="1.5"/>
+    <text x="596" y="100" fill="#1b1f27">Group</text>
+    <text x="596" y="120" font-size="12" font-weight="400" fill="#5b6474">a team or role</text>
+
+    <rect x="779" y="70" width="140" height="64" rx="10" fill="#fff3e0" stroke="#9a6200" stroke-width="1.5"/>
+    <text x="849" y="100" fill="#1b1f27">Person</text>
+    <text x="849" y="120" font-size="12" font-weight="400" fill="#5b6474">staff user</text>
+  </g>
+
+  <!-- Connections -->
+  <g stroke="#5b6474" stroke-width="2">
+    <line x1="160" y1="102" x2="273" y2="102"/>
+    <line x1="413" y1="102" x2="526" y2="102"/>
+    <line x1="666" y1="102" x2="779" y2="102"/>
+  </g>
+  <g font-size="13" font-weight="700" fill="#1b1f27">
+    <text x="166" y="94">1</text>
+    <text x="232" y="94">many</text>
+    <text x="419" y="94">many</text>
+    <text x="485" y="94">many</text>
+    <text x="672" y="94">many</text>
+    <text x="738" y="94">many</text>
+  </g>
+  <g font-size="12" fill="#2f5bd3" text-anchor="middle" font-style="italic">
+    <text x="216" y="122">holds</text>
+    <text x="469" y="122">can open</text>
+    <text x="722" y="122">member,</text>
+    <text x="722" y="137">with a role</text>
+  </g>
+
+  <!-- Explanations -->
+  <g font-size="12.5" fill="#1b1f27" text-anchor="middle">
+    <text x="216" y="178">A storage holds many spaces.</text>
+    <text x="216" y="196">Each space is in exactly one</text>
+    <text x="216" y="214">storage, chosen once.</text>
+
+    <text x="469" y="178">A group can open many spaces;</text>
+    <text x="469" y="196">a space can be opened by many</text>
+    <text x="469" y="214">groups ("Give access").</text>
+
+    <text x="722" y="178">A group has many members;</text>
+    <text x="722" y="196">a person can be in many groups.</text>
+    <text x="722" y="214">The role is set per membership.</text>
+  </g>
+  <text x="470" y="262" font-size="13" fill="#5b6474" text-anchor="middle">People reach a space only through a group. Administrators can open every space.</text>
+  <text x="470" y="40" font-size="15" font-weight="700" fill="#1b1f27" text-anchor="middle">How the pieces connect</text>
+</svg>

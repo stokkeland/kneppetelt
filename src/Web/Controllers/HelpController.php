@@ -22,6 +22,24 @@ final class HelpController
         ]);
     }
 
+    /** GET /help/img/{file}: a diagram from docs/help/img (docs/ itself is not web-reachable). */
+    public function image(Request $request, App $app): Response
+    {
+        $file = (string) $request->param('file');
+        $path = $app->root . '/docs/help/img/' . $file;
+        if (preg_match('/^[a-z0-9-]+\.svg$/', $file) !== 1 || !is_file($path)) {
+            throw HttpException::status(404);
+        }
+
+        return new Response((string) file_get_contents($path), 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => 'public, max-age=3600',
+            // Shown with <img>, which never runs scripts; this keeps it so if opened directly.
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function page(Request $request, App $app): Response
     {
         $pages = $app->services->get(HelpPages::class);
@@ -36,7 +54,10 @@ final class HelpController
             }
             throw HttpException::status(404);
         }
-        $markdown = new Markdown(fn (string $name): string => $app->url->to('/help/' . $name));
+        $markdown = new Markdown(
+            fn (string $name): string => $app->url->to('/help/' . $name),
+            fn (string $file): string => $app->url->to('/help/img/' . $file),
+        );
 
         return $app->render($request, 'help/page', [
             'title' => $page['title'],

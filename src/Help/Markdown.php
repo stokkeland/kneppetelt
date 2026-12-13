@@ -10,6 +10,7 @@ namespace Kneppetelt\Help;
  * Supports headings, paragraphs, bullet and numbered lists (nested by
  * indentation), fenced code blocks, block quotes (notes), tables, horizontal
  * rules, and inline **bold**, *italic*, `code` and [links](target).
+ * Images may only come from docs/help/img: ![description](img/name.svg).
  *
  * All text is HTML-escaped first, and raw HTML is never passed through. Links
  * may point to another help page (`sharing.md`, `sharing.md#limits`), an
@@ -18,8 +19,11 @@ namespace Kneppetelt\Help;
  */
 final class Markdown
 {
-    /** @param \Closure(string): string $pageUrl maps a help page name to its URL */
-    public function __construct(private readonly \Closure $pageUrl)
+    /**
+     * @param \Closure(string): string $pageUrl maps a help page name to its URL
+     * @param \Closure(string): string|null $imageUrl maps an image file name (from docs/help/img) to its URL
+     */
+    public function __construct(private readonly \Closure $pageUrl, private readonly ?\Closure $imageUrl = null)
     {
     }
 
@@ -185,6 +189,14 @@ final class Markdown
         }, $text);
 
         $links = [];
+        // Images first: ![description](img/name.svg), only from docs/help/img.
+        $text = (string) preg_replace_callback('/!\[([^\]]*)\]\(img\/([a-z0-9-]+\.svg)\)/', function (array $m) use (&$links): string {
+            $links[] = $this->imageUrl === null
+                ? self::e($m[1])
+                : '<img class="help-figure" src="' . self::e(($this->imageUrl)($m[2])) . '" alt="' . self::e($m[1]) . '">';
+
+            return "\x01" . (count($links) - 1) . "\x01";
+        }, $text);
         $text = (string) preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/', function (array $m) use (&$links): string {
             $href = $this->href($m[2]);
             $label = $this->emphasis(self::e($m[1]));

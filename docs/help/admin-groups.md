@@ -30,7 +30,9 @@ Under **Add a member**, enter a staff member's email address, choose a role, and
 | **Contributor** | Sees all files; uploads, renames, moves, deletes and shares. |
 | **Manager** | Contributor, plus: manages the group's members, invites and manages guests, sees and manages everyone's links in the group's spaces, and may remove the sensitive marking (with a reason). |
 
-A person in several groups gets the strongest role their groups give for each space.
+A person in several groups has, in each space, the rights of all the roles their groups
+give there together. See
+[Planning spaces, groups and storage](admin-planning.md#how-the-pieces-fit-together).
 
 Managers can change their own group's members from the same page. A group should always
 have a manager; only an administrator can remove the last one.

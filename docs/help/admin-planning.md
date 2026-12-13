@@ -13,13 +13,58 @@ a space's short name and its storage, cannot be changed later. This page gives g
 practice and examples. The step-by-step pages are [Groups](admin-groups.md) and
 [Storage and spaces](admin-storage-spaces.md).
 
-## The model in one paragraph
+## How the pieces fit together
 
-**Storage** is where the bytes live. A **space** is a set of folders with one
-classification (standard or sensitive). A **group** is a set of people. Giving a group
-access to a space lets its members in, each with their **role** in that group: viewer, own
-files only, contributor or manager. People never get access to a space one by one, only
-through groups.
+There are four building blocks: **storage**, **spaces**, **groups** and **people**.
+
+![Storage holds many spaces; groups and spaces connect many-to-many; groups and people connect many-to-many, with a role per membership](img/spaces-groups-model.svg)
+
+| Connection | How many | Set where |
+|------------|----------|-----------|
+| Storage → spaces | A storage holds **many** spaces. A space is in **exactly one** storage, chosen when it is created and never changed. | New space |
+| Groups ↔ spaces | **Many to many.** A group can open many spaces, and a space can be opened by many groups. The connection only means "may open"; it has no role of its own. | The space's page → **Give access** |
+| Groups ↔ people | **Many to many.** A group has many members, and a person can be in many groups. **Each membership has one role**: viewer, own files only, contributor or manager. | The group's page → **Add a member** |
+| People → spaces | **Never direct.** People reach a space only through a group that can open it. Administrators are the exception: they open every space. | n/a |
+
+The rules that follow from this:
+
+1. **A role belongs to the membership, not to the space.** A person's role in a group
+   applies in *every* space that group can open. Kim, a *contributor* in "Accountants", is a
+   contributor in each space Accountants can open.
+2. **Roles add up.** When several of a person's groups can open the same space, the person
+   has the rights of all those roles together. In practice the strongest one decides: a
+   manager can do everything a viewer can. The one real combination is *viewer* plus *own
+   files only*: that person sees every file, and can upload and change their own.
+3. **To give the same people different roles in different spaces, use two groups.** For
+   example, Accountants should edit `clients` but only read `general`. "All staff" (viewer)
+   opens `general`, and "Accountants" (contributor) opens `clients`. A group that is
+   "contributor here, viewer there" does not exist.
+4. **Removing access is removing a link.** Take a group off a space, or a person out of a
+   group. Nothing is stored per person per space, so there is nothing left behind to clean
+   up.
+5. **Guests are outside this model.** A guest belongs to the group whose managers invited
+   them, but this gives no access to its spaces. Guests only ever see what is shared with
+   them.
+
+### Worked example
+
+![Ana, Kim and Lee in the groups All staff, Accountants and Management, which open the spaces general, clients and budget](img/spaces-groups-example.svg)
+
+What each person can do as a result:
+
+| Person | `general` | `clients` | `budget` |
+|--------|-----------|-----------|----------|
+| **Ana** | manager (from Management; this includes everything viewer from All staff allows) | manager (Management) | manager (Management) |
+| **Kim** | viewer (All staff) | contributor (Accountants) | no access |
+| **Lee** | viewer (All staff) | no access | no access |
+
+Some changes and their effect:
+- **Lee joins Accountants as contributor:** Lee gets `clients` as contributor, and nothing
+  else changes.
+- **Accountants gets access to `general`:** Kim becomes a contributor in `general`. The
+  contributor role from Accountants adds to the viewer role from All staff.
+- **Kim moves to another team:** remove Kim from Accountants. Kim keeps viewer access to
+  `general` through All staff.
 
 ## Principles
 

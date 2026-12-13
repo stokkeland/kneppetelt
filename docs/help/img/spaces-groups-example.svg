@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title>Example: three people, three groups, three spaces</title>
+  <desc>Ana is in All staff as viewer and in Management as manager. Kim is in All staff as viewer and in Accountants as contributor. Lee is in All staff as viewer. All staff can open general. Accountants can open clients. Management can open general, clients and budget.</desc>
+  <rect x="0" y="0" width="840" height="340" rx="12" fill="#ffffff"/>
+
+  <g font-size="14" font-weight="700" fill="#5b6474" text-anchor="middle">
+    <text x="100" y="34">People</text>
+    <text x="415" y="34">Groups</text>
+    <text x="730" y="34">Spaces</text>
+  </g>
+  <g font-size="12" fill="#5b6474" text-anchor="middle">
+    <text x="252" y="34">member, with a role</text>
+    <text x="580" y="34">can open</text>
+  </g>
+
+  <!-- Membership lines (people to groups). Groups top to bottom: Management, All staff, Accountants. -->
+  <g stroke="#9a6200" stroke-width="2" fill="none">
+    <line x1="170" y1="82" x2="330" y2="82"/>
+    <line x1="170" y1="82" x2="330" y2="172"/>
+    <line x1="170" y1="172" x2="330" y2="172"/>
+    <line x1="170" y1="172" x2="330" y2="262"/>
+    <line x1="170" y1="262" x2="330" y2="172"/>
+  </g>
+  <!-- Access lines (groups to spaces) -->
+  <g stroke="#1d7a46" stroke-width="2" fill="none">
+    <line x1="500" y1="82" x2="660" y2="82"/>
+    <line x1="500" y1="82" x2="660" y2="172"/>
+    <line x1="500" y1="82" x2="660" y2="262"/>
+    <line x1="500" y1="172" x2="660" y2="82"/>
+    <line x1="500" y1="262" x2="660" y2="172"/>
+  </g>
+
+  <!-- Role labels, near each person -->
+  <g font-size="11.5" font-weight="600" fill="#9a6200" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">
+    <text x="250" y="76">manager</text>
+    <text x="222" y="116">viewer</text>
+    <text x="250" y="166">viewer</text>
+    <text x="214" y="201">contributor</text>
+    <text x="214" y="243">viewer</text>
+  </g>
+
+  <!-- People -->
+  <g font-size="15" font-weight="600" text-anchor="middle" fill="#1b1f27">
+    <rect x="30" y="60" width="140" height="44" rx="8" fill="#fff3e0" stroke="#9a6200" stroke-width="1.5"/>
+    <text x="100" y="87">Ana</text>
+    <rect x="30" y="150" width="140" height="44" rx="8" fill="#fff3e0" stroke="#9a6200" stroke-width="1.5"/>
+    <text x="100" y="177">Kim</text>
+    <rect x="30" y="240" width="140" height="44" rx="8" fill="#fff3e0" stroke="#9a6200" stroke-width="1.5"/>
+    <text x="100" y="267">Lee</text>
+  </g>
+  <!-- Groups -->
+  <g font-size="15" font-weight="600" text-anchor="middle" fill="#1b1f27">
+    <rect x="330" y="60" width="170" height="44" rx="8" fill="#e6f4ec" stroke="#1d7a46" stroke-width="1.5"/>
+    <text x="415" y="87">Management</text>
+    <rect x="330" y="150" width="170" height="44" rx="8" fill="#e6f4ec" stroke="#1d7a46" stroke-width="1.5"/>
+    <text x="415" y="177">All staff</text>
+    <rect x="330" y="240" width="170" height="44" rx="8" fill="#e6f4ec" stroke="#1d7a46" stroke-width="1.5"/>
+    <text x="415" y="267">Accountants</text>
+  </g>
+  <!-- Spaces -->
+  <g font-size="15" font-weight="600" text-anchor="middle" fill="#1b1f27">
+    <rect x="660" y="60" width="140" height="44" rx="8" fill="#e3ebff" stroke="#2f5bd3" stroke-width="1.5"/>
+    <text x="730" y="87">general</text>
+    <rect x="660" y="150" width="140" height="44" rx="8" fill="#e3ebff" stroke="#2f5bd3" stroke-width="1.5"/>
+    <text x="730" y="177">clients</text>
+    <rect x="660" y="240" width="140" height="44" rx="8" fill="#e3ebff" stroke="#2f5bd3" stroke-width="1.5"/>
+    <text x="730" y="267">budget</text>
+  </g>
+
+  <text x="420" y="318" font-size="12.5" fill="#5b6474" text-anchor="middle">Orange lines: group memberships, each with a role. Green lines: which spaces each group can open.</text>
+</svg>

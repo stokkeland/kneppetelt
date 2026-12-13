@@ -1020,3 +1020,12 @@ td.check {
     font-size: 0.85rem;
     line-height: 1.45;
 }
+
+.help-figure {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1rem 0;
+    border-radius: 8px;
+    background: #ffffff;
+}
