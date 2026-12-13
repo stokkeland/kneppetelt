@@ -16,7 +16,9 @@ Under **Administration → Storage**:
 - **Add local folder:** a folder on the server, such as `/srv/kneppetelt/storage`. It must
   exist, be writable by the web server user, and be outside the web root.
 - **Add Azure Blob container:** the storage account name, the container, and an access
-  key from the storage account's *Access keys* page. The key is stored encrypted.
+  key from the storage account's *Access keys* page. The key is stored encrypted. For a step
+  by step guide, including creating the account in Azure, see
+  [Storing files in Azure Blob Storage](admin-azure-storage.md).
 
 Every storage is tested when you save it. Select **Test** at any time to check it still
 works. Visitors never see storage paths or Azure addresses: every download goes through
