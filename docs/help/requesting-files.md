@@ -15,6 +15,10 @@ Email attachments are no longer needed, and the size limits of email no longer a
 To create a request you need upload rights in an inbox space. Without them, the
 **Requests** page says so; ask an administrator.
 
+> **Do not ask for regulated data.** Upload requests are not meant for protected health
+> information (PHI), payment card data or other data under regulations such as HIPAA, even
+> into a sensitive inbox, unless your compliance and security officers have approved it.
+
 ## Create a request
 
 Go to **Requests** and select **Request files**.

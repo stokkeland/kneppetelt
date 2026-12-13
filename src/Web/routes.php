@@ -61,6 +61,7 @@ return static function (Router $router, App $app): void {
         301,
     )->setHeader('Cache-Control', 'public, max-age=86400'));
     $router->get('/help', [$help, 'index']);
+    $router->get('/help/img/{file}', [$help, 'image']);
     $router->get('/help/{page}', [$help, 'page']);
     $router->get('/login', [$auth, 'loginForm']);
     $router->post('/login', [$auth, 'login']);

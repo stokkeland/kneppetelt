@@ -263,6 +263,35 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - The Azure storage help explains how a *file share* differs from a blob *container*, and
   what to do when the portal shows only file shares.
 
+- Warnings that the application is not for regulated or classified data. "Sensitive" adds
+  stricter sharing rules, but does not make the application suitable for:
+  - protected health information (PHI) under HIPAA
+  - card data under PCI DSS
+  - classified material
+
+  Such data needs purpose-built systems, unless the organization's compliance and security
+  officers approve. The warning appears:
+  - in the README and INSTALL.md (including the security checklist)
+  - in the help pages on getting started, sensitive files, sharing, requests, sending files,
+    storage and spaces, and planning
+  - on the staff upload area, the share form, the upload request form, the classification
+    choice for new spaces, and the upload page that outsiders use
+- The planning help has a new section, "How the pieces fit together". It has two diagrams
+  and explains:
+  - one storage holds many spaces
+  - groups and spaces connect many to many
+  - groups and people connect many to many, with a role per membership
+  - roles add up across groups
+  - giving the same people different roles in different spaces takes two groups
+
+  A worked example shows the resulting access for three people.
+- Help pages can show diagrams: SVG images in `docs/help/img/`, served under `/help/img/`
+  with a locked-down content policy.
+- The help said that the strongest of a person's roles counts. In fact roles add up, for
+  example viewer plus own files only, and the help now says so.
+- The planning example no longer suggests payroll, HR or health records as sensitive-space
+  content. It uses accounting and budgeting, and signed contracts, instead.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

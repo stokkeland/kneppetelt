@@ -959,4 +959,11 @@ return [
     'account.devices_forgotten' => 'Every device will ask for a sign-in code again.',
     'setting.auth.mfa_remember_days' => 'Remember a device for (days)',
     'setting.auth.mfa_remember_days.help' => 'After the sign-in code, people may tick "remember this device" to skip the code there for this many days. 0 turns this off. Emergency (break-glass) accounts always need a code. Lowering the number also shortens devices already remembered.',
+    // Regulated data notices
+    'compliance.staff' => 'Not for regulated data: do not store protected health information (PHI) or other data under regulations such as HIPAA here unless your compliance and security officers have approved it. "Sensitive" adds stricter sharing rules; it does not make this application certified for regulated or classified data.',
+    'compliance.admin' => 'Even sensitive spaces are not suitable for classified information or regulated data, such as protected health information (PHI) under HIPAA or card data under PCI DSS. Use purpose-built systems for those, unless your compliance and security officers have approved this application.',
+    'compliance.requests' => 'Do not ask for protected health information (PHI), card data or other regulated data, even into a sensitive inbox, unless your compliance and security officers have approved it.',
+    'compliance.outsider' => 'Please do not send protected health information (PHI) or other data covered by regulations such as HIPAA here, unless the person who asked confirms that their organization has approved it.',
+    'compliance.more' => 'About sensitive files',
+    'compliance.more_requests' => 'About upload requests',
 ];

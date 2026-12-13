@@ -12,6 +12,14 @@ The business uses this service to keep files in shared **spaces**, send files to
 outside, and receive files from them. Links never reveal where files are stored, and every
 file is checked for viruses.
 
+> **Not for regulated or classified data.** The *sensitive* classification adds stricter
+> sharing rules and limits inside this application. It does **not** make the application
+> suitable for classified information, or for data that must meet regulatory standards:
+> protected health information (PHI) under HIPAA, payment card data under PCI DSS,
+> government classified material, and similar. Use systems built and certified for that
+> purpose. Do not store PHI or other regulated data here unless your compliance and
+> security officers have approved it.
+
 ## The menu
 
 | Menu item | What it is for |

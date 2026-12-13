@@ -47,6 +47,7 @@
             </label>
         </div>
         <ul class="upload-list" id="upload-list" aria-live="polite"></ul>
+        <p class="compliance-note" role="note"><?= $h->t('compliance.outsider') ?></p>
     </div>
 
 <?php if ($mine !== []) : ?>

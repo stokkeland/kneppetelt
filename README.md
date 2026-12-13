@@ -67,6 +67,17 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 See [INSTALL.md](INSTALL.md) for a step-by-step installation on Ubuntu: packages,
 Apache, TLS, the database, ClamAV, permissions, cron, email, backups and upgrades.
 
+## Not for regulated or classified data
+
+Files can be classified *sensitive*, which adds stricter sharing rules and limits.
+However, Kneppetelt is **not** designed or certified for:
+- classified information
+- data that must meet regulatory standards, such as protected health information (PHI)
+  under HIPAA, payment card data under PCI DSS, or similar
+
+Use purpose-built systems for such information. Do not store PHI or other regulated data
+in Kneppetelt unless your compliance and security officers have approved it.
+
 ## Documentation
 
 | Document | Contents |

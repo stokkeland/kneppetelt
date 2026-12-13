@@ -91,4 +91,28 @@ final class HelpTest extends TestCase
         }
         $this->assertNull(HelpPages::parse('readme', "# No header\n"));
     }
+
+    public function testImagesComeOnlyFromTheHelpFolder(): void
+    {
+        $md = new Markdown(static fn (string $n): string => '/help/' . $n, static fn (string $f): string => '/help/img/' . $f);
+        $html = $md->render('![A "diagram"](img/model-1.svg) ![x](../../config/local.php) ![y](https://evil.example/a.svg) ![z](img/a.png)');
+
+        $this->assertStringContainsString('<img class="help-figure" src="/help/img/model-1.svg" alt="A &quot;diagram&quot;">', $html);
+        $this->assertSame(1, substr_count($html, '<img'));
+        $this->assertStringNotContainsString('src="https', $html, 'no images from other sites');
+    }
+
+    public function testEveryReferencedImageExists(): void
+    {
+        $root = dirname(__DIR__, 2) . '/docs/help';
+        foreach ((new HelpPages($root))->all() as $name => $page) {
+            preg_match_all('/!\[[^\]]*\]\(img\/([a-z0-9-]+\.svg)\)/', $page['body'], $m);
+            foreach ($m[1] as $file) {
+                $this->assertFileExists("{$root}/img/{$file}", "{$name}.md shows a missing image");
+                $svg = (string) file_get_contents("{$root}/img/{$file}");
+                $this->assertStringNotContainsStringIgnoringCase('<script', $svg);
+                $this->assertNotFalse(simplexml_load_string($svg), "{$file} is not well-formed XML");
+            }
+        }
+    }
 }

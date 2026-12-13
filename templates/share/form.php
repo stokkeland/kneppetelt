@@ -29,6 +29,7 @@ $mode = $v('mode');
 <?php if ($sensitive) : ?>
         <div class="alert alert--warning"><?= $h->t('share.sensitive_note', ['days' => $rules['maxDays'], 'downloads' => (string) $rules['perRecipient']]) ?></div>
 <?php endif ?>
+        <p class="compliance-note" role="note"><?= $h->t('compliance.staff') ?> <a href="<?= $h->url('/help/sensitive-files') ?>"><?= $h->t('compliance.more') ?></a></p>
         <ul class="plain-list">
 <?php foreach ($items as $item) : ?>
             <li>

@@ -56,6 +56,7 @@
             <label class="choice"><input type="radio" name="classification" value="<?= $level ?>"<?= $values['classification'] === $level ? ' checked' : '' ?>>
                 <span><strong><?= $h->t('classification.' . $level) ?></strong> <span class="muted">· <?= $h->t('classification.' . $level . '.help') ?></span></span></label>
 <?php endforeach ?>
+            <p class="compliance-note" role="note"><?= $h->t('compliance.admin') ?> <a href="<?= $h->url('/help/sensitive-files') ?>"><?= $h->t('compliance.more') ?></a></p>
         </fieldset>
         <label class="field">
             <span><?= $h->t('admin.spaces.quota_gb') ?></span>

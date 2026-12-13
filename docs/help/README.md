@@ -28,6 +28,8 @@ The site renders a safe subset of Markdown:
   italic text
 - links to other help pages, written as `[text](other-page.md)`
 - https links
+- images from `img/`, written as `![description](img/name.svg)`. Use SVG drawings with a
+  white background, so they show the same on GitHub, on the site, and in dark mode.
 
 Raw HTML is never passed through. The command-line guide is in [../cli/](../cli/README.md)
 and is not shown on the site.
