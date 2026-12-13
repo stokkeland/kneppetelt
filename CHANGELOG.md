@@ -212,10 +212,21 @@ All notable changes to Kneppetelt are recorded here. The format follows
     break-glass accounts remain server-only.
   - **`check` warns** when passwords are off for staff but no break-glass account exists,
     and when Entra ID cannot be reached.
-  - **Guide:** `docs/cli.md`.
+  - **Guide:** `docs/cli/`.
   - **Migration `0009`:** API tokens. **Cron:** `tokens.purge` (daily).
   - **Apache:** the `.htaccess` passes the `Authorization` header on to PHP-FPM, and the
     INSTALL vhost adds `CGIPassAuth On`.
+
+- **Help** in the menu, for everyone including visitors who are not signed in:
+  - a user guide shown on the site, with pages chosen by who is reading: people who
+    received a link, guests, staff and administrators
+  - the pages are Markdown files in `docs/help/`, so they read the same on GitHub
+- A command-line guide in `docs/cli/`: system commands, administration, files and sharing,
+  scripting and the API. It replaces `docs/cli.md`.
+- `settings:list` marks where each value comes from: **S** set in the UI or CLI, **L**
+  `config/local.php`, **D** the default. The new `settings:reset KEY` returns a setting to
+  its file value.
+- `space:list --json` includes each space's ID, for scripts using the API.
 
 ### Changed
 

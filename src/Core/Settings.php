@@ -45,6 +45,19 @@ final class Settings
         return array_key_exists($key, $this->stored());
     }
 
+    /**
+     * Where the current value comes from: "stored" (set by an admin in the UI or
+     * CLI), "local" (config/local.php) or "default" (config/defaults.php).
+     */
+    public function source(string $key): string
+    {
+        if ($this->isStored($key)) {
+            return 'stored';
+        }
+
+        return $this->config->isSetLocally($key) ? 'local' : 'default';
+    }
+
     /** Stores a runtime setting. $updatedBy is the acting user's id, if any. */
     public function set(string $key, mixed $value, ?int $updatedBy = null): void
     {

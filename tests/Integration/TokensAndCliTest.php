@@ -148,4 +148,22 @@ final class TokensAndCliTest extends FilesTestCase
         $rows = $this->app->db?->fetchAll("SELECT actor_label FROM audit_log WHERE action = 'group.create' ORDER BY id DESC") ?? [];
         $this->assertSame('admin@example.test', $rows[0]['actor_label'] ?? null, 'audited as the token owner');
     }
+
+    public function testSettingsShowWhereEachValueComesFrom(): void
+    {
+        [, $out] = $this->cli(['settings:list']);
+        $this->assertMatchesRegularExpression('/^D  links\.default_ttl_days\s+30\r?$/m', $out);
+
+        [$code] = $this->cli(['settings:set', 'links.default_ttl_days', '9']);
+        $this->assertSame(0, $code);
+        [, $out] = $this->cli(['settings:list', '--json']);
+        $this->assertStringContainsString('"source": "stored"', $out);
+        [, $out] = $this->cli(['settings:list']);
+        $this->assertMatchesRegularExpression('/^S  links\.default_ttl_days\s+9\r?$/m', $out);
+
+        [$code] = $this->cli(['settings:reset', 'links.default_ttl_days']);
+        $this->assertSame(0, $code);
+        $this->assertSame(30, $this->app->settings->get('links.default_ttl_days'));
+        $this->assertSame('default', $this->app->settings->source('links.default_ttl_days'));
+    }
 }

@@ -9,7 +9,7 @@ namespace Kneppetelt\Cli;
  *
  * System commands are run by someone at the server: running them as the web
  * user is the credential. Admin and staff actions can act as a person with a
- * personal API token (see Acting and docs/cli.md).
+ * personal API token (see Acting and docs/cli/).
  */
 interface Command
 {

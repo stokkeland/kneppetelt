@@ -107,6 +107,40 @@ final class SettingsRegistry
         return $this->settings->get($key);
     }
 
+    /** "stored" (set here, in the UI or CLI), "local" (config/local.php) or "default". */
+    public function source(string $key): string
+    {
+        return $this->settings->source($key);
+    }
+
+    /**
+     * Forgets the value set in the UI or CLI, so config/local.php or the default
+     * applies again. Returns a lang key describing a problem, or null.
+     */
+    public function reset(string $key, Actor $actor): ?string
+    {
+        if ($this->definition($key) === null) {
+            return 'settings.error.unknown';
+        }
+        if (!$this->settings->isStored($key)) {
+            return null;
+        }
+        $definition = $this->definition($key);
+        $old = $this->displayValue($key);
+        $this->settings->reset($key);
+        $passwordsOff = !in_array('local', (array) $this->settings->get($key), true);
+        $ssoReady = $this->providers !== null && $this->providers->enabled() !== [];
+        if ($key === 'auth.corp.allowed_providers' && $passwordsOff && !$ssoReady) {
+            // The file value would lock out password sign-in with no working single sign-on.
+            $this->settings->set($key, $old, $actor->userId);
+
+            return 'settings.error.need_sso_provider';
+        }
+        $this->audit->record($actor, 'settings.reset', 'setting', $key, ['secret' => $definition['type'] === 'secret']);
+
+        return null;
+    }
+
     /**
      * Validates and stores one setting. Returns a lang key describing the
      * problem, or null on success. An empty secret means "keep the current one".

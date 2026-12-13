@@ -125,7 +125,7 @@ Built, with these choices made during the build:
   `/api`). Scripts on other machines can call `/api` directly; today that covers uploads.
 - Hardening pass: the last SQL strings built with values were changed to parameters, `check`
   warns when passwords are off with no break-glass account and when Entra cannot be
-  reached, and the guide `docs/cli.md` was added.
+  reached, and the guide `docs/cli/` was added.
 - The `v1.0.0` tag is left to the owner.
 - Personal API tokens; every admin and staff action available as a CLI command
 - Security review, rate-limit tuning, header audit, full documentation pass

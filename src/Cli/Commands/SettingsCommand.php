@@ -27,7 +27,7 @@ final class SettingsCommand implements Command
 
     public function description(): string
     {
-        return 'Runtime settings: settings:list, settings:get KEY, settings:set KEY VALUE';
+        return 'Runtime settings: settings:list, settings:get KEY, settings:set KEY VALUE, settings:reset KEY';
     }
 
     public function usage(): string
@@ -37,6 +37,14 @@ final class SettingsCommand implements Command
               php bin/kneppetelt settings:list [--json]
               php bin/kneppetelt settings:get KEY
               php bin/kneppetelt settings:set KEY VALUE
+              php bin/kneppetelt settings:reset KEY
+
+            settings:list marks where each value comes from:
+              S  set here: in Administration > Settings or with settings:set
+              L  config/local.php (the server's configuration file)
+              D  the default, from config/defaults.php
+            A value set here (S) wins over the files. settings:reset KEY forgets it,
+            so the L or D value applies again.
 
             Lists use commas: settings:set themes.available light,dark
             Booleans: 1/0, yes/no, true/false.
@@ -58,15 +66,22 @@ final class SettingsCommand implements Command
             $all = [];
             foreach ($registry->groups() as $group => $settings) {
                 foreach ($settings as $name => $definition) {
-                    $all[$name] = ['group' => $group, 'type' => $definition['type'], 'value' => $registry->displayValue($name)];
+                    $all[$name] = [
+                        'group' => $group,
+                        'type' => $definition['type'],
+                        'value' => $registry->displayValue($name),
+                        'source' => $registry->source($name),
+                    ];
                 }
             }
             if ($input->flag('json')) {
                 $output->json($all);
             } else {
                 foreach ($all as $name => $setting) {
-                    $output->line(sprintf('%-30s %s', $name, self::show($setting['type'], $setting['value'])));
+                    $output->line(sprintf('%s  %-38s %s', self::marker($setting['source']), $name, self::show($setting['type'], $setting['value'])));
                 }
+                $output->line();
+                $output->line('S = set here (Administration > Settings or settings:set), L = config/local.php, D = default');
             }
 
             return 0;
@@ -80,7 +95,28 @@ final class SettingsCommand implements Command
         }
 
         if ($action === 'get') {
+            $source = $registry->source($key);
             $output->line(self::show($definition['type'], $registry->displayValue($key)));
+            // Only on a terminal: scripts reading the value get just the value.
+            if ($output->isInteractive()) {
+                $output->info(self::marker($source) . ' ' . match ($source) {
+                    'stored' => '(set here: Administration > Settings or settings:set)',
+                    'local' => '(from config/local.php)',
+                    default => '(default, from config/defaults.php)',
+                });
+            }
+
+            return 0;
+        }
+        if ($action === 'reset') {
+            $acting->requireWrite();
+            $error = $registry->reset($key, $acting->actor);
+            if ($error !== null) {
+                $output->error(Translator::load($app->root . '/lang', 'en')->get($error, ['setting' => $key]));
+
+                return 1;
+            }
+            $output->success("{$key} now uses " . ($registry->source($key) === 'local' ? 'config/local.php' : 'the default') . '.');
 
             return 0;
         }
@@ -111,6 +147,15 @@ final class SettingsCommand implements Command
         $output->success("{$key} saved.");
 
         return 0;
+    }
+
+    private static function marker(string $source): string
+    {
+        return match ($source) {
+            'stored' => 'S',
+            'local' => 'L',
+            default => 'D',
+        };
     }
 
     private static function show(string $type, mixed $value): string

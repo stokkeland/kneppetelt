@@ -75,7 +75,8 @@ Apache, TLS, the database, ClamAV, permissions, cron, email, backups and upgrade
 | [Decision log](docs/plan/09-open-questions.md) | Design decisions and the reasons for them |
 | [INSTALL.md](INSTALL.md) | Installing on Ubuntu with Apache, MariaDB and ClamAV |
 | [Entra ID setup](docs/entra-id-setup.md) | Single sign-on with Microsoft Entra ID, automatic accounts, break-glass |
-| [Command line and API tokens](docs/cli.md) | `bin/kneppetelt`, personal tokens, scripting `/api` |
+| [User guide](docs/help/README.md) | How to use the website, for visitors, guests, staff and administrators. The site shows these pages under **Help**. |
+| [Command-line guide](docs/cli/README.md) | `bin/kneppetelt` for operators, administrators and scripts; API tokens and `/api` |
 
 ## License
 

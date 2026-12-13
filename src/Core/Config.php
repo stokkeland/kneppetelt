@@ -12,9 +12,14 @@ namespace Kneppetelt\Core;
 final class Config
 {
     /** @param array<string, mixed> $values */
+    /**
+     * @param array<array-key, mixed> $values defaults merged with the local file
+     * @param array<array-key, mixed> $local the local file alone, to tell where a value came from
+     */
     public function __construct(
         private readonly array $values,
         private readonly ?string $localPath = null,
+        private readonly array $local = [],
     ) {
     }
 
@@ -26,7 +31,7 @@ final class Config
         $localPath = is_string($env) && $env !== '' ? $env : $root . '/config/local.php';
         $local = is_file($localPath) ? self::requireArray($localPath) : [];
 
-        return new self(self::merge($defaults, $local), is_file($localPath) ? $localPath : null);
+        return new self(self::merge($defaults, $local), is_file($localPath) ? $localPath : null, $local);
     }
 
     /**
@@ -75,6 +80,20 @@ final class Config
         $marker = new \stdClass();
 
         return $this->get($key, $marker) !== $marker;
+    }
+
+    /** True if config/local.php (not only config/defaults.php) sets $key. */
+    public function isSetLocally(string $key): bool
+    {
+        $value = $this->local;
+        foreach (explode('.', $key) as $part) {
+            if (!is_array($value) || !array_key_exists($part, $value)) {
+                return false;
+            }
+            $value = $value[$part];
+        }
+
+        return true;
     }
 
     /** True once `bin/kneppetelt install` has written a local config file. */

@@ -25,6 +25,7 @@ use Kneppetelt\Web\Controllers\Admin\StoragesController;
 use Kneppetelt\Web\Controllers\Admin\UsersController;
 use Kneppetelt\Web\Controllers\AuthController;
 use Kneppetelt\Web\Controllers\FilesController;
+use Kneppetelt\Web\Controllers\HelpController;
 use Kneppetelt\Web\Controllers\PeopleController;
 use Kneppetelt\Web\Controllers\PublicLinkController;
 use Kneppetelt\Web\Controllers\PublicRequestController;
@@ -34,6 +35,7 @@ use Kneppetelt\Web\Controllers\UploadApiController;
 
 return static function (Router $router, App $app): void {
     $auth = new AuthController();
+    $help = new HelpController();
     $account = new AccountController();
     $admin = new AdminController();
     $users = new UsersController();
@@ -51,6 +53,8 @@ return static function (Router $router, App $app): void {
 
     // Sign-in
     $router->get('/', [$auth, 'home']);
+    $router->get('/help', [$help, 'index']);
+    $router->get('/help/{page}', [$help, 'page']);
     $router->get('/login', [$auth, 'loginForm']);
     $router->post('/login', [$auth, 'login']);
     $router->get('/login/mfa', [$auth, 'mfaForm']);
