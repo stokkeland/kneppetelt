@@ -7,12 +7,18 @@ namespace Kneppetelt\Cli;
 use Kneppetelt\Cli\Commands\AuditCommand;
 use Kneppetelt\Cli\Commands\CheckCommand;
 use Kneppetelt\Cli\Commands\CronCommand;
+use Kneppetelt\Cli\Commands\FileCommand;
+use Kneppetelt\Cli\Commands\GroupCommand;
 use Kneppetelt\Cli\Commands\InstallCommand;
 use Kneppetelt\Cli\Commands\MailCommand;
 use Kneppetelt\Cli\Commands\MaintenanceCommand;
 use Kneppetelt\Cli\Commands\MigrateCommand;
+use Kneppetelt\Cli\Commands\ModuleCommand;
+use Kneppetelt\Cli\Commands\RequestCommand;
 use Kneppetelt\Cli\Commands\SettingsCommand;
+use Kneppetelt\Cli\Commands\ShareCommand;
 use Kneppetelt\Cli\Commands\SpaceCommand;
+use Kneppetelt\Cli\Commands\TokenCommand;
 use Kneppetelt\Cli\Commands\UpgradeCommand;
 use Kneppetelt\Cli\Commands\UserCommand;
 use Kneppetelt\Core\App;
@@ -30,9 +36,8 @@ final class Application
     /** @var array<string, Command> */
     private array $commands = [];
 
-    private ?App $app = null;
-
-    public function __construct(private readonly string $root)
+    /** @param App|null $app an already built app (tests); otherwise built on first use */
+    public function __construct(private readonly string $root, private ?App $app = null)
     {
         $app = fn (): App => $this->app ??= App::create($this->root);
 
@@ -49,6 +54,12 @@ final class Application
             new MailCommand($app),
             new CronCommand($app),
             new SpaceCommand($app),
+            new GroupCommand($app),
+            new ModuleCommand($app),
+            new TokenCommand($app),
+            new FileCommand($app),
+            new ShareCommand($app),
+            new RequestCommand($app),
             ] as $command
         ) {
             $this->commands[$command->name()] = $command;
@@ -128,7 +139,10 @@ final class Application
         }
         $output->line(sprintf('  %-14s %s', 'help <command>', 'Show help for a command'));
         $output->line();
-        $output->line('Global options: --verbose (show stack traces on errors)');
+        $output->line('Global options:');
+        $output->line('  --token=...   act as a person, with a personal API token (or set KNEPPETELT_TOKEN)');
+        $output->line('  --json        machine-readable output, for list and create actions');
+        $output->line('  --verbose     show stack traces on errors');
 
         return 0;
     }

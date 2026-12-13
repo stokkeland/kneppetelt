@@ -7,6 +7,7 @@ namespace Kneppetelt\Web\Controllers;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Kneppetelt\Auth\ApiTokenService;
 use Kneppetelt\Auth\MfaService;
 use Kneppetelt\Auth\Passwords;
 use Kneppetelt\Auth\Totp;
@@ -24,6 +25,11 @@ final class AccountController
 
     public function show(Request $request, App $app): Response
     {
+        return $this->page($request, $app, null);
+    }
+
+    private function page(Request $request, App $app, ?string $newToken): Response
+    {
         $user = $app->requireUser($request);
         $mfa = $app->services->get(MfaService::class);
 
@@ -33,7 +39,45 @@ final class AccountController
             'hasTotp' => $mfa->hasTotp($user),
             'recoveryLeft' => $mfa->recoveryCodesLeft($user),
             'mfaRequired' => $mfa->isRequired($user),
-        ]);
+            'tokens' => $user->isCorp() ? $app->services->get(ApiTokenService::class)->liveFor($user->id) : [],
+            // A new token is shown once, in the response that made it, and never stored.
+            'newToken' => $newToken,
+        ])->setHeader('Cache-Control', 'no-store');
+    }
+
+    /** POST /account/tokens: a new personal API token. */
+    public function createToken(Request $request, App $app): Response
+    {
+        $user = $app->requireUser($request);
+        try {
+            $created = $app->services->get(ApiTokenService::class)->create(
+                $user,
+                $request->input('name'),
+                $request->input('scope') === 'read' ? 'read' : 'write',
+                (int) $request->input('days'),
+                $app->actor($request),
+            );
+        } catch (UserError $e) {
+            $app->session($request)->flash('error', $e->key, $e->params);
+
+            return $app->redirect('/account');
+        }
+
+        return $this->page($request, $app, $created['token']);
+    }
+
+    /** POST /account/tokens/revoke */
+    public function revokeToken(Request $request, App $app): Response
+    {
+        $user = $app->requireUser($request);
+        try {
+            $app->services->get(ApiTokenService::class)->revoke($user, $request->input('token'), $app->actor($request));
+            $app->session($request)->flash('success', 'token.revoked');
+        } catch (UserError $e) {
+            $app->session($request)->flash('error', $e->key, $e->params);
+        }
+
+        return $app->redirect('/account');
     }
 
     public function updateProfile(Request $request, App $app): Response

@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Kneppetelt\Cli\Commands;
 
-use Kneppetelt\Audit\Actor;
+use Kneppetelt\Cli\Acting;
 use Kneppetelt\Cli\Command;
 use Kneppetelt\Cli\Input;
 use Kneppetelt\Cli\Output;
 use Kneppetelt\Core\App;
+use Kneppetelt\Core\UserError;
 use Kneppetelt\Files\SpaceRepository;
 use Kneppetelt\Files\SpaceService;
 use Kneppetelt\Files\UploadService;
+use Kneppetelt\Groups\GroupRepository;
+use Kneppetelt\Storage\StorageService;
 
-/** `space:list` and `space:reindex SLUG`. */
+/** `space:list`, `space:create`, `space:grant` and `space:reindex`. */
 final class SpaceCommand implements Command
 {
     /** @param \Closure(): App $app */
@@ -28,7 +31,7 @@ final class SpaceCommand implements Command
 
     public function description(): string
     {
-        return 'Spaces: space:list, space:reindex SLUG (re-read files changed directly in the storage)';
+        return 'Spaces: space:list, space:create, space:grant SLUG GROUP, space:reindex SLUG';
     }
 
     public function usage(): string
@@ -36,6 +39,9 @@ final class SpaceCommand implements Command
         return <<<'TXT'
             Usage:
               php bin/kneppetelt space:list [--json]
+              php bin/kneppetelt space:create SLUG --name="NAME" --storage="STORAGE NAME"
+                    [--kind=share|inbox] [--classification=standard|sensitive] [--quota-gb=N] [--root=PATH]
+              php bin/kneppetelt space:grant SLUG GROUP
               php bin/kneppetelt space:reindex SLUG
 
             space:reindex compares a space with its folder in the storage: files added
@@ -47,6 +53,11 @@ final class SpaceCommand implements Command
     public function run(Input $input, Output $output): int
     {
         $app = ($this->app)();
+        $acting = Acting::resolve($input, $app);
+        $acting->requireAdmin();
+        if ($input->argument(0, '') !== 'list') {
+            $acting->requireWrite();
+        }
         $spaces = $app->services->get(SpaceRepository::class);
 
         switch ($input->argument(0, '')) {
@@ -84,7 +95,7 @@ final class SpaceCommand implements Command
 
                     return 1;
                 }
-                $stats = $app->services->get(SpaceService::class)->reindex($space, Actor::cli());
+                $stats = $app->services->get(SpaceService::class)->reindex($space, $acting->actor);
                 $output->success(sprintf(
                     '%s: %d added, %d missing (moved to trash), %d changed, %d skipped (unsupported names).',
                     $space->slug,
@@ -93,6 +104,36 @@ final class SpaceCommand implements Command
                     $stats['changed'],
                     $stats['skipped'],
                 ));
+
+                return 0;
+
+            case 'create':
+                $storageRef = (string) ($input->option('storage') ?? '');
+                $storage = null;
+                foreach ($app->services->get(StorageService::class)->all() as $candidate) {
+                    if ($candidate['name'] === $storageRef || (string) $candidate['id'] === $storageRef || $candidate['uuid'] === $storageRef) {
+                        $storage = $candidate;
+                    }
+                }
+                $slug = (string) $input->argument(1, '');
+                $space = $app->services->get(SpaceService::class)->create([
+                    'name' => (string) ($input->option('name') ?? $slug), 'slug' => $slug, 'description' => '',
+                    'storage_id' => (int) ($storage['id'] ?? 0), 'root_path' => (string) ($input->option('root') ?? ''),
+                    'kind' => (string) ($input->option('kind') ?? 'share'),
+                    'classification' => (string) ($input->option('classification') ?? 'standard'),
+                    'quota_gb' => (string) ($input->option('quota-gb') ?? ''),
+                ], $acting->actor);
+                $output->success("Space created: {$space->slug}");
+
+                return 0;
+
+            case 'grant':
+                $space = Acting::must($spaces->findBySlug((string) $input->argument(1, '')), 'files.error.not_found');
+                $groups = $app->services->get(GroupRepository::class);
+                $ref = (string) $input->argument(2, '');
+                $group = Acting::must($groups->findByUuid($ref) ?? $groups->findByName($ref), 'group.error.not_found');
+                $app->services->get(SpaceService::class)->grant($space, $group['uuid'], $acting->actor);
+                $output->success("{$group['name']} can now open {$space->slug}.");
 
                 return 0;
 

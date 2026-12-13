@@ -308,6 +308,8 @@ Create `/etc/apache2/sites-available/kneppetelt.conf`:
         AllowOverride All
         Options -Indexes +SymLinksIfOwnerMatch
         Require all granted
+        # Pass "Authorization: Bearer" to PHP-FPM, for personal API tokens on /api.
+        CGIPassAuth On
     </Directory>
 
     # Defence in depth: these folders are also closed by their own .htaccess,

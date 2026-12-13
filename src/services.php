@@ -11,6 +11,7 @@ declare(strict_types=1);
 use Kneppetelt\Admin\SettingsRegistry;
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Auth\ApiTokenService;
 use Kneppetelt\Auth\Authenticator;
 use Kneppetelt\Auth\MfaService;
 use Kneppetelt\Auth\Passwords;
@@ -206,6 +207,12 @@ return static function (Container $c, App $app): void {
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
 
     // --- Phase 4: receiving ---------------------------------------------------------
+    $c->set(ApiTokenService::class, static fn (Container $c) => new ApiTokenService(
+        $db(),
+        $crypto(),
+        $c->get(UserRepository::class),
+        $c->get(AuditLog::class),
+    ));
     $c->set(ProviderService::class, static fn (Container $c) => new ProviderService(
         $db(),
         $crypto(),
@@ -279,6 +286,7 @@ return static function (Container $c, App $app): void {
         $scheduler->add('uploads.cleanup', 60, static fn (): string => $c->get(UploadService::class)->cleanup() . ' abandoned uploads removed');
         $scheduler->add('quota.warn', 60, static fn (): string => $c->get(SpaceService::class)->quotaWarnings() . ' quota warnings sent');
         $scheduler->add('links.expire', 15, static fn (): string => $c->get(LinkService::class)->expireDue() . ' links ended');
+        $scheduler->add('tokens.purge', 1440, static fn (): string => $c->get(ApiTokenService::class)->purge() . ' old API tokens deleted');
         $scheduler->add('links.purge', 1440, static fn (): string => $c->get(LinkService::class)->purgeEvents(
             (int) $app->settings->get('links.access_log_days', 365),
         ) . ' old link access records removed');

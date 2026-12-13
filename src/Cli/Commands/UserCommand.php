@@ -11,10 +11,12 @@ use Kneppetelt\Audit\Actor;
 use Kneppetelt\Auth\MfaService;
 use Kneppetelt\Auth\Passwords;
 use Kneppetelt\Auth\Totp;
+use Kneppetelt\Cli\Acting;
 use Kneppetelt\Cli\Command;
 use Kneppetelt\Cli\Input;
 use Kneppetelt\Cli\Output;
 use Kneppetelt\Core\App;
+use Kneppetelt\Core\UserError;
 use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 use Kneppetelt\Users\UserService;
@@ -50,6 +52,7 @@ final class UserCommand implements Command
               php bin/kneppetelt user:password EMAIL      Set a new password (asked for)
               php bin/kneppetelt user:reset-mfa EMAIL     Remove authenticator app and recovery codes
               php bin/kneppetelt user:invite EMAIL        Send the invitation email again
+              php bin/kneppetelt user:update EMAIL [--name="NAME"] [--type=admin|staff]
 
             user:create options:
               --type=TYPE     admin or staff (default: staff)
@@ -70,7 +73,16 @@ final class UserCommand implements Command
         $app = ($this->app)();
         $users = $app->services->get(UserRepository::class);
         $service = $app->services->get(UserService::class);
-        $actor = Actor::cli();
+        $acting = Acting::resolve($input, $app);
+        $acting->requireAdmin();
+        if ($action !== 'list') {
+            $acting->requireWrite();
+        }
+        if ($acting->user !== null && in_array($action, ['create', 'password'], true)) {
+            // Passwords (and break-glass accounts) are set only by someone at the server.
+            throw new UserError('cli.error.local_only');
+        }
+        $actor = $acting->actor;
 
         if ($action === 'create') {
             return $this->create($input, $output, $app);
@@ -81,7 +93,7 @@ final class UserCommand implements Command
 
         $email = (string) $input->argument(1, '');
         $user = $users->findByEmail($email);
-        if ($action === '' || !in_array($action, ['disable', 'enable', 'unlock', 'password', 'reset-mfa', 'invite'], true)) {
+        if ($action === '' || !in_array($action, ['disable', 'enable', 'unlock', 'password', 'reset-mfa', 'invite', 'update'], true)) {
             $output->error($this->usage());
 
             return 2;
@@ -120,6 +132,12 @@ final class UserCommand implements Command
             case 'invite':
                 $service->sendInvite($user, $actor);
                 $output->success("Invitation queued for {$user->email}.");
+                break;
+            case 'update':
+                // Admin rights are only ever given by hand: here or on the admin page.
+                $name = (string) ($input->option('name') ?? $user->displayName);
+                $service->update($user, $name, (string) ($input->option('type') ?? $user->type), $actor);
+                $output->success("{$user->email} updated.");
                 break;
         }
 
