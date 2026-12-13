@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Tests\Integration;
+
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Core\UserError;
+use Kneppetelt\Files\Item;
+use Kneppetelt\Files\Space;
+use Kneppetelt\Files\SpaceService;
+use Kneppetelt\Files\UploadOwner;
+use Kneppetelt\Files\UploadService;
+use Kneppetelt\Mail\Mailer;
+use Kneppetelt\Receiving\ReceivingService;
+use Kneppetelt\Receiving\UploadRequest;
+use Kneppetelt\Storage\StorageService;
+
+final class ReceivingTest extends FilesTestCase
+{
+    private Space $inbox;
+    private Space $sensitiveInbox;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $cli = Actor::cli();
+        $storage = $this->app->services->get(StorageService::class)->all()[0];
+        $spaces = $this->app->services->get(SpaceService::class);
+        $this->inbox = $spaces->create(['name' => 'Inbox', 'slug' => 'inbox', 'description' => '', 'storage_id' => $storage['id'],
+            'root_path' => 'inbox', 'kind' => 'inbox', 'classification' => 'standard', 'quota_gb' => ''], $cli);
+        $this->sensitiveInbox = $spaces->create(['name' => 'Secure inbox', 'slug' => 'secure-inbox', 'description' => '',
+            'storage_id' => $storage['id'], 'root_path' => 'secure', 'kind' => 'inbox', 'classification' => 'sensitive', 'quota_gb' => ''], $cli);
+        $group = (string) $this->app->db?->fetchValue('SELECT uuid FROM user_groups LIMIT 1');
+        $spaces->grant($this->inbox, $group, $cli);
+        $spaces->grant($this->sensitiveInbox, $group, $cli);
+    }
+
+    /**
+     * @param array<string, string> $o
+     * @return array{space: string, mode: string, title: string, message: string, expires_days: string, max_files: string,
+     *     max_total_mb: string, max_file_mb: string, extensions: string, emails: string, users: string}
+     */
+    private function input(array $o): array
+    {
+        $s = static fn (string $k, string $d = ''): string => $o[$k] ?? $d;
+
+        return [
+            'space' => $s('space', $this->inbox->uuid), 'mode' => $s('mode', 'public'), 'title' => $s('title', 'Tax documents'),
+            'message' => $s('message'), 'expires_days' => $s('expires_days'), 'max_files' => $s('max_files'),
+            'max_total_mb' => $s('max_total_mb'), 'max_file_mb' => $s('max_file_mb'), 'extensions' => $s('extensions'),
+            'emails' => $s('emails'), 'users' => $s('users'),
+        ];
+    }
+
+    private function receiving(): ReceivingService
+    {
+        return $this->app->services->get(ReceivingService::class);
+    }
+
+    private function expectUserError(string $key, callable $work): void
+    {
+        try {
+            $work();
+            $this->fail("Expected {$key}");
+        } catch (UserError $e) {
+            $this->assertSame($key, $e->key);
+        }
+    }
+
+    private function token(string $url): string
+    {
+        return substr($url, strrpos($url, '/') + 1);
+    }
+
+    /**
+     * Sends $content through a request the way the /r/ page does.
+     *
+     * @param array<string, mixed>|null $recipient
+     */
+    private function send(UploadRequest $request, ?array $recipient, UploadOwner $owner, string $name, string $content): Item
+    {
+        $uploads = $this->app->services->get(UploadService::class);
+        $start = $this->receiving()->startUpload($request, $recipient, $owner, $name, strlen($content));
+        $uploads->append($owner, $start['upload'], 0, $this->stream($content));
+
+        return $this->receiving()->completeUpload($request, $recipient, null, $owner, $start['upload'], Actor::cli());
+    }
+
+    public function testPublicRequestReceivesFilesIntoItsOwnFolder(): void
+    {
+        $creator = $this->users['owned_only'];
+        $result = $this->receiving()->create($creator, $this->input([]), Actor::user($creator));
+        $request = $result['request'];
+        $this->assertNotNull($result['publicUrl']);
+
+        $found = $this->receiving()->resolve($this->token((string) $result['publicUrl']));
+        $this->assertNotNull($found);
+        $this->assertSame($request->id, $found['request']->id);
+        $this->assertNull($this->receiving()->gate($request, null, null));
+
+        $owner = UploadOwner::session(str_repeat('a', 64));
+        $item = $this->send($request, null, $owner, 'w2.pdf', 'pdf bytes');
+        $this->assertSame($request->folderId, $item->parentId);
+        $this->assertSame($creator->id, $item->receivedFor);
+        $this->assertSame('pdf bytes', $this->read($item));
+
+        // An owned-only requester sees what arrived for them; a colleague with the same role does not.
+        $folder = $this->app->services->get(\Kneppetelt\Files\ItemRepository::class)->find($request->folderId);
+        $this->assertNotNull($folder);
+        $this->assertStringEndsWith(' Tax documents', $folder->name);
+        $mine = $this->files()->listFolder($creator, $this->inbox, $folder);
+        $this->assertSame(['w2.pdf'], array_map(static fn (Item $i): string => $i->name, $mine));
+        try {
+            $theirs = $this->files()->listFolder($this->users['owned_only2'], $this->inbox, $folder);
+        } catch (UserError) {
+            $theirs = [];
+        }
+        $this->assertSame([], $theirs);
+
+        // Finishing the visit sends a receipt with checksums and tells the requester.
+        $this->assertSame(1, $this->receiving()->finishVisit($request, 'sender@example.org', [$item->uuid]));
+        $this->app->services->get(Mailer::class)->processQueue();
+        $subjects = array_map(static fn ($m): string => $m->subject, $this->mail->sent);
+        $this->assertCount(2, $this->mail->sent, implode(' | ', $subjects));
+        $this->assertStringContainsString((string) $item->sha256, $this->mail->sent[0]->text);
+        $this->assertStringContainsString('w2.pdf', $this->mail->sent[1]->text);
+        $this->assertSame(0, $this->receiving()->notifyPending(), 'already notified');
+    }
+
+    public function testLimitsAndFileTypesAreEnforced(): void
+    {
+        $creator = $this->users['contributor'];
+        $request = $this->receiving()->create($creator, $this->input([
+            'max_files' => '1', 'extensions' => '.PDF, docx',
+        ]), Actor::user($creator))['request'];
+        $this->assertSame(['pdf', 'docx'], $request->extensions);
+
+        $owner = UploadOwner::session(str_repeat('b', 64));
+        $this->expectUserError('request.error.extension', fn () => $this->receiving()->startUpload($request, null, $owner, 'run.exe', 3));
+        $this->send($request, null, $owner, 'a.pdf', 'one');
+        $this->expectUserError('request.error.max_files', fn () => $this->receiving()->startUpload($request, null, $owner, 'b.pdf', 3));
+
+        $this->expectUserError('request.error.extension_format', fn () => $this->receiving()->create($creator, $this->input([
+            'extensions' => 'pdf; rm -rf',
+        ]), Actor::user($creator)));
+    }
+
+    public function testUploadsBelongToTheBrowserThatStartedThem(): void
+    {
+        $creator = $this->users['contributor'];
+        $request = $this->receiving()->create($creator, $this->input([]), Actor::user($creator))['request'];
+        $mine = UploadOwner::session(str_repeat('c', 64));
+        $theirs = UploadOwner::session(str_repeat('d', 64));
+        $start = $this->receiving()->startUpload($request, null, $mine, 'x.txt', 3);
+
+        $uploads = $this->app->services->get(UploadService::class);
+        $this->expectUserError('upload.error.expired', fn () => $uploads->append($theirs, $start['upload'], 0, $this->stream('abc')));
+        $this->assertSame(3, $uploads->append($mine, $start['upload'], 0, $this->stream('abc')));
+    }
+
+    public function testTokenRequestsEmailEachPersonAndCloseCleanly(): void
+    {
+        $creator = $this->users['contributor'];
+        $request = $this->receiving()->create($creator, $this->input([
+            'mode' => 'token', 'emails' => 'anna@example.com, bob@example.org',
+        ]), Actor::user($creator))['request'];
+        $this->app->services->get(Mailer::class)->processQueue();
+        $this->assertCount(2, $this->mail->sent);
+
+        $recipients = $this->receiving()->recipients($request);
+        $url = $this->receiving()->urlFor($request, $recipients[0]);
+        $this->assertNotNull($url);
+        $this->assertStringContainsString($this->token($url), $this->mail->sent[0]->text . $this->mail->sent[1]->text);
+        $found = $this->receiving()->resolve($this->token($url));
+        $this->assertSame($recipients[0]['id'], $found['recipient']['id'] ?? null);
+
+        $this->receiving()->close($creator, $request, Actor::user($creator));
+        $closed = $this->receiving()->findByUuid($request->uuid);
+        $this->assertNotNull($closed);
+        $this->assertSame('gone', $this->receiving()->gate($closed, $found['recipient'] ?? null, null));
+        $this->assertNull($this->receiving()->urlFor($closed, $recipients[0]));
+    }
+
+    public function testSensitiveInboxNeedsNamedGuestsAndOnlyInboxesTakeRequests(): void
+    {
+        $creator = $this->users['contributor'];
+        $this->expectUserError('request.error.sensitive_needs_guest', fn () => $this->receiving()->create($creator, $this->input([
+            'space' => $this->sensitiveInbox->uuid, 'mode' => 'public',
+        ]), Actor::user($creator)));
+        $this->expectUserError('request.error.inbox', fn () => $this->receiving()->create($creator, $this->input([
+            'space' => $this->standard->uuid,
+        ]), Actor::user($creator)));
+        $viewer = $this->users['viewer'];
+        $this->expectUserError('request.error.inbox', fn () => $this->receiving()->create($viewer, $this->input([]), Actor::user($viewer)));
+        $this->assertSame([], $this->receiving()->inboxesFor($this->users['outsider']));
+    }
+}

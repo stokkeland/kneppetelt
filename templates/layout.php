@@ -17,6 +17,7 @@
  * @var bool $showFooter
  * @var bool $navSharing
  * @var bool $navGuests
+ * @var bool $navRequests
  */
 ?>
 <!DOCTYPE html>
@@ -32,7 +33,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-<?php if ($currentUser !== null) : ?>
+<?php if ($currentUser !== null || !empty($csrfMeta)) : ?>
     <meta name="csrf-token" content="<?= $h->e($h->csrfToken()) ?>">
 <?php endif ?>
     <title><?= isset($title) ? $h->e($title) . ' · ' : '' ?><?= $h->e($productName) ?></title>
@@ -66,6 +67,9 @@
 <?php if ($navGuests) : ?>
                 <a href="<?= $h->url('/app/guests') ?>"><?= $h->t('nav.guests') ?></a>
 <?php endif ?>
+<?php endif ?>
+<?php if ($navRequests) : ?>
+                <a href="<?= $h->url('/app/requests') ?>"><?= $h->t('nav.requests') ?></a>
 <?php endif ?>
 <?php if ($currentUser->isAdmin()) : ?>
                 <a href="<?= $h->url('/admin') ?>"><?= $h->t('nav.admin') ?></a>

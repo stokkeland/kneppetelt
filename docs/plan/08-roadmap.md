@@ -63,7 +63,24 @@ Built as planned, with these choices made during the build:
 - "My links" page: copy, resend, extend, revoke, see access log
 - Optional token + email verify
 
-## Phase 4: Receiving
+## Phase 4: Receiving (done)
+
+Built as planned, with these choices made during the build:
+- Each request gets its own folder in the inbox, named "date title" (for example
+  "2026-12-13 Tax documents"). Received files are owned by the requester, so an owned-only
+  requester sees what arrived for them, and nobody else with that role does.
+- The upload page shows only the files sent in this browser visit, never the inbox. An
+  unfinished upload belongs to the browser session that started it.
+- "I am done" sends the uploader a receipt with SHA-256 checksums (to their account email,
+  their personal-link email, or an address they type) and tells the requester at once.
+  Otherwise the requester gets one batched notice per request, 15 minutes after files arrive.
+  Notices for sensitive inboxes name no files.
+- Only the requester is notified. Extra people to notify, and daily digests, are not built.
+- Limits: request lifetime (the same rules as share links), most files, largest file, total
+  size and allowed extensions. A closed request cannot be reopened; an expired one can be
+  extended.
+- Moving received files to a share space uses the file browser's move, with its
+  classification rules.
 - Inbox spaces, upload requests in all three modes (`guest` only for sensitive inboxes),
   upload page for guests and the public
 - Receipts, notifications, digests

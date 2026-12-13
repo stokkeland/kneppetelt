@@ -49,8 +49,8 @@ final class ItemRepository
         $sql = 'SELECT * FROM items WHERE space_id = ? AND parent_key = ? AND deleted_at IS NULL';
         $params = [$spaceId, $parentId ?? 0];
         if ($ownerId !== null) {
-            $sql .= ' AND uploaded_by_user_id = ?';
-            $params[] = $ownerId;
+            $sql .= ' AND (uploaded_by_user_id = ? OR received_for_user_id = ?)';
+            array_push($params, $ownerId, $ownerId);
         }
 
         return array_map(Item::fromRow(...), $this->db->fetchAll($sql . ' ORDER BY is_folder DESC, name LIMIT 5000', $params));
@@ -69,8 +69,8 @@ final class ItemRepository
                   AND (i.scan_status IS NULL OR i.scan_status <> \'infected\')';
         $params = [$spaceId];
         if ($ownerId !== null) {
-            $sql .= ' AND i.uploaded_by_user_id = ?';
-            $params[] = $ownerId;
+            $sql .= ' AND (i.uploaded_by_user_id = ? OR i.received_for_user_id = ?)';
+            array_push($params, $ownerId, $ownerId);
         }
 
         return array_map(Item::fromRow(...), $this->db->fetchAll($sql . ' ORDER BY i.deleted_at DESC LIMIT 1000', $params));
@@ -141,8 +141,9 @@ final class ItemRepository
     {
         $this->db->execute(
             'INSERT INTO items (uuid, space_id, parent_id, name, is_folder, storage_key, size, mime_type, sha256,
-                uploaded_by_user_id, classification, scan_status, scan_detail, scanned_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+                uploaded_by_user_id, received_for_user_id, received_via_request_id, received_from_recipient_id,
+                classification, scan_status, scan_detail, scanned_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), UTC_TIMESTAMP(), UTC_TIMESTAMP())',
             [
                 Crypto::uuid(),
                 $values['space_id'],
@@ -154,6 +155,9 @@ final class ItemRepository
                 $values['mime_type'] ?? null,
                 $values['sha256'] ?? null,
                 $values['uploaded_by_user_id'] ?? null,
+                $values['received_for_user_id'] ?? null,
+                $values['received_via_request_id'] ?? null,
+                $values['received_from_recipient_id'] ?? null,
                 $values['classification'] ?? null,
                 $values['scan_status'] ?? null,
                 $values['scan_detail'] ?? null,

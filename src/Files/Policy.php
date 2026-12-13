@@ -30,6 +30,7 @@ use Kneppetelt\Users\User;
  * |   links         |        |            |             |         |       |
  *
  * (1) at the space root or into the user's own folders.
+ * "Own" also covers files received through the user's own upload requests.
  * (2) rename, move away, delete.
  */
 final class Policy
@@ -106,7 +107,8 @@ final class Policy
         $full = array_intersect($roles, ['manager', 'contributor']) !== [];
         $viewer = in_array('viewer', $roles, true);
         $ownedOnly = in_array('owned_only', $roles, true);
-        $own = $item !== null && $item->uploadedBy === $user->id;
+        // Own: uploaded by the user, or received through an upload request they made.
+        $own = $item !== null && ($item->uploadedBy === $user->id || $item->receivedFor === $user->id);
 
         return match ($action) {
             self::LIST, self::VIEW => $full || $viewer || ($ownedOnly && ($item === null || $own)),

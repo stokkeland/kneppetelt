@@ -31,6 +31,7 @@ use Kneppetelt\Files\SpaceService;
 use Kneppetelt\Files\UploadService;
 use Kneppetelt\Groups\GroupRepository;
 use Kneppetelt\Groups\GroupService;
+use Kneppetelt\Receiving\ReceivingService;
 use Kneppetelt\Scanning\ScanService;
 use Kneppetelt\Sharing\GuestService;
 use Kneppetelt\Sharing\LinkService;
@@ -195,6 +196,22 @@ return static function (Container $c, App $app): void {
         $c->get(AuditLog::class),
     ));
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
+
+    // --- Phase 4: receiving ---------------------------------------------------------
+    $c->set(ReceivingService::class, static fn (Container $c) => new ReceivingService(
+        $db(),
+        $crypto(),
+        $c->get(SpaceRepository::class),
+        $c->get(ItemRepository::class),
+        $c->get(FileService::class),
+        $c->get(UploadService::class),
+        $c->get(UserRepository::class),
+        $c->get(LinkService::class),
+        $c->get(Mailer::class),
+        $c->get(AuditLog::class),
+        $app->settings,
+        $app->url,
+    ));
     $c->set(GroupService::class, static fn (Container $c) => new GroupService(
         $c->get(GroupRepository::class),
         $c->get(UserRepository::class),
@@ -239,6 +256,8 @@ return static function (Container $c, App $app): void {
         $scheduler->add('links.purge', 1440, static fn (): string => $c->get(LinkService::class)->purgeEvents(
             (int) $app->settings->get('links.access_log_days', 365),
         ) . ' old link access records removed');
+        $scheduler->add('requests.expire', 15, static fn (): string => $c->get(ReceivingService::class)->expireDue() . ' upload requests ended');
+        $scheduler->add('requests.notify', 5, static fn (): string => $c->get(ReceivingService::class)->notifyPending() . ' received files reported');
         $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 
         return $scheduler;

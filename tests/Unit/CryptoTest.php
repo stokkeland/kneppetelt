@@ -36,8 +36,9 @@ final class CryptoTest extends TestCase
     {
         $crypto = $this->crypto();
         $encrypted = $crypto->encrypt('payload');
-        $last = substr($encrypted, -1);
-        $tampered = substr($encrypted, 0, -1) . ($last === 'A' ? 'B' : 'A');
+        // Change a character in the middle: the last base64 character can carry unused padding bits.
+        $at = intdiv(strlen($encrypted), 2);
+        $tampered = substr_replace($encrypted, $encrypted[$at] === 'A' ? 'B' : 'A', $at, 1);
 
         $this->expectException(\RuntimeException::class);
         $crypto->decrypt($tampered);

@@ -6,7 +6,7 @@
  *
  * Reserved URL prefixes (see docs/plan/05-sharing-and-receiving.md):
  *   /s/{token}   share links (guests, token recipients, public)
- *   /r/{token}   upload requests                                 - phase 4
+ *   /r/{token}   upload requests
  *   /app/...     pages for signed-in users
  *   /admin/...   administration
  *   /api/...     internal JSON API (uploads; more in later phases)
@@ -26,6 +26,8 @@ use Kneppetelt\Web\Controllers\AuthController;
 use Kneppetelt\Web\Controllers\FilesController;
 use Kneppetelt\Web\Controllers\PeopleController;
 use Kneppetelt\Web\Controllers\PublicLinkController;
+use Kneppetelt\Web\Controllers\PublicRequestController;
+use Kneppetelt\Web\Controllers\RequestsController;
 use Kneppetelt\Web\Controllers\SharingController;
 use Kneppetelt\Web\Controllers\UploadApiController;
 
@@ -42,6 +44,8 @@ return static function (Router $router, App $app): void {
     $sharing = new SharingController();
     $public = new PublicLinkController();
     $people = new PeopleController();
+    $requests = new RequestsController();
+    $publicRequests = new PublicRequestController();
 
     // Sign-in
     $router->get('/', [$auth, 'home']);
@@ -91,6 +95,22 @@ return static function (Router $router, App $app): void {
     $router->post('/s/{token}/send-code', [$public, 'sendCode']);
     $router->post('/s/{token}/code', [$public, 'checkCode']);
     $router->post('/s/{token}/unlock', [$public, 'unlock']);
+
+    // Receiving (staff)
+    $router->get('/app/requests', [$requests, 'index']);
+    $router->get('/app/requests/new', [$requests, 'form']);
+    $router->post('/app/requests/new', [$requests, 'create']);
+    $router->get('/app/requests/{uuid}', [$requests, 'show']);
+    $router->post('/app/requests/{uuid}/{action}', [$requests, 'action']);
+
+    // Upload requests, as uploaders see them
+    $router->get('/r/{token}', [$publicRequests, 'page']);
+    $router->post('/r/{token}/done', [$publicRequests, 'done']);
+    $router->post('/r/{token}/api/uploads', [$publicRequests, 'start']);
+    $router->get('/r/{token}/api/uploads/{uuid}', [$publicRequests, 'status']);
+    $router->add(['PUT'], '/r/{token}/api/uploads/{uuid}', [$publicRequests, 'chunk']);
+    $router->post('/r/{token}/api/uploads/{uuid}/complete', [$publicRequests, 'complete']);
+    $router->add(['DELETE'], '/r/{token}/api/uploads/{uuid}', [$publicRequests, 'abort']);
 
     // Internal JSON API for chunked uploads
     $router->post('/api/uploads', [$uploads, 'start']);

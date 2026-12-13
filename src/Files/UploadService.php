@@ -68,8 +68,80 @@ final class UploadService
         return ['upload' => $uuid, 'chunkBytes' => $chunk, 'received' => 0];
     }
 
+    /**
+     * Starts an upload through an upload request. The caller has checked the
+     * request (who may upload, limits); the file lands in the request's folder.
+     *
+     * @return array{upload: string, chunkBytes: int, received: int}
+     */
+    public function startForRequest(
+        UploadOwner $owner,
+        int $requestId,
+        ?int $recipientId,
+        int $spaceId,
+        int $folderId,
+        string $name,
+        int $size,
+    ): array {
+        if (StorageKey::cleanName($name) === null) {
+            throw new UserError('files.error.name_invalid');
+        }
+        $chunk = max(1024 * 1024, (int) $this->settings->get('uploads.chunk_bytes', 8 * 1024 * 1024));
+        $uuid = Crypto::uuid();
+        $this->ensureTmpDir();
+        if (@file_put_contents($this->partPath($uuid), '') === false) {
+            throw new \RuntimeException('Cannot create the upload file in var/tmp/uploads.');
+        }
+        $this->db->execute(
+            'INSERT INTO upload_sessions (uuid, user_id, request_id, recipient_id, owner_hash, space_id, parent_id, name, total_bytes,
+                chunk_bytes, expires_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 24 HOUR, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+            [$uuid, $owner->userId, $requestId, $recipientId, $owner->sessionHash, $spaceId, $folderId, $name, $size, $chunk],
+        );
+
+        return ['upload' => $uuid, 'chunkBytes' => $chunk, 'received' => 0];
+    }
+
+    /**
+     * Finishes an upload made through a request: hash, type, scan, then $store
+     * (which records the file) is called with the temporary file.
+     *
+     * @param callable(string, int, string, string, array{status: string, detail: ?string}, array<string, mixed>): Item $store
+     *        (path, size, sha256, mime, scan, upload session row)
+     * @param callable(string): void $onInfected receives the signature name
+     */
+    public function completeWith(UploadOwner $owner, string $uuid, callable $store, callable $onInfected): Item
+    {
+        $session = $this->session($owner, $uuid);
+        $path = $this->partPath($uuid);
+        $total = (int) $session['total_bytes'];
+        clearstatcache(true, $path);
+        if ((int) $session['received_bytes'] !== $total || !is_file($path) || filesize($path) !== $total) {
+            throw new UserError('upload.error.incomplete');
+        }
+
+        $sha256 = (string) hash_file('sha256', $path);
+        $mime = self::detectMime($path);
+        $scan = $this->scanner->scanUpload($path, $total);
+        if ($scan['status'] === 'infected') {
+            @unlink($path);
+            $this->finish((int) $session['id'], 'abandoned');
+            $onInfected((string) $scan['detail']);
+            throw new UserError('upload.error.infected');
+        }
+
+        try {
+            $item = $store($path, $total, $sha256, $mime, $scan, $session);
+        } finally {
+            @unlink($path);
+        }
+        $this->finish((int) $session['id'], 'complete');
+
+        return $item;
+    }
+
     /** @return array{received: int, total: int} */
-    public function status(User $user, string $uuid): array
+    public function status(User|UploadOwner $user, string $uuid): array
     {
         $session = $this->session($user, $uuid);
 
@@ -82,7 +154,7 @@ final class UploadService
      *
      * @param resource $body
      */
-    public function append(User $user, string $uuid, int $offset, $body): int
+    public function append(User|UploadOwner $user, string $uuid, int $offset, $body): int
     {
         $session = $this->session($user, $uuid);
         $received = (int) $session['received_bytes'];
@@ -159,7 +231,7 @@ final class UploadService
         return $item;
     }
 
-    public function abort(User $user, string $uuid): void
+    public function abort(User|UploadOwner $user, string $uuid): void
     {
         $session = $this->session($user, $uuid);
         @unlink($this->partPath($uuid));
@@ -206,12 +278,19 @@ final class UploadService
     }
 
     /** @return array<string, mixed> */
-    private function session(User $user, string $uuid): array
+    private function session(User|UploadOwner $owner, string $uuid): array
     {
-        $session = $this->db->fetchOne(
-            "SELECT * FROM upload_sessions WHERE uuid = ? AND user_id = ? AND status = 'receiving' AND expires_at > UTC_TIMESTAMP()",
-            [$uuid, $user->id],
-        );
+        $owner = $owner instanceof User ? UploadOwner::user($owner) : $owner;
+        $session = $owner->userId !== null
+            ? $this->db->fetchOne(
+                "SELECT * FROM upload_sessions WHERE uuid = ? AND user_id = ? AND status = 'receiving' AND expires_at > UTC_TIMESTAMP()",
+                [$uuid, $owner->userId],
+            )
+            : $this->db->fetchOne(
+                "SELECT * FROM upload_sessions WHERE uuid = ? AND user_id IS NULL AND owner_hash = ? AND status = 'receiving'
+                 AND expires_at > UTC_TIMESTAMP()",
+                [$uuid, (string) $owner->sessionHash],
+            );
 
         return $session ?? throw new UserError('upload.error.expired');
     }
