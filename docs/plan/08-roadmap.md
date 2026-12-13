@@ -43,7 +43,19 @@ Built as planned, with these choices made during the build:
 - **ClamAV scanner module.** All uploads are scanned from the start, including staff uploads.
 - `space:reindex`
 
-## Phase 3: Outgoing sharing
+## Phase 3: Outgoing sharing (done)
+
+Built as planned, with these choices made during the build:
+- Links offer **files** (one or more, from one space). Sharing a whole folder is not built.
+- Every recipient of a guest or token link gets their own link. For guest links, the person
+  must also be signed in as that account.
+- A download counts once the whole file has been sent. Resumed (Range) requests and downloads
+  interrupted by the browser do not count. A running download holds its place against the
+  limits, so parallel downloads cannot exceed them.
+- Unknown, expired, stopped and ended links all get the same "not found" page.
+- Guest lists belong to a group (its managers maintain them). Recipient lists are shared by
+  all staff; their creator and admins can change them.
+- Not built yet: "expiring soon" reminder emails, and downloading all of a link's files as one zip.
 - Share links in `token` and `public` modes, with limits, landing pages and emails
 - Links end when their items are deleted or replaced; encrypted tokens are erased when a link ends
 - Guest users (invite, password, MFA), guest lists, `guest` mode, the "Shared with me" page

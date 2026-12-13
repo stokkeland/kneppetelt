@@ -15,6 +15,8 @@
  * @var \Kneppetelt\Users\User|null $currentUser
  * @var list<array{type: string, key: string, params: array<string, string|int>}> $flash
  * @var bool $showFooter
+ * @var bool $navSharing
+ * @var bool $navGuests
  */
 ?>
 <!DOCTYPE html>
@@ -52,7 +54,19 @@
             <div class="site-header__right">
 <?php if ($currentUser !== null) : ?>
             <nav class="site-nav" aria-label="<?= $h->t('layout.main_menu') ?>">
+<?php if (!$currentUser->isGuest()) : ?>
                 <a href="<?= $h->url('/app') ?>"><?= $h->t('nav.home') ?></a>
+<?php endif ?>
+<?php if ($navSharing) : ?>
+                <a href="<?= $h->url('/app/shared') ?>"><?= $h->t('nav.shared') ?></a>
+<?php if ($currentUser->isCorp()) : ?>
+                <a href="<?= $h->url('/app/links') ?>"><?= $h->t('nav.links') ?></a>
+                <a href="<?= $h->url('/app/lists') ?>"><?= $h->t('nav.lists') ?></a>
+<?php endif ?>
+<?php if ($navGuests) : ?>
+                <a href="<?= $h->url('/app/guests') ?>"><?= $h->t('nav.guests') ?></a>
+<?php endif ?>
+<?php endif ?>
 <?php if ($currentUser->isAdmin()) : ?>
                 <a href="<?= $h->url('/admin') ?>"><?= $h->t('nav.admin') ?></a>
 <?php endif ?>

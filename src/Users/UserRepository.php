@@ -87,7 +87,7 @@ final class UserRepository
     {
         $allowed = [
             'email', 'display_name', 'user_type', 'status', 'password_hash', 'password_changed_at', 'mfa_required',
-            'break_glass', 'theme', 'timezone', 'locale', 'last_login_at', 'failed_login_count', 'locked_until',
+            'break_glass', 'sponsor_group_id', 'theme', 'timezone', 'locale', 'last_login_at', 'failed_login_count', 'locked_until',
         ];
         $sets = [];
         $params = [];

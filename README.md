@@ -14,8 +14,9 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 > - the `bin/kneppetelt` tool
 > - spaces on local or Azure Blob storage, with groups and roles
 > - a file browser for staff, with resumable uploads and ClamAV scanning
+> - sharing with outsiders: sign-in guest links, personal links, public links, with limits
 >
-> Sharing with people outside the business (links, guests) is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
+> Receiving files from outside (upload requests) is not built yet. The plan is in [docs/plan/](docs/plan/README.md), and the
 > build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
 > [CHANGELOG.md](CHANGELOG.md).
 

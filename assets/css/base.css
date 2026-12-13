@@ -847,3 +847,49 @@ button.button--danger:hover {
 .roles-help {
     margin-top: var(--space-4);
 }
+
+/* ---------------------------------------------------------------------------
+ * Phase 3: sharing.
+ * ------------------------------------------------------------------------- */
+
+th.check,
+td.check {
+    width: 1%;
+}
+
+.grid--tight {
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.copy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.copy-row code {
+    word-break: break-all;
+    background: var(--color-surface-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+}
+
+.landing {
+    max-width: 44rem;
+    margin: var(--space-6) auto;
+}
+
+.landing__message {
+    white-space: pre-line;
+}
+
+.guest-pick {
+    max-height: 12rem;
+    overflow: auto;
+}
+
+.share-form section.card {
+    width: 100%;
+}

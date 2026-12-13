@@ -6,7 +6,7 @@
  * @var \Kneppetelt\Files\Space $space
  * @var \Kneppetelt\Files\Item|null $folder
  * @var list<array{name: string, url: string}> $crumbs
- * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool}> $rows
+ * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool, canShare: bool}> $rows
  * @var bool $canUpload
  * @var bool $seesAll
  * @var list<string> $roles
@@ -39,6 +39,11 @@ $spaceUrl = '/app/spaces/' . $space->slug;
         </p>
     </div>
     <div class="button-row">
+<?php if (array_filter($rows, static fn (array $r): bool => $r['canShare']) !== []) : ?>
+        <form method="get" action="<?= $h->url('/app/share/new') ?>" id="share-form">
+            <button type="submit"><?= $h->t('share.selected') ?></button>
+        </form>
+<?php endif ?>
         <a class="button button--secondary" href="<?= $h->url('/app/trash/' . $space->slug) ?>"><?= $h->t('files.trash') ?></a>
     </div>
 </div>
@@ -74,12 +79,17 @@ $spaceUrl = '/app/spaces/' . $space->slug;
 <?php else : ?>
 <table class="table files">
     <thead>
-        <tr><th><?= $h->t('files.name') ?></th><th class="num"><?= $h->t('files.size') ?></th><th><?= $h->t('files.modified') ?></th><th><span class="visually-hidden"><?= $h->t('files.actions') ?></span></th></tr>
+        <tr><th class="check"><span class="visually-hidden"><?= $h->t('share.pick') ?></span></th><th><?= $h->t('files.name') ?></th><th class="num"><?= $h->t('files.size') ?></th><th><?= $h->t('files.modified') ?></th><th><span class="visually-hidden"><?= $h->t('files.actions') ?></span></th></tr>
     </thead>
     <tbody>
 <?php foreach ($rows as $row) :
     $item = $row['item']; ?>
         <tr>
+            <td class="check">
+<?php if ($row['canShare']) : ?>
+                <input type="checkbox" form="share-form" name="items[]" value="<?= $h->e($item->uuid) ?>" aria-label="<?= $h->t('share.pick_file', ['name' => $item->name]) ?>">
+<?php endif ?>
+            </td>
             <td>
                 <span class="file-icon" aria-hidden="true"><?= $item->isFolder ? '📁' : '📄' ?></span>
 <?php if ($item->isFolder || $item->isReleased()) : ?>
@@ -99,10 +109,13 @@ $spaceUrl = '/app/spaces/' . $space->slug;
             <td class="num nowrap"><?= $item->isFolder ? '' : $h->bytes($item->size) ?></td>
             <td class="nowrap small"><?= $h->datetime($item->updatedAt) ?></td>
             <td class="row-actions">
-<?php if ($row['canModify'] || $row['canRaise'] || $row['canLower'] || $targets !== []) : ?>
+<?php if ($row['canModify'] || $row['canRaise'] || $row['canLower'] || $row['canShare'] || $targets !== []) : ?>
                 <details class="menu">
                     <summary><?= $h->t('files.actions') ?></summary>
                     <div class="menu__body">
+<?php if ($row['canShare']) : ?>
+                        <a class="button" href="<?= $h->url('/app/share/new', ['items[]' => $item->uuid]) ?>"><?= $h->t('share.share') ?></a>
+<?php endif ?>
 <?php if ($row['canModify']) : ?>
                         <form method="post" action="<?= $h->url('/app/items/' . $item->uuid . '/rename') ?>" class="inline-fields">
                             <?= $h->csrf() ?>

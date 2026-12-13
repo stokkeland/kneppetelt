@@ -6,7 +6,7 @@ namespace Kneppetelt\Tests\Unit;
 
 use Kneppetelt\Scanning\ClamavScanner;
 use Kneppetelt\Scanning\ScanException;
-use Kneppetelt\Web\Controllers\FilesController;
+use Kneppetelt\Web\FileResponse;
 use PHPUnit\Framework\TestCase;
 
 final class ClamavTest extends TestCase
@@ -44,7 +44,7 @@ final class ClamavTest extends TestCase
     {
         $this->assertSame(
             'attachment; filename="r_sum_ _1_.pdf"; filename*=UTF-8\'\'r%C3%A9sum%C3%A9%20%221%22.pdf',
-            FilesController::disposition('résumé "1".pdf'),
+            FileResponse::disposition('résumé "1".pdf'),
         );
     }
 }

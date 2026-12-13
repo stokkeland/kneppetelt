@@ -121,6 +121,8 @@ return [
         'sensitive_max_ttl_days' => 30,
         'sensitive_max_downloads_per_recipient' => 5,
         'store_retrievable_tokens' => true,
+        // How long views and downloads through links are kept in the access log.
+        'access_log_days' => 365,
     ],
 
     'spaces' => [

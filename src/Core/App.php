@@ -178,6 +178,14 @@ final class App
         return $user;
     }
 
+    /** Answers 404 when a feature module is switched off (its pages do not exist then). */
+    public function requireModule(string $id): void
+    {
+        if (!$this->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled($id)) {
+            throw HttpException::status(404);
+        }
+    }
+
     /** The actor for audit records: the current user, or an anonymous visitor. */
     public function actor(Request $request): Actor
     {
@@ -311,6 +319,11 @@ final class App
         $this->view->share('year', gmdate('Y'));
         $this->view->share('currentUser', $user);
         $this->view->share('showFooter', (bool) $this->settings->get('layout.show_footer', true));
+        $sharing = $user !== null && $this->db !== null
+            && $this->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled('feature.sharing');
+        $this->view->share('navSharing', $sharing);
+        $this->view->share('navGuests', $sharing && $user->isCorp()
+            && ($user->isAdmin() || $this->services->get(\Kneppetelt\Groups\GroupRepository::class)->managedBy($user->id) !== []));
         $this->helpers->useTimezone($user?->timezone);
         $this->view->share('flash', $request?->session?->takeFlash() ?? []);
     }
