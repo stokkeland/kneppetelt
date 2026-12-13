@@ -23,7 +23,16 @@ phase is built on its own feature branch, merged after review.
 - Admin: users CRUD, settings page, modules page
 - `cron` with session and code purge tasks
 
-## Phase 2: Storage, spaces, groups and corp browsing
+## Phase 2: Storage, spaces, groups and corp browsing (done)
+
+Built as planned, with these choices made during the build:
+- Plain JavaScript instead of jQuery (see doc 02).
+- Deleted items move to a `.kneppetelt-trash` folder inside their space until purged.
+- Small uploads are scanned before they are stored (see doc 05, "Upload safety").
+- The Azure Blob driver is built against the REST API but has not been tested against a
+  live storage account yet.
+- Upload resume works within a page (retries after network errors); resuming after the
+  page is closed is not supported.
 - Storage drivers: Local first, then Azure Blob
 - Spaces, with the rules against overlap, **quotas** (default 20 GB) and **classification**
   (standard and sensitive)

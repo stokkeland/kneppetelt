@@ -3,7 +3,8 @@
  * @var \Kneppetelt\Core\ViewHelpers $h
  * @var string $active
  */
-$items = ['' => 'admin.nav.overview', '/users' => 'admin.nav.users', '/settings' => 'admin.nav.settings',
+$items = ['' => 'admin.nav.overview', '/users' => 'admin.nav.users', '/groups' => 'admin.nav.groups',
+    '/spaces' => 'admin.nav.spaces', '/storages' => 'admin.nav.storages', '/settings' => 'admin.nav.settings',
     '/modules' => 'admin.nav.modules', '/audit' => 'admin.nav.audit', '/mail' => 'admin.nav.mail'];
 ?>
 <nav class="tabs" aria-label="<?= $h->t('admin.title') ?>">

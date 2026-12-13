@@ -60,6 +60,7 @@ final class SettingsRegistry
             ],
             'retention' => [
                 'audit.retention_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
+                'items.trash_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
             ],
         ];
     }

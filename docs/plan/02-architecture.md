@@ -7,7 +7,7 @@
 | Language | **PHP 8.4+** (the version Ubuntu 26.04 ships) with `php-fpm` | Runs straight from a cloned directory under Apache with no app server or build step. It has native Argon2id, libsodium, PDO and streaming output. |
 | Web server | Apache httpd 2.4 + `mod_rewrite` + `mod_headers` + `php-fpm` (`proxy_fcgi`) | The requirements specify Apache. The app is configured with `.htaccess` only, so it needs no vhost-level config beyond `AllowOverride All`. |
 | Database | **MariaDB only** (already installed), accessed through PDO | Handles concurrent download counters and audit writes well. No other database is supported. |
-| Front end | Server-rendered PHP templates, **jQuery**, plain CSS with custom properties | No bundler and no npm. Vendored libraries are committed under `assets/vendor/`. |
+| Front end | Server-rendered PHP templates, **plain JavaScript**, plain CSS with custom properties | No bundler and no npm. jQuery was planned, but plain JavaScript (`fetch`, `File.slice`, `<details>` menus) covered everything through phase 2, so it was not added. Any library added later is committed under `assets/vendor/`. |
 | PHP libraries | Few dependencies, with **`vendor/` committed** to the repository | Upgrading is a pure `git pull`, and the server needs no Composer. Developers use Composer to add or update libraries and commit the result. |
 | Crypto | libsodium (`ext-sodium`), `password_hash` with Argon2id, `random_bytes`, `hash('sha3-256')` | See [06-security.md](06-security.md). |
 
@@ -23,7 +23,7 @@ model without extra pieces.
 | Entra ID / OIDC | `firebase/php-jwt` for ID-token validation, with the code-plus-PKCE flow written in-house | Keeps control of the flow and avoids a large OAuth framework |
 | Azure Blob | In-house REST client (Shared Key or user-delegation SAS) over `curl` | The official Azure PHP SDK is retired |
 | Resend / SendGrid | In-house HTTPS clients over `curl` | Both are simple JSON APIs |
-| Front-end uploads | Chunked uploads with in-house jQuery code (or Resumable.js, vendored) | Needed for large files |
+| Front-end uploads | Chunked uploads in plain JavaScript (`assets/js/upload.js`) | Needed for large files |
 
 Only production dependencies (`composer install --no-dev`) are committed in `vendor/`.
 Development tools such as PHPUnit and PHPStan are installed locally by developers and
@@ -177,8 +177,9 @@ from `local.php` (see [06-security.md](06-security.md)).
 
 ## Front end
 
-- Pages are rendered on the server and use jQuery for interactions: uploads, dialogs,
-  copying links and inline tables.
+- Pages are rendered on the server. Plain JavaScript handles the few interactions (uploads,
+  confirmations, copying), attached through `data-` attributes because the CSP forbids
+  inline scripts.
 - The internal API returns JSON and is session-authenticated with a CSRF header for the
   browser, or authenticated with a personal API token for the CLI.
 - Large uploads are chunked (for example 8 MB per chunk), can resume, and are assembled

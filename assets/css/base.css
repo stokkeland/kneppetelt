@@ -636,3 +636,203 @@ button.button--danger:hover {
         display: none;
     }
 }
+
+/* ---------------------------------------------------------------------------
+ * Phase 2: spaces, file browser, uploads.
+ * ------------------------------------------------------------------------- */
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.badge--sensitive {
+    color: var(--color-sensitive);
+}
+
+.num {
+    text-align: right;
+}
+
+.plain-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-4);
+}
+
+.plain-list li {
+    padding: var(--space-1) 0;
+}
+
+.inline-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    margin: 0 0 var(--space-2);
+}
+
+.inline-fields input[type="text"],
+.inline-fields input[type="email"],
+.inline-fields select {
+    padding: var(--space-1) var(--space-2);
+    min-width: 12rem;
+}
+
+/* Start page */
+.space-grid {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    margin-bottom: var(--space-6);
+}
+
+.space-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+    color: var(--color-text);
+    text-decoration: none;
+    box-shadow: var(--shadow);
+}
+
+.space-card:hover {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+}
+
+.space-card__name {
+    font-weight: 700;
+    font-size: 1.125rem;
+}
+
+/* Browser */
+.browse-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-4);
+}
+
+.crumbs {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.crumbs a {
+    text-decoration: none;
+}
+
+.files td {
+    vertical-align: middle;
+}
+
+.file-icon {
+    display: inline-block;
+    width: 1.5em;
+}
+
+.row-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.menu {
+    position: relative;
+}
+
+.menu > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+}
+
+.menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.menu__body {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    min-width: 22rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    white-space: normal;
+}
+
+.menu__body form {
+    margin: 0;
+}
+
+/* Uploads */
+.upload-panel {
+    margin-bottom: var(--space-4);
+}
+
+.dropzone {
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+    text-align: center;
+    margin-bottom: var(--space-3);
+}
+
+.dropzone p {
+    display: inline;
+    margin-right: var(--space-2);
+}
+
+.dropzone--over {
+    border-color: var(--color-accent);
+    background: var(--color-surface-2);
+}
+
+.upload-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-3);
+}
+
+.upload-list li {
+    display: grid;
+    grid-template-columns: minmax(8rem, 2fr) 3fr minmax(6rem, 2fr);
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-1) 0;
+}
+
+.upload-list progress {
+    width: 100%;
+}
+
+.upload--failed span:last-child {
+    color: var(--color-danger);
+}
+
+.upload--done span:last-child {
+    color: var(--color-success);
+}
+
+.roles-help {
+    margin-top: var(--space-4);
+}

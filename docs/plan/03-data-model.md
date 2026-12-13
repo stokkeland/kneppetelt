@@ -87,7 +87,7 @@ does not break the link. See [04-auth-and-access.md](04-auth-and-access.md).
 
 ## Corp access
 
-**groups**: name, description.
+**groups** (table `user_groups`, because `GROUPS` is a reserved word in SQL): name, description.
 
 **group_members**: `group_id`, `user_id`, `role` ∈ `manager`, `contributor`, `viewer`, `owned_only`.
 
@@ -119,7 +119,9 @@ user's role *in the group* decides what they can do there. (This is option A in
 | uploaded_by_user_id / uploaded_via_request_id | used for owned-only and for receipts |
 | classification | NULL = same as the space, or `sensitive` to raise one item in a standard space. It can never be lower than the space. |
 | scan_status | `pending`, `clean`, `infected`, `skipped` |
-| deleted_at | soft delete, with a purge job |
+| deleted_at | soft delete: the bytes move to `<space root>/.kneppetelt-trash/<uuid>` and are purged after `items.trash_days` (30) |
+
+**upload_sessions**: chunked uploads in progress (user, space, folder, name, total and received bytes, chunk size, status, expiry). Chunks go to `var/tmp/uploads/<uuid>.part`. Abandoned uploads are removed by cron after 24 hours.
 
 ## Outgoing sharing
 

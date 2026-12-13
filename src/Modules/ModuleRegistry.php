@@ -17,7 +17,7 @@ use Kneppetelt\Core\Database;
  * - Otherwise the `module_settings` table decides; with no row, the module's
  *   default applies.
  *
- * Later phases add storage, sharing, receiving, scanning and Entra modules here.
+ * Later phases add sharing, receiving and Entra modules here.
  */
 final class ModuleRegistry
 {
@@ -27,6 +27,9 @@ final class ModuleRegistry
         'mail.log' => ['kind' => 'mail', 'default' => true, 'required' => false],
         'mail.resend' => ['kind' => 'mail', 'default' => true, 'required' => false],
         'mail.sendgrid' => ['kind' => 'mail', 'default' => true, 'required' => false],
+        'storage.local' => ['kind' => 'storage', 'default' => true, 'required' => false],
+        'storage.azure_blob' => ['kind' => 'storage', 'default' => true, 'required' => false],
+        'scan.clamav' => ['kind' => 'scanner', 'default' => true, 'required' => false],
     ];
 
     /** @var array<string, bool>|null */

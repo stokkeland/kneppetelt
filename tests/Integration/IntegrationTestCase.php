@@ -56,6 +56,19 @@ abstract class IntegrationTestCase extends TestCase
         return new Session('test-token', null, false, [], true, $now, $now);
     }
 
+    /** @return resource an in-memory stream holding $content, rewound */
+    protected function stream(string $content = '')
+    {
+        $stream = fopen('php://memory', 'w+b');
+        if ($stream === false) {
+            throw new \RuntimeException('Cannot open a memory stream.');
+        }
+        fwrite($stream, $content);
+        rewind($stream);
+
+        return $stream;
+    }
+
     private function resetDatabase(): void
     {
         $db = $this->app->db ?? throw new \RuntimeException('No database configured.');

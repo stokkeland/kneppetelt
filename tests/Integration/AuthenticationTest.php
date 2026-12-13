@@ -85,14 +85,16 @@ final class AuthenticationTest extends IntegrationTestCase
         $user = $this->user();
         $mfa = $this->app->services->get(MfaService::class);
         $secret = Totp::generateSecret();
-        $codes = $mfa->confirmTotp($user, $secret, Totp::code($secret, Totp::step()), Actor::user($user));
+        // One fixed step, so the test cannot race the 30-second clock.
+        $step = Totp::step();
+        $codes = $mfa->confirmTotp($user, $secret, Totp::code($secret, $step), Actor::user($user));
         $this->assertIsArray($codes);
         $this->assertCount(10, $codes);
         $this->assertSame(['totp', 'email', 'recovery'], $mfa->methods($user));
 
-        // The setup code (current step) is spent; the next step's code works once.
-        $this->assertFalse($mfa->verifyTotp($user, Totp::code($secret, Totp::step())));
-        $next = Totp::code($secret, Totp::step() + 1);
+        // The setup code is spent; the next step's code works once.
+        $this->assertFalse($mfa->verifyTotp($user, Totp::code($secret, $step)));
+        $next = Totp::code($secret, $step + 1);
         $this->assertTrue($mfa->verifyTotp($user, $next));
         $this->assertFalse($mfa->verifyTotp($user, $next));
 
