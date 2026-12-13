@@ -166,4 +166,31 @@ final class TokensAndCliTest extends FilesTestCase
         $this->assertSame(30, $this->app->settings->get('links.default_ttl_days'));
         $this->assertSame('default', $this->app->settings->source('links.default_ttl_days'));
     }
+
+    public function testSettingsDocDescribesEverySetting(): void
+    {
+        [$code, $out] = $this->cli(['settings:list', '--doc', '--json']);
+        $this->assertSame(0, $code);
+        $docs = json_decode($out, true);
+        $this->assertIsArray($docs);
+        foreach ($docs as $key => $doc) {
+            $this->assertNotNull($doc['label'], "{$key} has no label in lang/en.php");
+            $this->assertNotNull($doc['help'], "{$key} has no help text in lang/en.php");
+        }
+
+        $this->cli(['settings:set', 'links.default_ttl_days', '9']);
+        [$code, $out] = $this->cli(['settings:get', 'links.default_ttl_days', '--doc']);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('Link lifetime, standard files (days)', $out);
+        $this->assertStringContainsString('whole number from 1 to 3650', $out);
+        $this->assertMatchesRegularExpression('/Default:\s+30/', $out);
+        $this->assertStringContainsString('settings:reset links.default_ttl_days', $out);
+
+        [$code, $out] = $this->cli(['settings:doc', 'mail.resend_api_key']);
+        $this->assertStringContainsString('never shown', $out);
+
+        [$code, $out] = $this->cli(['settings:doc', 'link.default_ttl']);
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('Did you mean: links.default_ttl_days', $out);
+    }
 }

@@ -225,7 +225,11 @@ All notable changes to Kneppetelt are recorded here. The format follows
   scripting and the API. It replaces `docs/cli.md`.
 - `settings:list` marks where each value comes from: **S** set in the UI or CLI, **L**
   `config/local.php`, **D** the default. The new `settings:reset KEY` returns a setting to
-  its file value.
+  its file value. `settings:doc KEY` (or `settings:get KEY --doc`, or `settings:list --doc`)
+  explains a setting: label, explanation, where it is in the admin pages, allowed values,
+  and its current, default and `config/local.php` values.
+- Explanations for the settings that had none. Checkbox and multiple-choice settings now
+  show their explanation on the Settings page too.
 - `space:list --json` includes each space's ID, for scripts using the API.
 
 ### Changed

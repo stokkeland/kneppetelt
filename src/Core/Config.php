@@ -96,6 +96,12 @@ final class Config
         return true;
     }
 
+    /** The value config/local.php gives $key, or $default when it does not set it. */
+    public function localValue(string $key, mixed $default = null): mixed
+    {
+        return $this->isSetLocally($key) ? (new self($this->local))->get($key, $default) : $default;
+    }
+
     /** True once `bin/kneppetelt install` has written a local config file. */
     public function isInstalled(): bool
     {

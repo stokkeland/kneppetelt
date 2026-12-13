@@ -87,6 +87,8 @@ website and this command then cannot turn it on.
 ```bash
 php bin/kneppetelt settings:list [--json]
 php bin/kneppetelt settings:get links.default_ttl_days
+php bin/kneppetelt settings:doc links.default_ttl_days          # same as settings:get KEY --doc
+php bin/kneppetelt settings:list --doc [--json]                 # documentation for every setting
 php bin/kneppetelt settings:set links.default_ttl_days 14
 php bin/kneppetelt settings:set themes.available light,dark      # lists use commas
 php bin/kneppetelt settings:set mail.resend_api_key             # secret: asked for, not echoed
@@ -106,6 +108,25 @@ D  links.max_ttl_days                     365
 | **S** | Set here: on the Settings page or with `settings:set`. Stored in the database, and wins over the files. |
 | **L** | `config/local.php`, the server's configuration file. |
 | **D** | The built-in default, from `config/defaults.php`. |
+
+`--doc` explains a setting, using the same label and explanation as the Settings page:
+
+```
+links.default_ttl_days - Link lifetime, standard files (days)
+  Default when creating a link.
+
+  Shown in:  Administration > Settings > Sharing
+  Type:      whole number from 1 to 3650
+  Current:   14   [S] set here (Administration > Settings or settings:set)
+  Default:   30   (config/defaults.php)
+  local.php: not set
+
+  Change:  php bin/kneppetelt settings:set links.default_ttl_days VALUE
+  Undo:    php bin/kneppetelt settings:reset links.default_ttl_days   (back to the default)
+```
+
+Secret values are never shown, only whether one is set. A mistyped key suggests similar
+names.
 
 `settings:reset KEY` forgets an **S** value, so the **L** or **D** value applies again.
 `settings:get` prints only the value when its output goes to a script, and adds the source

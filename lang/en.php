@@ -945,4 +945,9 @@ return [
     'help.section.files' => 'Files and spaces',
     'help.section.sharing' => 'Sharing and receiving',
     'help.section.admin' => 'Administration',
+    // Explanations for settings that had none (shown on the Settings page and by settings:doc)
+    'setting.layout.show_footer.help' => 'When off, the notice stays in the page source as a comment, as the AGPL licence requires.',
+    'setting.themes.available.help' => 'Themes found in the themes/ folder. At least one must stay on.',
+    'setting.mfa.guest.required.help' => 'Recommended. When off, guests sign in with only a password. Staff always need a second step.',
+    'setting.links.store_retrievable_tokens.help' => 'Keeps an encrypted copy of each link until it ends, so senders can copy it again later. When off, a link can only be copied when it is created.',
 ];

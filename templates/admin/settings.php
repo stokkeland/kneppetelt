@@ -26,6 +26,7 @@
             <input type="checkbox" name="<?= $h->e($field) ?>" value="1"<?= $value ? ' checked' : '' ?>>
             <span><?= $h->t('setting.' . $key) ?></span>
         </label>
+        <small class="muted"><?= $h->t('setting.' . $key . '.help') ?></small>
 <?php elseif ($def['type'] === 'multi') : ?>
         <fieldset class="field">
             <legend><?= $h->t('setting.' . $key) ?></legend>
@@ -35,6 +36,7 @@
                 <span><?= $h->e($option) ?></span>
             </label>
 <?php endforeach ?>
+            <small class="muted"><?= $h->t('setting.' . $key . '.help') ?></small>
         </fieldset>
 <?php else : ?>
         <label class="field">
