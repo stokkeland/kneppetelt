@@ -258,6 +258,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Fixed
 
+- `check` warned that the clock was not synchronized on servers that keep time with chrony,
+  ntpd or a cloud provider's agent instead of systemd-timesyncd. It now asks `timedatectl`,
+  which reports the sync state whichever time service is used.
 - `check` reported "Front page: HTTP 303" on a working install. It now tests the sign-in page.
 - PHPStan and PHPCS findings in the phase 0 code, from the first run of the real tools.
 - Three list queries put a user ID into the SQL text instead of passing it as a parameter
