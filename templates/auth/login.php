@@ -3,12 +3,21 @@
  * @var \Kneppetelt\Core\ViewHelpers $h
  * @var string $email
  * @var string|null $error
+ * @var list<array{uuid: string, name: string}> $providers
  */
 ?>
 <section class="card narrow">
     <h1><?= $h->t('login.title') ?></h1>
 <?php if (!empty($error)) : ?>
     <div class="alert alert--error" role="alert"><?= $h->t($error) ?></div>
+<?php endif ?>
+<?php if (!empty($providers)) : ?>
+    <div class="sso-buttons">
+<?php foreach ($providers as $provider) : ?>
+        <a class="button button--block" href="<?= $h->url('/login/sso/' . $provider['uuid']) ?>"><?= $h->t('login.sso', ['name' => $provider['name']]) ?></a>
+<?php endforeach ?>
+    </div>
+    <p class="divider"><span><?= $h->t('login.or_password') ?></span></p>
 <?php endif ?>
     <form method="post" action="<?= $h->url('/login') ?>" class="form">
         <?= $h->csrf() ?>

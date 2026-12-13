@@ -86,7 +86,24 @@ Built as planned, with these choices made during the build:
 - Receipts, notifications, digests
 - Moving received files from inbox to share spaces, following the classification rules
 
-## Phase 5: Entra ID and enforcement
+## Phase 5: Entra ID and enforcement (done)
+
+Built as planned, with these choices made during the build:
+- One redirect URI for all providers, `/login/sso/callback`. The provider is remembered in the
+  session with the state, nonce and PKCE verifier. Tokens are refused unless they come from the
+  configured tenant (a GUID; "common" is not accepted).
+- ID-token signatures are checked against the tenant's published keys, cached for a day in
+  `var/cache` and fetched again when Microsoft rotates them. The library is `firebase/php-jwt`
+  7.x (6.x has a security advisory).
+- No Microsoft Graph calls. A rule's Entra group is read from the token's `groups` claim; when
+  Entra leaves the list out (over 200 groups), automatic account creation is refused for that
+  person and the reason is audited.
+- An invited user who signs in with Entra becomes active without setting a password.
+- Turning off `local` for admins and staff is refused until an Entra provider is enabled.
+  Sessions already signed in last until they time out.
+- Admins can see and remove a user's linked Entra identity on the user's page.
+- Break-glass: IP allow-list setting, break-glass minimum length setting (at least 16), and an
+  email to all admins after every break-glass sign-in.
 - OIDC provider module for Entra, identity linking (admin rights stay manual-only)
 - Just-in-time provisioning rules: domains, optional Entra group, default group memberships
 - `auth.corp.allowed_providers` enforcement and break-glass accounts (20+ character

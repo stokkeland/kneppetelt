@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kneppetelt\Web\Controllers\Admin;
 
 use Kneppetelt\Auth\MfaService;
+use Kneppetelt\Auth\Sso\ProviderService;
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\HttpException;
 use Kneppetelt\Core\Request;
@@ -86,6 +87,7 @@ final class UsersController
             'user' => $user,
             'hasTotp' => $mfa->hasTotp($user),
             'recoveryLeft' => $mfa->recoveryCodesLeft($user),
+            'identities' => $app->services->get(ProviderService::class)->identitiesOf($user->id),
         ]);
     }
 
@@ -134,6 +136,10 @@ final class UsersController
                 case 'reset-mfa':
                     $app->services->get(MfaService::class)->reset($user, $actor);
                     $session->flash('success', 'admin.users.mfa_reset');
+                    break;
+                case 'unlink':
+                    $app->services->get(ProviderService::class)->unlink($user->id, (int) $request->input('identity'), $user->uuid, $actor);
+                    $session->flash('success', 'admin.users.unlinked');
                     break;
                 default:
                     throw HttpException::status(404);

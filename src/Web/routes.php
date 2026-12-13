@@ -20,6 +20,7 @@ use Kneppetelt\Web\Controllers\AccountController;
 use Kneppetelt\Web\Controllers\Admin\AdminController;
 use Kneppetelt\Web\Controllers\Admin\GroupsController;
 use Kneppetelt\Web\Controllers\Admin\SpacesController;
+use Kneppetelt\Web\Controllers\Admin\SsoController;
 use Kneppetelt\Web\Controllers\Admin\StoragesController;
 use Kneppetelt\Web\Controllers\Admin\UsersController;
 use Kneppetelt\Web\Controllers\AuthController;
@@ -41,6 +42,7 @@ return static function (Router $router, App $app): void {
     $storages = new StoragesController();
     $spaces = new SpacesController();
     $groups = new GroupsController();
+    $sso = new SsoController();
     $sharing = new SharingController();
     $public = new PublicLinkController();
     $people = new PeopleController();
@@ -52,6 +54,8 @@ return static function (Router $router, App $app): void {
     $router->get('/login', [$auth, 'loginForm']);
     $router->post('/login', [$auth, 'login']);
     $router->get('/login/mfa', [$auth, 'mfaForm']);
+    $router->get('/login/sso/callback', [$auth, 'ssoCallback']);
+    $router->get('/login/sso/{uuid}', [$auth, 'ssoStart']);
     $router->post('/login/mfa', [$auth, 'mfa']);
     $router->post('/login/mfa/email', [$auth, 'mfaSendEmail']);
     $router->post('/logout', [$auth, 'logout']);
@@ -150,6 +154,10 @@ return static function (Router $router, App $app): void {
     $router->post('/admin/groups', [$groups, 'create']);
     $router->get('/admin/groups/{uuid}', [$groups, 'show']);
     $router->post('/admin/groups/{uuid}/{action}', [$groups, 'action']);
+    $router->get('/admin/sso', [$sso, 'index']);
+    $router->get('/admin/sso/{uuid}', [$sso, 'form']);
+    $router->post('/admin/sso/{uuid}', [$sso, 'save']);
+    $router->post('/admin/sso/{uuid}/{action}', [$sso, 'action']);
     $router->get('/admin/settings', [$admin, 'settings']);
     $router->post('/admin/settings', [$admin, 'saveSettings']);
     $router->get('/admin/modules', [$admin, 'modules']);

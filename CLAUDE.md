@@ -10,10 +10,11 @@ businesses: PHP 8.4+, MariaDB, Apache httpd, server-rendered pages. The full des
 [docs/plan/09-open-questions.md](docs/plan/09-open-questions.md). Read the relevant plan
 document before building a feature, and follow it unless the owner agrees to a change.
 
-Current status: phases 0-4 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
+Current status: phases 0-5 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
 users, sign-in with MFA, email, audit log, admin pages, cron, storage (local and Azure Blob),
 spaces, groups, the file browser, chunked uploads, ClamAV scanning, sharing (links,
-guests, lists) and receiving (upload requests). Next is phase 5 (Entra ID).
+guests, lists), receiving (upload requests) and Entra ID sign-in (with provisioning rules,
+enforcement and break-glass). Next is phase 6 (CLI parity, API tokens, hardening).
 
 ## Git workflow (owner's standing instructions)
 
@@ -85,6 +86,7 @@ guests, lists) and receiving (upload requests). Next is phase 5 (Entra ID).
 | `src/Web/` | `routes.php` and page controllers | denied |
 | `src/Cli/` | `bin/kneppetelt` commands (`group:action` names map to one command class) | denied |
 | `src/Auth/`, `src/Users/`, `src/Audit/`, `src/Mail/` | Sign-in and MFA, users, audit log, email | denied |
+| `src/Auth/Sso/` | Entra ID (OIDC + PKCE) client, providers and provisioning rules, SSO sign-in | denied |
 | `src/Admin/`, `src/Modules/`, `src/Cron/` | Settings registry, module switches, scheduled tasks | denied |
 | `src/Storage/` | Storage drivers (local, Azure Blob), keys and names | denied |
 | `src/Files/` | Spaces, items, `Policy` (all access decisions), file operations, uploads | denied |

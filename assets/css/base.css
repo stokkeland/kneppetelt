@@ -893,3 +893,31 @@ td.check {
 .share-form section.card {
     width: 100%;
 }
+
+/* Sign-in with an identity provider */
+.sso-buttons {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.button--block {
+    display: block;
+    width: 100%;
+    text-align: center;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--color-border);
+}

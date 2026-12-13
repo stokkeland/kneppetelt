@@ -15,6 +15,9 @@ use Kneppetelt\Auth\Authenticator;
 use Kneppetelt\Auth\MfaService;
 use Kneppetelt\Auth\Passwords;
 use Kneppetelt\Auth\PasswordTokens;
+use Kneppetelt\Auth\Sso\EntraClient;
+use Kneppetelt\Auth\Sso\ProviderService;
+use Kneppetelt\Auth\Sso\SsoService;
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\Container;
 use Kneppetelt\Core\Crypto;
@@ -50,7 +53,10 @@ return static function (Container $c, App $app): void {
     $c->set(AuditLog::class, static fn () => new AuditLog($db()));
     $c->set(RateLimiter::class, static fn () => new RateLimiter($db(), $crypto()));
     $c->set(UserRepository::class, static fn () => new UserRepository($db()));
-    $c->set(Passwords::class, static fn () => new Passwords(max(12, (int) $app->settings->get('auth.password_min_length', 12))));
+    $c->set(Passwords::class, static fn () => new Passwords(
+        max(12, (int) $app->settings->get('auth.password_min_length', 12)),
+        max(16, (int) $app->settings->get('auth.break_glass.min_length', 20)),
+    ));
     $c->set(PasswordTokens::class, static fn (Container $c) => new PasswordTokens($db(), $crypto(), $c->get(UserRepository::class)));
     $c->set(ModuleRegistry::class, static fn (Container $c) => new ModuleRegistry($db(), $app->config, $c->get(AuditLog::class)));
 
@@ -89,6 +95,7 @@ return static function (Container $c, App $app): void {
         $c->get(RateLimiter::class),
         $app->settings,
         $c->get(AuditLog::class),
+        $c->get(Mailer::class),
     ));
 
     $c->set(UserService::class, static fn (Container $c) => new UserService(
@@ -108,6 +115,7 @@ return static function (Container $c, App $app): void {
         $c->get(AuditLog::class),
         $app->themes,
         $c->get(ModuleRegistry::class),
+        $app->db === null ? null : $c->get(ProviderService::class),
     ));
 
     // --- Phase 2: storage, spaces, groups, files -------------------------------
@@ -198,6 +206,24 @@ return static function (Container $c, App $app): void {
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
 
     // --- Phase 4: receiving ---------------------------------------------------------
+    $c->set(ProviderService::class, static fn (Container $c) => new ProviderService(
+        $db(),
+        $crypto(),
+        $c->get(GroupRepository::class),
+        $c->get(AuditLog::class),
+    ));
+    $c->set(EntraClient::class, static fn (Container $c) => new EntraClient($c->get(HttpClient::class), $app->root . '/var/cache'));
+    $c->set(SsoService::class, static fn (Container $c) => new SsoService(
+        $db(),
+        $c->get(ProviderService::class),
+        $c->get(EntraClient::class),
+        $c->get(UserRepository::class),
+        $c->get(GroupRepository::class),
+        $c->get(Mailer::class),
+        $c->get(AuditLog::class),
+        $app->settings,
+        $app->url,
+    ));
     $c->set(ReceivingService::class, static fn (Container $c) => new ReceivingService(
         $db(),
         $crypto(),

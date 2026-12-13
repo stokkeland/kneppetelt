@@ -177,6 +177,23 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - **Cron:** `requests.expire` (every 15 minutes) and `requests.notify` (every 5 minutes).
   - **Migration `0007`:** upload requests and their recipients; received-file columns on items.
 
+- Phase 5: sign-in with Microsoft Entra ID:
+  - **Single sign-on** with Entra ID (OpenID Connect, authorization code with PKCE), for
+    admins and staff. A "Sign in with …" button appears on the sign-in page.
+  - **Accounts are linked** by UPN or email on the first sign-in, then by the immutable Entra
+    object ID. Admins can see and unlink the identity on the user's page.
+  - **Automatic accounts:** rules by UPN domain, optionally also requiring an Entra security
+    group, add new people as staff to chosen groups and email the admins. Rules never
+    create admins.
+  - **Require single sign-on:** the setting `auth.corp.allowed_providers` can turn off
+    passwords for admins and staff. Break-glass accounts and guests keep them.
+  - **Break-glass accounts:** an optional IP allow-list, a configurable minimum password
+    length (20 by default), and an email to every admin after each break-glass sign-in.
+  - **Admin page:** "Sign-in" (providers and rules, with the redirect URI to copy).
+  - **Guide:** `docs/entra-id-setup.md`.
+  - **Migration `0008`:** sign-in providers, linked identities and provisioning rules.
+  - **New library:** `firebase/php-jwt` 7.x (committed in `vendor/`).
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

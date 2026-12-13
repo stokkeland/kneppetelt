@@ -45,6 +45,7 @@ name throughout.
 | Ports | 80 and 443 open to the internet (80 is needed for certificate renewal and redirects). |
 | Email provider | An account with [Resend](https://resend.com) or [SendGrid](https://sendgrid.com), with your sending domain verified. Not needed to install, but needed before real users sign in. |
 | Optional | An Azure storage account, if files should live in Azure Blob Storage instead of on the server. |
+| Optional | A Microsoft Entra ID tenant, for single sign-on. The server then needs outbound HTTPS to `login.microsoftonline.com`. |
 
 Software versions (all from Ubuntu's own repositories):
 
@@ -492,6 +493,9 @@ Sign in at `https://files.example.com/` with the administrator account, then:
    sensitive, and a quota. Then give the group access on the space's page.
 4. **Administration → Users → New user** for each staff member. They get an invitation
    email (once email is set up) to choose a password.
+5. Optional: **Administration → Sign-in** for single sign-on with Microsoft Entra ID, and
+   automatic accounts by domain. Follow [docs/entra-id-setup.md](docs/entra-id-setup.md),
+   which also covers break-glass accounts and turning off passwords for staff.
 
 ## 13. Email
 

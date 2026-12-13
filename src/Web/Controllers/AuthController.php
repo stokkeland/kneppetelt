@@ -8,7 +8,12 @@ use Kneppetelt\Audit\Actor;
 use Kneppetelt\Auth\Authenticator;
 use Kneppetelt\Auth\MfaService;
 use Kneppetelt\Auth\PasswordTokens;
+use Kneppetelt\Auth\Sso\ProviderService;
+use Kneppetelt\Auth\Sso\SsoException;
+use Kneppetelt\Auth\Sso\SsoService;
 use Kneppetelt\Core\App;
+use Kneppetelt\Core\HttpException;
+use Kneppetelt\Core\RateLimiter;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\Response;
 use Kneppetelt\Core\SessionManager;
@@ -29,7 +34,65 @@ final class AuthController
             return $app->redirect('/app');
         }
 
-        return $app->render($request, 'auth/login', ['title' => $app->translator->get('login.title'), 'email' => '']);
+        return $app->render($request, 'auth/login', [
+            'title' => $app->translator->get('login.title'),
+            'email' => '',
+            'providers' => $this->providers($app),
+        ]);
+    }
+
+    /** GET /login/sso/{uuid}: off to the identity provider. */
+    public function ssoStart(Request $request, App $app): Response
+    {
+        if (!$app->services->get(RateLimiter::class)->hit('sso-ip:' . (SessionManager::clientIp($request) ?? 'unknown'), 30, 900)) {
+            throw HttpException::status(429);
+        }
+        $provider = $app->services->get(ProviderService::class)->findByUuid((string) $request->param('uuid'));
+        $sso = $app->services->get(SsoService::class);
+        if ($provider === null || !$provider['enabled'] || !$sso->corpMayUse($provider['type'])) {
+            throw HttpException::status(404);
+        }
+
+        return Response::redirect($sso->begin($provider, $app->session($request)))->setHeader('Cache-Control', 'no-store');
+    }
+
+    /** GET /login/sso/callback: the provider sends the browser back here. */
+    public function ssoCallback(Request $request, App $app): Response
+    {
+        $query = [];
+        foreach (['code', 'state', 'error'] as $key) {
+            $value = $request->queryValue($key);
+            if ($value !== '') {
+                $query[$key] = $value;
+            }
+        }
+        $session = $app->session($request);
+        try {
+            $request->user = $app->services->get(SsoService::class)->finish($query, $session, $request);
+        } catch (SsoException $e) {
+            $session->flash('error', match ($e->reason) {
+                'no_account', 'not_corp' => 'login.error.sso_no_account',
+                'disabled', 'locked' => 'login.error.sso_disabled',
+                default => 'login.error.sso_failed',
+            });
+
+            return $app->redirect('/login');
+        }
+
+        return $this->afterLogin($request, $app);
+    }
+
+    /** @return list<array{uuid: string, name: string}> providers offered on the sign-in page */
+    private function providers(App $app): array
+    {
+        if ($app->db === null || !$app->services->get(SsoService::class)->corpMayUse('entra')) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $p): array => ['uuid' => $p['uuid'], 'name' => $p['name']],
+            $app->services->get(ProviderService::class)->enabled(),
+        );
     }
 
     public function login(Request $request, App $app): Response
@@ -59,12 +122,14 @@ final class AuthController
         $message = match ($result) {
             Authenticator::RESULT_LOCKED => 'login.error.locked',
             Authenticator::RESULT_RATE_LIMITED => 'login.error.rate_limited',
+            Authenticator::RESULT_SSO_REQUIRED => 'login.error.use_sso',
             default => 'login.error.invalid',
         };
 
         return $app->render($request, 'auth/login', [
             'title' => $app->translator->get('login.title'),
             'email' => $email,
+            'providers' => $this->providers($app),
             'error' => $message,
         ], 422);
     }

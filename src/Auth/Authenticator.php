@@ -6,11 +6,14 @@ namespace Kneppetelt\Auth;
 
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Auth\Sso\SsoService;
+use Kneppetelt\Core\IpRange;
 use Kneppetelt\Core\RateLimiter;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\Session;
 use Kneppetelt\Core\SessionManager;
 use Kneppetelt\Core\Settings;
+use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 
@@ -29,6 +32,8 @@ final class Authenticator
     public const RESULT_INVALID = 'invalid';
     public const RESULT_LOCKED = 'locked';
     public const RESULT_RATE_LIMITED = 'rate_limited';
+    /** Password correct, but admin and staff must sign in with the business's identity provider. */
+    public const RESULT_SSO_REQUIRED = 'sso_required';
 
     /** Session key holding the user id between the password step and the MFA step. */
     public const PENDING_KEY = 'login_pending';
@@ -43,6 +48,7 @@ final class Authenticator
         private readonly RateLimiter $rateLimiter,
         private readonly Settings $settings,
         private readonly AuditLog $audit,
+        private readonly Mailer $mailer,
     ) {
     }
 
@@ -84,6 +90,19 @@ final class Authenticator
             $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, [
                 'reason' => 'status_' . $user->status,
             ]);
+
+            return self::RESULT_INVALID;
+        }
+
+        // When admins have required single sign-on, only break-glass accounts may use a password.
+        $localAllowed = in_array('local', SsoService::allowedProviders($this->settings->get('auth.corp.allowed_providers')), true);
+        if ($user->isCorp() && !$user->breakGlass && !$localAllowed) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, ['reason' => 'local_not_allowed']);
+
+            return self::RESULT_SSO_REQUIRED;
+        }
+        if ($user->breakGlass && !$this->breakGlassIpAllowed($ip)) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, ['reason' => 'break_glass_ip']);
 
             return self::RESULT_INVALID;
         }
@@ -175,6 +194,36 @@ final class Authenticator
         $session->login($user->id, true);
         $this->users->update($user->id, ['last_login_at' => gmdate('Y-m-d H:i:s')]);
         $this->audit->record(Actor::user($user, $request), 'auth.login', 'user', $user->uuid, ['method' => $method]);
+        if ($user->breakGlass) {
+            $this->announceBreakGlass($user, $request);
+        }
+    }
+
+    /** Break-glass accounts may be limited to listed address ranges (setting auth.break_glass.allowed_ips). */
+    private function breakGlassIpAllowed(string $ip): bool
+    {
+        try {
+            $ranges = IpRange::parseList((string) $this->settings->get('auth.break_glass.allowed_ips', ''));
+        } catch (\Kneppetelt\Core\UserError) {
+            return false;
+        }
+
+        return $ranges === [] || IpRange::matchesAny($ip, $ranges);
+    }
+
+    /** Every break-glass sign-in is audited and emailed to all active admins. */
+    private function announceBreakGlass(User $user, Request $request): void
+    {
+        $ip = SessionManager::clientIp($request) ?? 'unknown';
+        $this->audit->record(Actor::user($user, $request), 'auth.break_glass_login', 'user', $user->uuid, ['ip' => $ip]);
+        foreach ($this->users->search(['type' => 'admin', 'status' => 'active'], 50)['users'] as $admin) {
+            $this->mailer->queue($admin->email, $admin->displayName, 'break_glass_login', [
+                'name' => (string) $user->displayName,
+                'email' => $user->email,
+                'ip' => $ip,
+                'time' => gmdate('Y-m-d H:i') . ' UTC',
+            ]);
+        }
     }
 
     private function recordFailure(User $user, Request $request, string $reason): void
