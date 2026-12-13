@@ -138,10 +138,19 @@ final class Response
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
                 return;
             }
+            // Stream straight to the client: no output buffering of large files.
             while (ob_get_level() > 0) {
                 ob_end_flush();
             }
             set_time_limit(0);
+        }
+        $this->writeBody();
+    }
+
+    /** Writes just the body (streamed or not) to the output. Tests capture it with ob_start(). */
+    public function writeBody(): void
+    {
+        if ($this->writer !== null) {
             ($this->writer)();
 
             return;

@@ -52,6 +52,14 @@ final class SettingsRegistry
                 'session.idle_minutes_guest' => ['type' => 'int', 'min' => 5, 'max' => 240],
                 'session.absolute_hours' => ['type' => 'int', 'min' => 1, 'max' => 72],
             ],
+            'sharing' => [
+                'links.default_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 3650],
+                'links.max_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 3650],
+                'links.sensitive_default_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
+                'links.sensitive_max_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
+                'links.sensitive_max_downloads_per_recipient' => ['type' => 'int', 'min' => 1, 'max' => 1000],
+                'links.store_retrievable_tokens' => ['type' => 'bool'],
+            ],
             'email' => [
                 'mail.driver' => ['type' => 'choice', 'options' => $this->modules->enabledMailDrivers()],
                 'mail.from_email' => ['type' => 'email'],
@@ -62,6 +70,7 @@ final class SettingsRegistry
             'retention' => [
                 'audit.retention_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
                 'items.trash_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
+                'links.access_log_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
             ],
         ];
     }

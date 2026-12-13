@@ -35,6 +35,23 @@
         }
     });
 
+    // Share form: show only the fields for the chosen mode (all fields show without JavaScript).
+    document.addEventListener('DOMContentLoaded', function () {
+        var form = document.querySelector('[data-mode-form]');
+        if (!form) {
+            return;
+        }
+        function update() {
+            var checked = form.querySelector('input[name="mode"]:checked');
+            var sections = form.querySelectorAll('[data-mode-section]');
+            for (var i = 0; i < sections.length; i++) {
+                sections[i].hidden = !checked || sections[i].getAttribute('data-mode-section') !== checked.value;
+            }
+        }
+        form.addEventListener('change', update);
+        update();
+    });
+
     document.addEventListener('click', function (event) {
         var button = event.target.closest ? event.target.closest('[data-copy], [data-print]') : null;
         if (!button) {

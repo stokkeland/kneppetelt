@@ -126,6 +126,11 @@ removed from the link. When a link has no items left, it **ends immediately**
 creator is notified. A replaced file is never offered through an old link. Versioning may
 come later.
 
+How downloads are counted (as built): a download that starts at byte 0 and covers the whole
+file reserves a place (an `access_events` row in state `started`) under a row lock, then
+becomes `completed` once every byte has been sent, or `aborted` if the browser disconnects.
+Started rows older than an hour count as aborted. Resumed Range requests are not counted.
+
 Download counters use `access_events` inside a transaction, so concurrent downloads cannot
 exceed a limit. A failed or cancelled download is not counted. A download counts once at
 least 95% of its bytes have been sent, or when a ranged request completes the file.

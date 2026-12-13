@@ -130,9 +130,43 @@ All notable changes to Kneppetelt are recorded here. The format follows
   clocks, checks NTP sync on Linux, and lists the zone settings.
 - Migration `0005`: users' time zone.
 
+- Phase 3: sharing with people outside the business:
+  - **Three kinds of share link:**
+    - people who sign in (guests or staff, with their second sign-in step)
+    - personal links by email, optionally with an emailed confirmation code
+    - one public link, optionally protected by a passphrase
+  - **Limits:** expiry, downloads per person, in total, and per period. A download counts
+    once the whole file has been sent. Limits hold under parallel downloads.
+  - **Sensitive files:**
+    - shared only with people who sign in
+    - links last at most 30 days (7 by default), with at most 5 downloads per person
+    - emails name no files
+  - **Links end automatically** when their files are deleted. Marking a file sensitive ends
+    its personal and public links; guest links continue, as they are allowed to carry
+    sensitive files.
+  - **Pages:**
+    - "Share selected" in the file browser, and the share form
+    - "My links": copy a link again, send again, extend, stop a link or one person's link,
+      see the activity log
+    - "Shared with me"
+    - Guests and guest lists, for admins and group managers
+    - Recipient lists, with CSV import
+  - **Emails:**
+    - invitations to shared files
+    - confirmation codes for verified links
+    - an optional notice to the sender on each download
+    - a notice when a link ends because its files changed
+  - **Settings:** link lifetimes, sensitive download limit, keeping copies of links, and
+    how long link activity is kept.
+  - **Module:** `feature.sharing`. When off, links stop working and the pages disappear.
+  - **Cron:** `links.expire` (every 15 minutes) and `links.purge` (daily).
+  - **Migration `0006`:** share links, recipients, guest lists, recipient lists, access log.
+
 ### Changed
 
-- The start page now lists the spaces you can open.
+- The start page now lists the spaces you can open (guests go to "Shared with me").
+- Downloads now go through one shared response, which also records whether a download
+  completed.
 - The theme picker moved from the footer to the right of the header.
 - The `app.timezone` setting was removed: the application always runs in UTC.
 - `upgrade --backup` uses `mariadb-dump`, falling back to `mysqldump`. Newer MariaDB

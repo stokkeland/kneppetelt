@@ -20,6 +20,7 @@ final class User
         public readonly ?string $passwordHash,
         public readonly ?bool $mfaRequired,
         public readonly bool $breakGlass,
+        public readonly ?int $sponsorGroupId,
         public readonly ?string $theme,
         public readonly ?string $timezone,
         public readonly ?string $lastLoginAt,
@@ -42,6 +43,7 @@ final class User
             $row['password_hash'] === null ? null : (string) $row['password_hash'],
             $row['mfa_required'] === null ? null : (bool) $row['mfa_required'],
             (bool) $row['break_glass'],
+            isset($row['sponsor_group_id']) ? (int) $row['sponsor_group_id'] : null,
             $row['theme'] === null ? null : (string) $row['theme'],
             isset($row['timezone']) ? (string) $row['timezone'] : null,
             $row['last_login_at'] === null ? null : (string) $row['last_login_at'],
@@ -54,6 +56,11 @@ final class User
     public function isCorp(): bool
     {
         return $this->type === 'admin' || $this->type === 'staff';
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->type === 'guest';
     }
 
     public function isAdmin(): bool

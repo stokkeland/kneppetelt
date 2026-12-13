@@ -25,6 +25,9 @@ final class FileService
 {
     public const TRASH = '.kneppetelt-trash';
 
+    /** @var (callable(list<int>, string): void)|null told when files leave ("deleted") or become "sensitive" */
+    private $onItemsChanged = null;
+
     public function __construct(
         private readonly ItemRepository $items,
         private readonly SpaceRepository $spaces,
@@ -34,6 +37,26 @@ final class FileService
         private readonly Settings $settings,
         private readonly string $tmpDir,
     ) {
+    }
+
+    /** @param callable(list<int>, string): void $listener */
+    public function onItemsChanged(callable $listener): void
+    {
+        $this->onItemsChanged = $listener;
+    }
+
+    /** @param list<int> $ids */
+    private function changed(array $ids, string $reason): void
+    {
+        if ($this->onItemsChanged !== null && $ids !== []) {
+            ($this->onItemsChanged)($ids, $reason);
+        }
+    }
+
+    /** @return list<int> the item and, for a folder, everything below it */
+    private function treeIds(Item $item): array
+    {
+        return [$item->id, ...array_map(static fn (Item $i): int => $i->id, $item->isFolder ? $this->items->descendants($item) : [])];
     }
 
     public function policy(): Policy
@@ -223,6 +246,9 @@ final class FileService
         $from = $space->slug . ':/' . $this->pathOf($item);
         $this->relocate($item, $space, $target, $this->keyFor($target, $folder, $item->name), $folder, $item->name);
         $moved = $this->items->find($item->id) ?? $item;
+        if ($this->isSensitive($moved, $target)) {
+            $this->changed($this->treeIds($moved), 'sensitive');
+        }
         $this->audit->record($actor, 'item.move', 'item', $item->uuid, ['from' => $from, 'to' => $target->slug . ':/' . $this->pathOf($moved)]);
 
         return $moved;
@@ -271,6 +297,7 @@ final class FileService
         }
         $this->items->update($item->id, ['deleted_at' => $now, 'deleted_by_user_id' => $user->id, 'storage_key' => $trashKey]);
         $this->audit->record($actor, 'item.delete', 'item', $item->uuid, ['space' => $space->slug, 'path' => $path]);
+        $this->changed(array_merge([$item->id], array_map(static fn (Item $i): int => $i->id, $descendants)), 'deleted');
     }
 
     /** Brings an item back from the trash to where it was. */
@@ -354,6 +381,7 @@ final class FileService
             }
             $this->items->update($item->id, ['classification' => 'sensitive']);
             $this->audit->record($actor, 'item.classification_raise', 'item', $item->uuid, ['space' => $space->slug, 'path' => $this->pathOf($item)]);
+            $this->changed($this->treeIds($item), 'sensitive');
 
             return;
         }

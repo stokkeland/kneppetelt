@@ -21,6 +21,9 @@ use Kneppetelt\Storage\StorageService;
  */
 final class SpaceService
 {
+    /** @var (callable(Space): void)|null told when a space becomes sensitive */
+    private $onBecameSensitive = null;
+
     public function __construct(
         private readonly Database $db,
         private readonly SpaceRepository $spaces,
@@ -31,6 +34,12 @@ final class SpaceService
         private readonly Settings $settings,
         private readonly Mailer $mailer,
     ) {
+    }
+
+    /** @param callable(Space): void $listener */
+    public function onBecameSensitive(callable $listener): void
+    {
+        $this->onBecameSensitive = $listener;
     }
 
     /**
@@ -109,8 +118,12 @@ final class SpaceService
             $details['reason'] = mb_substr(trim($input['reason']), 0, 500);
         }
         $this->audit->record($actor, 'space.update', 'space', $space->uuid, $details);
+        $updated = $this->spaces->find($space->id) ?? $space;
+        if (!$space->isSensitive() && $updated->isSensitive() && $this->onBecameSensitive !== null) {
+            ($this->onBecameSensitive)($updated);
+        }
 
-        return $this->spaces->find($space->id) ?? $space;
+        return $updated;
     }
 
     public function setArchived(Space $space, bool $archived, Actor $actor): void

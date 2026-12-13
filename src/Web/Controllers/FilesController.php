@@ -19,6 +19,7 @@ use Kneppetelt\Files\SpaceRepository;
 use Kneppetelt\Files\UploadService;
 use Kneppetelt\Groups\GroupRepository;
 use Kneppetelt\Users\User;
+use Kneppetelt\Web\FileResponse;
 
 /**
  * The file browser for staff: /app/spaces/{slug}/{folder/path}. Readable,
@@ -27,25 +28,13 @@ use Kneppetelt\Users\User;
  */
 final class FilesController
 {
-    /**
-     * Content types sent as-is. Anything else (HTML, SVG, scripts...) goes out
-     * as application/octet-stream; every download is an attachment.
-     */
-    private const SAFE_TYPES = [
-        'application/pdf', 'application/zip', 'application/x-7z-compressed', 'application/gzip', 'application/x-tar',
-        'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'application/vnd.oasis.opendocument.text', 'application/vnd.oasis.opendocument.spreadsheet',
-        'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/tiff', 'image/heic',
-        'text/plain', 'text/csv', 'audio/mpeg', 'video/mp4', 'video/quicktime',
-    ];
-
     /** Start page: the spaces this user can open. */
     public function home(Request $request, App $app): Response
     {
         $user = $app->requireUser($request);
+        if ($user->isGuest()) {
+            return $app->redirect('/app/shared');
+        }
         $spaces = $app->services->get(SpaceRepository::class);
         $list = [];
         foreach ($spaces->accessibleBy($user) as $entry) {
@@ -88,6 +77,7 @@ final class FilesController
             }
         }
 
+        $sharing = $app->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled('feature.sharing');
         $folderUrl = '/app/spaces/' . $space->slug . ($item === null ? '' : '/' . $this->encodePath($files->pathOf($item)));
         $rows = [];
         foreach ($children as $child) {
@@ -95,6 +85,7 @@ final class FilesController
                 'item' => $child,
                 'url' => $folderUrl . '/' . rawurlencode($child->name),
                 'canModify' => $policy->can($user, Policy::MODIFY, $space, $child),
+                'canShare' => $sharing && !$child->isFolder && $child->isReleased() && $policy->can($user, Policy::SHARE, $space, $child),
                 'canRaise' => $child->classification !== 'sensitive' && !$space->isSensitive() && $policy->can($user, Policy::RAISE, $space, $child),
                 'canLower' => $child->classification === 'sensitive' && $policy->can($user, Policy::LOWER, $space, $child),
             ];
@@ -216,67 +207,12 @@ final class FilesController
             return $app->errorResponse(409, null, $request);
         }
 
-        $size = $item->size;
-        $offset = 0;
-        $length = $size;
-        $status = 200;
-        $headers = [
-            'Content-Type' => in_array($item->mimeType, self::SAFE_TYPES, true) ? (string) $item->mimeType : 'application/octet-stream',
-            'Content-Disposition' => self::disposition($item->name),
-            'Accept-Ranges' => 'bytes',
-            'Content-Security-Policy' => "default-src 'none'; sandbox",
-            'Last-Modified' => gmdate('D, d M Y H:i:s', (int) strtotime($item->updatedAt . ' UTC')) . ' GMT',
-        ];
-        if ($item->sha256 !== null) {
-            $headers['ETag'] = '"' . $item->sha256 . '"';
-        }
+        // One audit record per download, not per resumed range.
+        $audit = static fn () => $app->services->get(AuditLog::class)->record($app->actor($request), 'item.download', 'item', $item->uuid, [
+            'space' => $space->slug, 'name' => $item->name, 'size' => $item->size,
+        ]);
 
-        $range = $request->header('Range');
-        $ifRange = $request->header('If-Range');
-        if ($range !== null && ($ifRange === null || $ifRange === ($headers['ETag'] ?? null))) {
-            if (preg_match('/^bytes=(\d*)-(\d*)$/', trim($range), $m) !== 1 || ($m[1] === '' && $m[2] === '')) {
-                return (new Response('', 416, ['Content-Range' => "bytes */{$size}"]));
-            }
-            if ($m[1] === '') {
-                $offset = max(0, $size - (int) $m[2]); // last N bytes
-                $end = $size - 1;
-            } else {
-                $offset = (int) $m[1];
-                $end = $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1);
-            }
-            if ($offset >= $size || $end < $offset) {
-                return (new Response('', 416, ['Content-Range' => "bytes */{$size}"]));
-            }
-            $length = $end - $offset + 1;
-            $status = 206;
-            $headers['Content-Range'] = "bytes {$offset}-{$end}/{$size}";
-        }
-        $headers['Content-Length'] = (string) $length;
-
-        if ($offset === 0 && $request->method !== 'HEAD') {
-            // One record per download, not per resumed range.
-            $app->services->get(AuditLog::class)->record($app->actor($request), 'item.download', 'item', $item->uuid, [
-                'space' => $space->slug, 'name' => $item->name, 'size' => $size, 'partial' => $status === 206,
-            ]);
-        }
-
-        $files = $app->services->get(FileService::class);
-
-        return Response::stream(static function () use ($files, $item, $offset, $length): void {
-            $out = fopen('php://output', 'wb');
-            if ($out !== false) {
-                $files->readTo($item, $out, $offset, $length);
-                fclose($out);
-            }
-        }, $status, $headers);
-    }
-
-    /** RFC 6266 attachment header with an ASCII fallback and the UTF-8 name. */
-    public static function disposition(string $name): string
-    {
-        $ascii = preg_replace('/[^\x20-\x7E]|["\\\\;]/u', '_', $name) ?? 'download';
-
-        return 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name);
+        return FileResponse::build($request, $app->services->get(FileService::class), $item, $audit);
     }
 
     private function space(Request $request, App $app, User $user): Space

@@ -5,7 +5,7 @@
  * Every POST is CSRF-checked by App before the handler runs.
  *
  * Reserved URL prefixes (see docs/plan/05-sharing-and-receiving.md):
- *   /s/{token}   share links (guests, token recipients, public)  - phase 3
+ *   /s/{token}   share links (guests, token recipients, public)
  *   /r/{token}   upload requests                                 - phase 4
  *   /app/...     pages for signed-in users
  *   /admin/...   administration
@@ -24,6 +24,9 @@ use Kneppetelt\Web\Controllers\Admin\StoragesController;
 use Kneppetelt\Web\Controllers\Admin\UsersController;
 use Kneppetelt\Web\Controllers\AuthController;
 use Kneppetelt\Web\Controllers\FilesController;
+use Kneppetelt\Web\Controllers\PeopleController;
+use Kneppetelt\Web\Controllers\PublicLinkController;
+use Kneppetelt\Web\Controllers\SharingController;
 use Kneppetelt\Web\Controllers\UploadApiController;
 
 return static function (Router $router, App $app): void {
@@ -36,6 +39,9 @@ return static function (Router $router, App $app): void {
     $storages = new StoragesController();
     $spaces = new SpacesController();
     $groups = new GroupsController();
+    $sharing = new SharingController();
+    $public = new PublicLinkController();
+    $people = new PeopleController();
 
     // Sign-in
     $router->get('/', [$auth, 'home']);
@@ -61,6 +67,30 @@ return static function (Router $router, App $app): void {
     $router->get('/app/trash/{slug}', [$files, 'trash']);
     $router->get('/app/groups/{uuid}', [$groups, 'show']);
     $router->post('/app/groups/{uuid}/{action}', [$groups, 'action']);
+
+    // Sharing (staff)
+    $router->get('/app/share/new', [$sharing, 'form']);
+    $router->post('/app/share', [$sharing, 'create']);
+    $router->get('/app/links', [$sharing, 'index']);
+    $router->get('/app/links/{uuid}', [$sharing, 'show']);
+    $router->post('/app/links/{uuid}/{action}', [$sharing, 'action']);
+    $router->get('/app/shared', [$sharing, 'sharedWithMe']);
+    $router->get('/app/guests', [$people, 'guests']);
+    $router->post('/app/guests', [$people, 'createGuest']);
+    $router->post('/app/guests/{uuid}/{action}', [$people, 'guestAction']);
+    $router->post('/app/guest-lists', [$people, 'createGuestList']);
+    $router->post('/app/guest-lists/{uuid}/{action}', [$people, 'guestListAction']);
+    $router->get('/app/lists', [$people, 'lists']);
+    $router->post('/app/lists', [$people, 'createList']);
+    $router->get('/app/lists/{uuid}', [$people, 'showList']);
+    $router->post('/app/lists/{uuid}/{action}', [$people, 'listAction']);
+
+    // Share links, as recipients see them. Never a file name or path in the URL.
+    $router->get('/s/{token}', [$public, 'landing']);
+    $router->get('/s/{token}/d/{item}', [$public, 'download']);
+    $router->post('/s/{token}/send-code', [$public, 'sendCode']);
+    $router->post('/s/{token}/code', [$public, 'checkCode']);
+    $router->post('/s/{token}/unlock', [$public, 'unlock']);
 
     // Internal JSON API for chunked uploads
     $router->post('/api/uploads', [$uploads, 'start']);

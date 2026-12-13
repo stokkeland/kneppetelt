@@ -32,6 +32,9 @@ use Kneppetelt\Files\UploadService;
 use Kneppetelt\Groups\GroupRepository;
 use Kneppetelt\Groups\GroupService;
 use Kneppetelt\Scanning\ScanService;
+use Kneppetelt\Sharing\GuestService;
+use Kneppetelt\Sharing\LinkService;
+use Kneppetelt\Sharing\RecipientListService;
 use Kneppetelt\Storage\StorageService;
 use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Modules\ModuleRegistry;
@@ -120,15 +123,21 @@ return static function (Container $c, App $app): void {
         $c->get(AuditLog::class),
         $app->root,
     ));
-    $c->set(FileService::class, static fn (Container $c) => new FileService(
-        $c->get(ItemRepository::class),
-        $c->get(SpaceRepository::class),
-        $c->get(StorageService::class),
-        $c->get(Policy::class),
-        $c->get(AuditLog::class),
-        $app->settings,
-        $tmp,
-    ));
+    $c->set(FileService::class, static function (Container $c) use ($app, $tmp): FileService {
+        $files = new FileService(
+            $c->get(ItemRepository::class),
+            $c->get(SpaceRepository::class),
+            $c->get(StorageService::class),
+            $c->get(Policy::class),
+            $c->get(AuditLog::class),
+            $app->settings,
+            $tmp,
+        );
+        // Share links react to files being deleted or becoming sensitive.
+        $files->onItemsChanged(static fn (array $ids, string $reason) => $c->get(LinkService::class)->itemsChanged($ids, $reason));
+
+        return $files;
+    });
     $c->set(ScanService::class, static fn (Container $c) => new ScanService(
         $c->get(ModuleRegistry::class),
         $app->settings,
@@ -150,16 +159,42 @@ return static function (Container $c, App $app): void {
         $app->settings,
         $tmp . '/uploads',
     ));
-    $c->set(SpaceService::class, static fn (Container $c) => new SpaceService(
+    $c->set(SpaceService::class, static function (Container $c) use ($db, $app): SpaceService {
+        $spaces = new SpaceService(
+            $db(),
+            $c->get(SpaceRepository::class),
+            $c->get(ItemRepository::class),
+            $c->get(GroupRepository::class),
+            $c->get(StorageService::class),
+            $c->get(AuditLog::class),
+            $app->settings,
+            $c->get(Mailer::class),
+        );
+        $spaces->onBecameSensitive(static fn (\Kneppetelt\Files\Space $space) => $c->get(LinkService::class)->spaceBecameSensitive($space));
+
+        return $spaces;
+    });
+
+    // --- Phase 3: sharing ---------------------------------------------------------
+    $c->set(LinkService::class, static fn (Container $c) => new LinkService(
         $db(),
+        $crypto(),
         $c->get(SpaceRepository::class),
-        $c->get(ItemRepository::class),
-        $c->get(GroupRepository::class),
-        $c->get(StorageService::class),
+        $c->get(FileService::class),
+        $c->get(UserRepository::class),
+        $c->get(Mailer::class),
         $c->get(AuditLog::class),
         $app->settings,
-        $c->get(Mailer::class),
+        $app->url,
     ));
+    $c->set(GuestService::class, static fn (Container $c) => new GuestService(
+        $db(),
+        $c->get(UserRepository::class),
+        $c->get(UserService::class),
+        $c->get(GroupRepository::class),
+        $c->get(AuditLog::class),
+    ));
+    $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
     $c->set(GroupService::class, static fn (Container $c) => new GroupService(
         $c->get(GroupRepository::class),
         $c->get(UserRepository::class),
@@ -200,6 +235,10 @@ return static function (Container $c, App $app): void {
         });
         $scheduler->add('uploads.cleanup', 60, static fn (): string => $c->get(UploadService::class)->cleanup() . ' abandoned uploads removed');
         $scheduler->add('quota.warn', 60, static fn (): string => $c->get(SpaceService::class)->quotaWarnings() . ' quota warnings sent');
+        $scheduler->add('links.expire', 15, static fn (): string => $c->get(LinkService::class)->expireDue() . ' links ended');
+        $scheduler->add('links.purge', 1440, static fn (): string => $c->get(LinkService::class)->purgeEvents(
+            (int) $app->settings->get('links.access_log_days', 365),
+        ) . ' old link access records removed');
         $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 
         return $scheduler;

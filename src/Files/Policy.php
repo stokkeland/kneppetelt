@@ -25,6 +25,9 @@ use Kneppetelt\Users\User;
  * | raise sensitive | -      | own        | all         | all     | all   |
  * | lower sensitive | -      | -          | -           | yes     | yes   |
  * | trash / restore | -      | own        | all         | all     | all   |
+ * | share (links)   | -      | own        | all         | all     | all   |
+ * | manage others'  | -      | -          | -           | yes     | yes   |
+ * |   links         |        |            |             |         |       |
  *
  * (1) at the space root or into the user's own folders.
  * (2) rename, move away, delete.
@@ -38,6 +41,8 @@ final class Policy
     public const RAISE = 'raise_classification';
     public const LOWER = 'lower_classification';
     public const TRASH = 'trash';
+    public const SHARE = 'share';
+    public const MANAGE_LINKS = 'manage_links';
 
     /** @var array<string, list<string>> cache of roles per "user:space" */
     private array $roles = [];
@@ -106,7 +111,8 @@ final class Policy
         return match ($action) {
             self::LIST, self::VIEW => $full || $viewer || ($ownedOnly && ($item === null || $own)),
             self::UPLOAD => $full || ($ownedOnly && ($item === null || $own)),
-            self::MODIFY, self::RAISE => $item !== null && ($full || ($ownedOnly && $own)),
+            self::MODIFY, self::RAISE, self::SHARE => $item !== null && ($full || ($ownedOnly && $own)),
+            self::MANAGE_LINKS => in_array('manager', $roles, true),
             // No item: may open the trash list (owned_only users then see only their own).
             self::TRASH => $full || ($ownedOnly && ($item === null || $own)),
             self::LOWER => in_array('manager', $roles, true),

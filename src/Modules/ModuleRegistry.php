@@ -30,6 +30,7 @@ final class ModuleRegistry
         'storage.local' => ['kind' => 'storage', 'default' => true, 'required' => false],
         'storage.azure_blob' => ['kind' => 'storage', 'default' => true, 'required' => false],
         'scan.clamav' => ['kind' => 'scanner', 'default' => true, 'required' => false],
+        'feature.sharing' => ['kind' => 'feature', 'default' => true, 'required' => false],
     ];
 
     /** @var array<string, bool>|null */
