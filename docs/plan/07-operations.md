@@ -57,7 +57,7 @@ sudo -u www-data php bin/kneppetelt upgrade
 4. clears caches and runs `check`;
 5. switches maintenance mode off and writes an entry to the audit log and `CHANGELOG`.
 
-Migrations only move forward. The docs ask admins to run `mysqldump` before upgrading, and
+Migrations only move forward. The docs ask admins to dump the database (`mariadb-dump`) before upgrading, and
 `upgrade --backup` does that automatically.
 
 ## CLI
@@ -104,7 +104,7 @@ Tasks can also be run one at a time: `kneppetelt cron:run purge-sessions`.
 
 ## Backups (documented, not built)
 
-- MariaDB: `mysqldump --single-transaction`.
+- MariaDB: `mariadb-dump --single-transaction` (see [INSTALL.md](../../INSTALL.md), section 15).
 - Local storage: any file-level backup of the storage root.
 - Azure: blob soft-delete and versioning on the container.
 - `config/local.php` holds the encryption key. **Without it, encrypted secrets cannot be
@@ -112,7 +112,7 @@ Tasks can also be run one at a time: `kneppetelt cron:run purge-sessions`.
 
 ## Documentation to produce (in `docs/`)
 
-- `install.md`: Ubuntu 26.04 from scratch: full package list (including ClamAV), Apache
+- `install.md` (written: [INSTALL.md](../../INSTALL.md) at the repository root): Ubuntu 26.04 from scratch: full package list (including ClamAV), Apache
   vhost for a domain root or a subdirectory, TLS with the post-quantum settings, PHP limits
 - `classification.md`: what standard and sensitive mean, and the rules they enforce
 - `upgrade.md`

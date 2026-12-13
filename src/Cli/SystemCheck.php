@@ -31,6 +31,7 @@ final class SystemCheck
      */
     public const SENSITIVE_PATHS = [
         'README.md',
+        'INSTALL.md',
         'CHANGELOG.md',
         'CLAUDE.md',
         'LICENSE',

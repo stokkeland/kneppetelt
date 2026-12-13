@@ -117,9 +117,17 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - **Admin pages:** Storage, Spaces, Groups.
   - **Migration `0004`:** storages, spaces, groups, members, grants, items, upload sessions.
 
+- `INSTALL.md`: step-by-step installation on Ubuntu. It covers packages, PHP-FPM settings,
+  MariaDB, ClamAV, file permissions, the Apache virtual host (including denying private
+  folders and keeping link tokens out of the access log), Let's Encrypt with post-quantum
+  TLS, cron, email (SPF, DKIM, DMARC), log rotation, backups, upgrades, a security
+  checklist and troubleshooting.
+
 ### Changed
 
 - The start page now lists the spaces you can open.
+- `upgrade --backup` uses `mariadb-dump`, falling back to `mysqldump`. Newer MariaDB
+  packages may no longer provide the old name.
 - Plain JavaScript is used instead of jQuery (no build step and no library needed so far).
 
 ### Fixed

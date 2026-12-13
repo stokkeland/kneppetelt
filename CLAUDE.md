@@ -101,6 +101,12 @@ spaces, groups, the file browser, chunked uploads and ClamAV scanning. Next is p
 The source folder is `src/` rather than `app/`, because `/app/...` is the URL prefix for
 corp pages and a real `app/` folder would collide with it in Apache.
 
+## Installation guide
+
+[INSTALL.md](INSTALL.md) is the operator's guide for Ubuntu. **Keep it in step with the
+code.** When a change needs a new package, PHP setting, Apache directive, cron task or
+manual upgrade step, update INSTALL.md (and the CHANGELOG) in the same branch.
+
 ## Commands
 
 ```bash

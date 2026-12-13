@@ -40,7 +40,7 @@ final class UpgradeCommand implements Command
             If a step fails, maintenance mode stays on so you can fix the problem.
 
             Options:
-              --backup      Dump the database with mysqldump to var/backups/ first
+              --backup      Dump the database (mariadb-dump) to var/backups/ first
               --skip-http   Skip the web exposure test at the end
               --insecure    Do not verify TLS during the web exposure test
             TXT;
@@ -154,7 +154,24 @@ final class UpgradeCommand implements Command
         }
     }
 
-    /** Dumps the database with mysqldump. The password goes in a temporary file, never on the command line. */
+    /**
+     * The dump tool: mariadb-dump on current MariaDB, mysqldump on older systems,
+     * where newer packages may no longer provide the old name.
+     */
+    private static function dumpTool(): string
+    {
+        foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $dir) {
+            foreach (['mariadb-dump', 'mysqldump'] as $tool) {
+                if ($dir !== '' && is_executable($dir . DIRECTORY_SEPARATOR . $tool)) {
+                    return $tool;
+                }
+            }
+        }
+
+        return 'mariadb-dump';
+    }
+
+    /** Dumps the database. The password goes in a temporary file, never on the command line. */
     private function backup(Config $config): string
     {
         $dir = $this->root . '/var/backups';
@@ -178,7 +195,7 @@ final class UpgradeCommand implements Command
         try {
             $process = proc_open(
                 [
-                    'mysqldump',
+                    self::dumpTool(),
                     '--defaults-extra-file=' . $credentials,
                     '--single-transaction',
                     '--routines',
@@ -189,13 +206,13 @@ final class UpgradeCommand implements Command
                 $pipes,
             );
             if (!is_resource($process)) {
-                throw new \RuntimeException('Cannot start mysqldump. Is it installed (package mariadb-client)?');
+                throw new \RuntimeException('Cannot start the database dump tool. Is it installed (package mariadb-client)?');
             }
             $errors = stream_get_contents($pipes[2]);
             fclose($pipes[2]);
             if (proc_close($process) !== 0) {
                 @unlink($file);
-                throw new \RuntimeException('mysqldump failed: ' . trim((string) $errors));
+                throw new \RuntimeException('Database dump failed: ' . trim((string) $errors));
             }
         } finally {
             @unlink($credentials);
