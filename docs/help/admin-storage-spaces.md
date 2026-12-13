@@ -8,6 +8,8 @@ summary: Where files are kept, creating spaces, inboxes, classification and quot
 
 # Storage and spaces
 
+Planning a layout? Start with [Planning spaces, groups and storage](admin-planning.md).
+
 ## Storage
 
 A **storage** is where file contents are kept. Each space is a folder inside one storage.

@@ -257,6 +257,12 @@ All notable changes to Kneppetelt are recorded here. The format follows
   covers creating the storage account and container, the key, connecting it here, key
   rotation, costs, backups and common errors.
 
+- An admin help page: planning spaces, groups and storage. It covers principles, an example
+  layout for a small firm, inboxes, sensitive spaces, naming, storage, quotas, guests and
+  routine checks.
+- The Azure storage help explains how a *file share* differs from a blob *container*, and
+  what to do when the portal shows only file shares.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

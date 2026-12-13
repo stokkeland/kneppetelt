@@ -29,6 +29,10 @@ under the admin's name.
 
 ## Checklist for a new installation
 
+Before creating spaces and groups, read
+[Planning spaces, groups and storage](admin-planning.md): short names and storage choices
+cannot be changed later.
+
 1. **Email:** under **Settings → Email**:
    - choose Resend or SendGrid
    - enter the API key and the sender address
