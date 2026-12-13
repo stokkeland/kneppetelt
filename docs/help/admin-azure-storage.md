@@ -57,10 +57,23 @@ You need:
 ## 2. Create a container
 
 1. Open the new storage account. Under **Data storage**, select **Containers**.
+   If the menu is not there, type `Containers` in the search box at the top of the
+   account's menu, or use **Storage browser → Blob containers**.
 2. Select **+ Container**.
 3. **Name:** lower-case letters, digits and dashes, for example `kneppetelt`.
 4. **Anonymous access level:** *Private (no anonymous access)*.
 5. Select **Create**.
+
+> **Not a file share.** *File shares* (sometimes *Classic file shares*) are Azure Files:
+> network drives for SMB or NFS. Kneppetelt cannot use them. If **Data storage** shows only
+> file shares, open the account's **Overview** and look at **Account kind**:
+>
+> - **FileStorage** (usually with *Premium* performance): this kind of account cannot hold
+>   containers. Create a new one as in step 1, with *Azure Blob Storage* as the primary
+>   service and *Standard* performance. Then delete the unused account, so it does not keep
+>   costing money.
+> - **StorageV2**: containers are supported; the portal is only hiding the menu item. Use
+>   the search box or the Storage browser, as described above.
 
 Kneppetelt does not create the container; it must exist first. One container can hold
 several Kneppetelt spaces, because each space gets its own folder inside the storage.

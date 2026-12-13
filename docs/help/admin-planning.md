@@ -1,0 +1,139 @@
+---
+title: Planning spaces, groups and storage
+audience: admin
+section: admin
+order: 15
+summary: Good practice for organizing spaces and groups, with examples, before you set them up.
+---
+
+# Planning spaces, groups and storage
+
+A few decisions shape how easy the system is to use and to keep safe. Some of them, such as
+a space's short name and its storage, cannot be changed later. This page gives good
+practice and examples. The step-by-step pages are [Groups](admin-groups.md) and
+[Storage and spaces](admin-storage-spaces.md).
+
+## The model in one paragraph
+
+**Storage** is where the bytes live. A **space** is a set of folders with one
+classification (standard or sensitive). A **group** is a set of people. Giving a group
+access to a space lets its members in, each with their **role** in that group: viewer, own
+files only, contributor or manager. People never get access to a space one by one, only
+through groups.
+
+## Principles
+
+1. **Spaces follow how information should be protected, not the org chart.** Make a new
+   space when the *audience* or the *classification* differs. A different team working on
+   the same material is not a reason. Two departments that share everything can share one
+   space.
+2. **Groups follow people.** Make groups for teams or roles, such as "Accounting",
+   "Management" or "All staff". Then connect groups to spaces. One group can use many
+   spaces, and one space can serve many groups.
+3. **Keep it small.** Ten spaces that people understand beat fifty that nobody can find.
+   A folder inside a space is usually enough; a new space is worth it only when access or
+   classification differs.
+4. **Sensitive material gets its own sensitive spaces.** Do not mix confidential and
+   ordinary files in one standard space, relying on marking single files. A sensitive space
+   makes every file in it sensitive automatically, and nothing can slip out to a standard
+   place.
+5. **Least privilege.** Start people as *viewer* or *own files only*, and raise them when
+   needed. Make *contributor* the normal working role, and give *manager* to one or two
+   responsible people per group.
+6. **Two managers per group.** Then holidays and departures do not block changes. Managers
+   look after members, guests and links, so they need to know the material.
+7. **Few administrators.** Two or three, with authenticator apps. Admins see every space.
+
+## Example: a 20-person accounting firm
+
+| Space | Kind | Classification | Groups (role) |
+|-------|------|----------------|---------------|
+| `general` – Company files | share | standard | All staff (viewer), Office (contributor), Management (manager) |
+| `clients` – Client work | share | standard | Accountants (contributor), Management (manager) |
+| `payroll` – Payroll and HR | share | **sensitive** | HR (contributor), Management (manager) |
+| `board` – Board papers | share | **sensitive** | Management (manager) |
+| `client-inbox` – Files from clients | **inbox** | standard | Accountants (own files only), Management (manager) |
+| `hr-inbox` – CVs and personal documents | **inbox** | **sensitive** | HR (own files only), Management (manager) |
+
+Groups: **All staff** (everyone), **Office**, **Accountants**, **HR** and **Management**.
+
+How this plays out:
+- A new employee joins *All staff* and one team group, and sees exactly the right spaces.
+- Accountants ask clients for documents with upload requests into `client-inbox`. With
+  *own files only*, each accountant sees the files from their own requests, and not their
+  colleagues' clients.
+- CVs arrive in a sensitive inbox. Only people who sign in can send them, and notices never
+  name the files.
+- Board papers can only be shared with people who sign in, for at most 30 days.
+
+## Inboxes
+
+- Have **at least one inbox** if outsiders send you files. Otherwise people fall back to
+  email attachments.
+- Give request-makers **own files only** in the inbox when their requests are private to
+  them, such as each accountant's clients. Give **contributor** when a team works from one
+  shared pile, such as a support desk.
+- Use a **sensitive inbox** for personal data: ID documents, health information, CVs, tax
+  files.
+- An inbox is a landing area. Move finished material on to a share space, and let the
+  inbox stay small.
+
+## Sensitive or standard?
+
+Choose **sensitive** when a leak would cause real harm or break a rule: personal data,
+health, payroll, contracts under NDA, board and legal material. The cost is convenience.
+Shares need guest accounts, links are shorter, downloads are limited, and the emails are
+vaguer.
+
+If unsure, start sensitive. Making a space standard later needs a reason, which is kept in
+the audit log. Making a standard space sensitive ends its email and public links at once.
+
+## Naming
+
+- **Short names** (slugs) appear in addresses and **cannot be changed**. Make them short,
+  lower-case and lasting: `clients`, not `clients-2026-new`.
+- **Display names** can change any time. Make them plain: "Client work", not "Share 3".
+- **Groups:** name them after the people, not the space, such as "Accountants" rather than
+  "Clients-RW". A group then stays meaningful when it gets more spaces.
+- **Folders inside spaces:** agree on a pattern, such as `Clients/Name/Year`, and write it
+  in the space's description.
+
+## Storage
+
+- **One storage is normal.** Several make sense for different cost or location needs, such
+  as a fast local disk for daily work and Azure for large archives, or data that must stay
+  in a certain region.
+- **A space cannot change storage later.** To move files, create a new space on the other
+  storage and move the files across. Choose with care for big spaces.
+- **Local disk:** the cheapest and fastest. Its backup is your server backup. Keep it on its
+  own disk or volume, so a full disk cannot stop the database or the system.
+- **Azure Blob:** grows without limit, can keep copies in other regions, and has soft delete.
+  You pay for each download. See
+  [Storing files in Azure Blob Storage](admin-azure-storage.md).
+- **One container or folder can hold many spaces**, because each space gets its own folder.
+  Separate storages only when cost or location needs differ.
+
+## Quotas
+
+- **Set quotas on every space.** They are a warning system as much as a limit: managers and
+  admins are emailed at 80% and 95%.
+- **Size them** for a year or two of growth, then review. Inboxes can be small, because
+  their files move on.
+- The trash counts toward the quota until it empties itself (30 days by default).
+
+## Guests
+
+- Guests belong to the **group whose managers invited them**, and those managers look after
+  them. Invite guests from the group that works with them.
+- Make **guest lists** per client or partner, such as "Acme Ltd": share once, and everyone at
+  the client gets it.
+- **Review guests** every few months. Disable the ones who no longer work with you.
+
+## Routine checks
+
+| How often | Check |
+|-----------|-------|
+| Monthly | **Spaces:** usage against quotas; archive spaces no longer in use. |
+| Quarterly | **Groups:** members and roles, especially managers and people who changed jobs. **Guests:** disable those not needed. **My links / All links I manage:** long-running links. |
+| Twice a year | **Administrators:** still the right people? **Storage keys:** rotate Azure keys. **Audit log:** run *Check integrity*. |
+| When someone leaves | **Disable** the user the same day. Their files, requests and links stay. A manager can stop their links under *All links I manage*. |

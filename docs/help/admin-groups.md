@@ -10,7 +10,8 @@ summary: Groups, roles and who manages members.
 
 People get access to spaces through **groups**. A group has members, each with a **role**,
 and spaces the group may use. Groups usually follow the organization, such as
-"Accounting" or "Board".
+"Accounting" or "Board". See [Planning spaces, groups and storage](admin-planning.md) for
+good practice and an example layout.
 
 ## Create a group
 
