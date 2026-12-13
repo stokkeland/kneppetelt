@@ -6,6 +6,7 @@ namespace Kneppetelt\Cli;
 
 use Kneppetelt\Cli\Commands\AuditCommand;
 use Kneppetelt\Cli\Commands\CheckCommand;
+use Kneppetelt\Cli\Commands\ConfigCommand;
 use Kneppetelt\Cli\Commands\CronCommand;
 use Kneppetelt\Cli\Commands\FileCommand;
 use Kneppetelt\Cli\Commands\GroupCommand;
@@ -50,6 +51,7 @@ final class Application
             new MaintenanceCommand($root),
             new UserCommand($app),
             new SettingsCommand($app),
+            new ConfigCommand($app),
             new AuditCommand($app),
             new MailCommand($app),
             new CronCommand($app),

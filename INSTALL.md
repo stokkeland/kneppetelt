@@ -458,6 +458,21 @@ them), for example:
 'log' => ['driver' => 'syslog'],
 ```
 
+There are two kinds of settings, and each has its own commands:
+
+| Kind | Where it lives | List | Explain | Change |
+|------|----------------|------|---------|--------|
+| **File configuration:** database login, `app.base_url`, keys, logging, ClamAV, upload limits, `modules.disabled` | `config/local.php`, over `config/defaults.php` | `config:list` | `config:doc KEY` | Edit `config/local.php` |
+| **Runtime settings:** sign-in rules, link limits, email service, retention, branding | the database | `settings:list` | `settings:doc KEY` | Administration → Settings, or `settings:set` |
+
+```bash
+sudo -u www-data php bin/kneppetelt config:list          # L = local.php, D = default; secrets hidden
+sudo -u www-data php bin/kneppetelt config:doc scan.socket
+```
+
+`config:list` also warns about keys in `config/local.php` that do not exist, which are
+usually typos.
+
 Then run the full check:
 
 ```bash

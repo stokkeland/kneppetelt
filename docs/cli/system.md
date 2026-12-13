@@ -75,6 +75,37 @@ Checks:
 
 The exit code is `1` if anything failed, so `check` is suitable for monitoring.
 
+## config
+
+The file configuration: settings that only `config/local.php` can set, over the defaults
+in `config/defaults.php`. These are the database login, `app.base_url`, the encryption
+keys, logging, ClamAV, upload limits and `modules.disabled`.
+
+```bash
+php bin/kneppetelt config:list [--json]
+php bin/kneppetelt config:doc scan.socket [--json]
+```
+
+```
+L  db.password                    (set, hidden)
+D  log.driver                     'file'
+L  scan.socket                    'tcp://127.0.0.1:3310'
+D  uploads.max_file_bytes         10737418240 (10 GB)
+```
+
+- **Markers:** **L** means the value comes from `config/local.php`; **D** means the
+  default. Secrets (`app.key`, `app.pepper`, `db.password`) show only whether they are set.
+- **`config:doc`** explains a key, shows its current and default values, points to the
+  INSTALL.md section, and prints the line to put in `config/local.php`.
+- **Typos:** `config:list` warns about unknown keys in `config/local.php`, which are usually
+  typos and have no effect.
+- **Runtime settings:** the settings admins change are listed by `settings:list` instead.
+- **Server only:** the command refuses a `--token`, because the file holds the database
+  login and keys.
+
+Changes to `config/local.php` apply to the next page and the next command. No restart is
+needed.
+
 ## maintenance
 
 ```bash
