@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Tests\Integration;
+
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Auth\Authenticator;
+use Kneppetelt\Auth\MfaService;
+use Kneppetelt\Auth\Totp;
+use Kneppetelt\Users\User;
+use Kneppetelt\Users\UserRepository;
+use Kneppetelt\Users\UserService;
+
+final class AuthenticationTest extends IntegrationTestCase
+{
+    private const PASSWORD = 'violet rocket meadow 9';
+
+    private function user(string $email = 'kim@example.test', bool $breakGlass = false): User
+    {
+        $password = $breakGlass ? 'violet rocket meadow lantern 9' : self::PASSWORD;
+
+        return $this->app->services->get(UserService::class)->create($email, 'Kim', 'staff', Actor::cli(), $password, $breakGlass);
+    }
+
+    private function auth(): Authenticator
+    {
+        return $this->app->services->get(Authenticator::class);
+    }
+
+    private function login(string $email, string $password, ?\Kneppetelt\Core\Session $session = null): string
+    {
+        return $this->auth()->attemptPassword($email, $password, $this->request(), $session ?? $this->session());
+    }
+
+    private function emailedCode(): string
+    {
+        preg_match('/\b(\d{6})\b/', $this->mail->last()->text, $m);
+
+        return $m[1] ?? '';
+    }
+
+    public function testPasswordThenEmailCodeSignsIn(): void
+    {
+        $user = $this->user();
+        $session = $this->session();
+
+        $this->assertSame(Authenticator::RESULT_MFA, $this->login('KIM@example.test', self::PASSWORD, $session));
+        $this->assertNull($session->authenticatedUserId(), 'Not signed in before the second step');
+
+        $this->app->services->get(MfaService::class)->sendEmailCode($user, Actor::user($user));
+        $pending = $this->auth()->pendingUser($session);
+        $this->assertNotNull($pending);
+
+        $auth = $this->auth();
+        $this->assertSame(Authenticator::RESULT_INVALID, $auth->attemptSecondFactor($pending, 'email', '000000', $this->request(), $session));
+        $this->assertSame(Authenticator::RESULT_OK, $auth->attemptSecondFactor($pending, 'email', $this->emailedCode(), $this->request(), $session));
+        $this->assertSame($user->id, $session->authenticatedUserId());
+    }
+
+    public function testUnknownAccountAndWrongPasswordLookTheSame(): void
+    {
+        $this->user();
+
+        $this->assertSame(Authenticator::RESULT_INVALID, $this->login('nobody@example.test', 'whatever'));
+        $this->assertSame(Authenticator::RESULT_INVALID, $this->login('kim@example.test', 'whatever'));
+    }
+
+    public function testAccountLocksAfterFiveFailures(): void
+    {
+        $this->user();
+        for ($i = 1; $i <= 4; $i++) {
+            $this->assertSame(Authenticator::RESULT_INVALID, $this->login('kim@example.test', "wrong {$i}"));
+        }
+        $this->assertSame(Authenticator::RESULT_LOCKED, $this->login('kim@example.test', 'wrong 5'));
+        $this->assertSame(Authenticator::RESULT_LOCKED, $this->login('kim@example.test', self::PASSWORD));
+
+        $user = $this->app->services->get(UserRepository::class)->findByEmail('kim@example.test');
+        $this->assertNotNull($user);
+        $this->assertTrue($user->isLocked());
+    }
+
+    public function testTotpCodeWorksOnceAndRecoveryCodesOnce(): void
+    {
+        $user = $this->user();
+        $mfa = $this->app->services->get(MfaService::class);
+        $secret = Totp::generateSecret();
+        $codes = $mfa->confirmTotp($user, $secret, Totp::code($secret, Totp::step()), Actor::user($user));
+        $this->assertIsArray($codes);
+        $this->assertCount(10, $codes);
+        $this->assertSame(['totp', 'email', 'recovery'], $mfa->methods($user));
+
+        // The setup code (current step) is spent; the next step's code works once.
+        $this->assertFalse($mfa->verifyTotp($user, Totp::code($secret, Totp::step())));
+        $next = Totp::code($secret, Totp::step() + 1);
+        $this->assertTrue($mfa->verifyTotp($user, $next));
+        $this->assertFalse($mfa->verifyTotp($user, $next));
+
+        $this->assertTrue($mfa->verifyRecoveryCode($user, strtoupper($codes[0])));
+        $this->assertFalse($mfa->verifyRecoveryCode($user, $codes[0]));
+        $this->assertSame(9, $mfa->recoveryCodesLeft($user));
+    }
+
+    public function testBreakGlassAccountsCannotUseEmailCodes(): void
+    {
+        $user = $this->user('glass@example.test', true);
+        $mfa = $this->app->services->get(MfaService::class);
+
+        $this->assertNotContains('email', $mfa->methods($user));
+        $this->assertTrue($mfa->isRequired($user));
+        $this->expectException(\Kneppetelt\Core\UserError::class);
+        $mfa->sendEmailCode($user, Actor::cli());
+    }
+}

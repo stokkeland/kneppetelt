@@ -74,13 +74,16 @@ final class SystemCheck
             PHP_VERSION . ' (need ' . self::MIN_PHP . ' or newer)',
         );
 
+        $this->result('Password hashing (Argon2id)', defined('PASSWORD_ARGON2ID'), 'available', 'PHP was built without Argon2id support');
+
         foreach (self::EXTENSIONS as $extension) {
-            $this->add("PHP extension {$extension}", extension_loaded($extension) ? 'ok' : 'fail', extension_loaded($extension) ? 'loaded' : 'missing');
+            $this->result("PHP extension {$extension}", extension_loaded($extension), 'loaded', 'missing');
         }
 
         foreach (['var', 'var/log', 'var/cache', 'var/tmp'] as $dir) {
             $path = "{$this->root}/{$dir}";
-            $this->add("Writable {$dir}/", is_dir($path) && is_writable($path) ? 'ok' : 'fail', is_dir($path) ? (is_writable($path) ? 'writable' : 'not writable by ' . $this->currentUser()) : 'missing');
+            $problem = is_dir($path) ? 'not writable by ' . $this->currentUser() : 'missing';
+            $this->result("Writable {$dir}/", is_dir($path) && is_writable($path), 'writable', $problem);
         }
 
         $missing = [];
@@ -89,8 +92,8 @@ final class SystemCheck
                 $missing[] = "{$dir}/";
             }
         }
-        $this->add('Deny files in protected folders', $missing === [] ? 'ok' : 'fail', $missing === [] ? 'present' : 'missing .htaccess in ' . implode(', ', $missing));
-        $this->add('Root .htaccess', is_file("{$this->root}/.htaccess") ? 'ok' : 'fail', is_file("{$this->root}/.htaccess") ? 'present' : 'missing');
+        $this->result('Deny files in protected folders', $missing === [], 'present', 'missing .htaccess in ' . implode(', ', $missing));
+        $this->result('Root .htaccess', is_file("{$this->root}/.htaccess"), 'present', 'missing');
 
         return $this->results;
     }
@@ -148,14 +151,15 @@ final class SystemCheck
 
         foreach (['app.key' => 'App key', 'app.pepper' => 'Token pepper'] as $key => $label) {
             $raw = base64_decode((string) $config->get($key, ''), true);
-            $this->add($label, $raw !== false && strlen($raw) === 32 ? 'ok' : 'fail', $raw !== false && strlen($raw) === 32 ? '256-bit' : "{$key} must be 32 random bytes, base64-encoded");
+            $this->result($label, $raw !== false && strlen($raw) === 32, '256-bit', "{$key} must be 32 random bytes, base64-encoded");
         }
 
         $baseUrl = (string) $config->get('app.base_url', '');
         if ($baseUrl === '' || filter_var($baseUrl, FILTER_VALIDATE_URL) === false) {
             $this->add('Base URL', 'fail', 'app.base_url is not a valid URL');
         } else {
-            $this->add('Base URL', str_starts_with($baseUrl, 'https://') ? 'ok' : 'warn', $baseUrl . (str_starts_with($baseUrl, 'https://') ? '' : ' (not HTTPS: only acceptable for local testing)'));
+            $https = str_starts_with($baseUrl, 'https://');
+            $this->result('Base URL', $https, $baseUrl, "{$baseUrl} (not HTTPS: only acceptable for local testing)", 'warn');
         }
 
         if ($config->get('app.debug') === true) {
@@ -184,6 +188,34 @@ final class SystemCheck
         }
         $pending = count($migrator->pending());
         $this->add('Migrations', $pending === 0 ? 'ok' : 'fail', $pending === 0 ? 'up to date' : "{$pending} pending: run `bin/kneppetelt migrate`");
+        if ($pending > 0) {
+            return;
+        }
+
+        $settings = new \Kneppetelt\Core\Settings($config, $db);
+        $driver = (string) $settings->get('mail.driver', 'log');
+        $this->result('Email', $driver !== 'log', "sent with {$driver}", "driver is 'log': emails are written to var/log/mail.log, not sent", 'warn');
+
+        $lastCron = $db->fetchValue("SELECT UNIX_TIMESTAMP(last_finished_at) FROM cron_state WHERE task = 'mail.send'");
+        $this->result(
+            'Cron',
+            $lastCron !== null && time() - (int) $lastCron < 600,
+            'running',
+            $lastCron === null ? 'has never run: add the crontab line (see `bin/kneppetelt help cron`)' : 'has not run for over 10 minutes',
+            'warn',
+        );
+
+        $admins = (int) $db->fetchValue("SELECT COUNT(*) FROM users WHERE user_type = 'admin' AND status = 'active'");
+        $this->result(
+            'Administrators',
+            $admins > 0,
+            "{$admins} active",
+            'none active: create one with `bin/kneppetelt user:create --type=admin --totp`',
+            'warn',
+        );
+
+        $audit = (new \Kneppetelt\Audit\AuditLog($db))->verify();
+        $this->result('Audit log integrity', $audit['ok'], "{$audit['rows']} records intact", (string) $audit['problem']);
     }
 
     private function checkHttp(string $baseUrl, bool $verifyTls): void
@@ -196,7 +228,8 @@ final class SystemCheck
 
         $home = $this->fetch($baseUrl . '/', $verifyTls);
         if ($home['error'] !== null) {
-            $this->add('Web exposure test', 'warn', "cannot reach {$baseUrl}/ from this server ({$home['error']}). Run the test from another machine, or use --skip-http");
+            $this->add('Web exposure test', 'warn', "cannot reach {$baseUrl}/ from this server ({$home['error']}). "
+                . 'Run the test from another machine, or use --skip-http');
 
             return;
         }
@@ -255,6 +288,12 @@ final class SystemCheck
         $error = $ok === false ? curl_error($ch) : null;
 
         return ['status' => $status, 'headers' => $headers, 'error' => $error];
+    }
+
+    /** Adds an ok result with $okMessage, or a $failStatus result with $failMessage. */
+    private function result(string $check, bool $ok, string $okMessage, string $failMessage, string $failStatus = 'fail'): void
+    {
+        $this->add($check, $ok ? 'ok' : $failStatus, $ok ? $okMessage : $failMessage);
     }
 
     private function add(string $check, string $status, string $message): void

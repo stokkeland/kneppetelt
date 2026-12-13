@@ -45,6 +45,12 @@ final class Input
         return new self($positional[0] ?? 'help', array_slice($positional, 1), $options);
     }
 
+    /** For `group:action`: the same input, run as `group` with `action` as argument 0. */
+    public function withAction(string $group, string $action): self
+    {
+        return new self($group, [$action, ...$this->arguments], $this->options);
+    }
+
     public function argument(int $index, ?string $default = null): ?string
     {
         return $this->arguments[$index] ?? $default;

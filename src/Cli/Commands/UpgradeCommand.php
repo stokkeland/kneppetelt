@@ -177,7 +177,14 @@ final class UpgradeCommand implements Command
         $file = $dir . '/kneppetelt-' . gmdate('Ymd-His') . '.sql';
         try {
             $process = proc_open(
-                ['mysqldump', '--defaults-extra-file=' . $credentials, '--single-transaction', '--routines', '--triggers', (string) $config->get('db.name')],
+                [
+                    'mysqldump',
+                    '--defaults-extra-file=' . $credentials,
+                    '--single-transaction',
+                    '--routines',
+                    '--triggers',
+                    (string) $config->get('db.name'),
+                ],
                 [1 => ['file', $file, 'w'], 2 => ['pipe', 'w']],
                 $pipes,
             );

@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kneppetelt\Auth;
+
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Core\RateLimiter;
+use Kneppetelt\Core\Request;
+use Kneppetelt\Core\Session;
+use Kneppetelt\Core\SessionManager;
+use Kneppetelt\Core\Settings;
+use Kneppetelt\Users\User;
+use Kneppetelt\Users\UserRepository;
+
+/**
+ * Local login: password, then second factor. See docs/plan/04-auth-and-access.md.
+ *
+ * Defences: Argon2id, equal timing for unknown accounts, per-IP and
+ * per-account rate limits, account lockout with doubling back-off, generic
+ * error messages, a new session ID at each privilege change, and an audit
+ * record for every outcome.
+ */
+final class Authenticator
+{
+    public const RESULT_OK = 'ok';
+    public const RESULT_MFA = 'mfa';
+    public const RESULT_INVALID = 'invalid';
+    public const RESULT_LOCKED = 'locked';
+    public const RESULT_RATE_LIMITED = 'rate_limited';
+
+    /** Session key holding the user id between the password step and the MFA step. */
+    public const PENDING_KEY = 'login_pending';
+
+    /** Minutes a password-verified login may wait for its second factor. */
+    public const PENDING_MINUTES = 10;
+
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly Passwords $passwords,
+        private readonly MfaService $mfa,
+        private readonly RateLimiter $rateLimiter,
+        private readonly Settings $settings,
+        private readonly AuditLog $audit,
+    ) {
+    }
+
+    /**
+     * Step 1: checks email and password. On success the session either becomes
+     * logged in (RESULT_OK) or waits for the second factor (RESULT_MFA).
+     */
+    public function attemptPassword(string $email, string $password, Request $request, Session $session): string
+    {
+        $email = UserRepository::normalizeEmail($email);
+        $ip = SessionManager::clientIp($request) ?? 'unknown';
+
+        // Per-IP and per-address limits apply whether or not the account exists.
+        if (!$this->rateLimiter->hit('login-ip:' . $ip, 30, 900) || !$this->rateLimiter->hit('login-email:' . $email, 15, 900)) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_rate_limited');
+
+            return self::RESULT_RATE_LIMITED;
+        }
+
+        $user = $email === '' ? null : $this->users->findByEmail($email);
+        $valid = $this->passwords->verify($password, $user?->passwordHash);
+
+        if ($user === null) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', null, null, ['reason' => 'unknown_account']);
+
+            return self::RESULT_INVALID;
+        }
+        if ($user->isLocked()) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, ['reason' => 'locked']);
+
+            return self::RESULT_LOCKED;
+        }
+        if (!$valid) {
+            $this->recordFailure($user, $request, 'wrong_password');
+
+            return $this->users->find($user->id)?->isLocked() ? self::RESULT_LOCKED : self::RESULT_INVALID;
+        }
+        if (!$user->isActive()) {
+            $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, [
+                'reason' => 'status_' . $user->status,
+            ]);
+
+            return self::RESULT_INVALID;
+        }
+
+        $this->users->update($user->id, ['failed_login_count' => 0, 'locked_until' => null]);
+        if ($user->passwordHash !== null && $this->passwords->needsRehash($user->passwordHash)) {
+            $this->users->update($user->id, ['password_hash' => $this->passwords->hash($password)]);
+        }
+
+        if ($this->mfa->isRequired($user)) {
+            // Not logged in yet: the session only remembers who passed step 1.
+            $session->login($user->id, false);
+            $session->set(self::PENDING_KEY, ['user' => $user->id, 'at' => time()]);
+            $this->audit->record(Actor::user($user, $request), 'auth.password_ok', 'user', $user->uuid);
+
+            return self::RESULT_MFA;
+        }
+
+        $this->complete($user, $session, $request, 'password');
+
+        return self::RESULT_OK;
+    }
+
+    /** The user waiting for their second factor in this session, if any. */
+    public function pendingUser(Session $session): ?User
+    {
+        $pending = $session->get(self::PENDING_KEY);
+        if (!is_array($pending) || !isset($pending['user'], $pending['at']) || $session->userId() !== $pending['user']) {
+            return null;
+        }
+        if (time() - (int) $pending['at'] > self::PENDING_MINUTES * 60) {
+            $session->remove(self::PENDING_KEY);
+
+            return null;
+        }
+        $user = $this->users->find((int) $pending['user']);
+
+        return $user !== null && $user->isActive() && !$user->isLocked() ? $user : null;
+    }
+
+    /**
+     * Step 2: checks a second-factor code. $method is totp, email or recovery.
+     * Wrong codes count toward the same lockout as wrong passwords.
+     */
+    public function attemptSecondFactor(User $user, string $method, string $code, Request $request, Session $session): string
+    {
+        if (!$this->rateLimiter->hit('mfa-verify:' . $user->id, 10, 900)) {
+            $this->audit->record(Actor::user($user, $request), 'auth.mfa_rate_limited', 'user', $user->uuid);
+
+            return self::RESULT_RATE_LIMITED;
+        }
+
+        // Check the method is allowed for this user before testing (and possibly
+        // using up) a code, e.g. email codes are refused for break-glass accounts.
+        $ok = in_array($method, $this->mfa->methods($user), true) && match ($method) {
+            'totp' => $this->mfa->verifyTotp($user, $code),
+            'email' => $this->mfa->verifyEmailCode($user, $code),
+            'recovery' => $this->mfa->verifyRecoveryCode($user, $code),
+            default => false,
+        };
+        if (!$ok) {
+            $this->recordFailure($user, $request, 'wrong_' . $method . '_code');
+
+            return $this->users->find($user->id)?->isLocked() ? self::RESULT_LOCKED : self::RESULT_INVALID;
+        }
+
+        $this->users->update($user->id, ['failed_login_count' => 0, 'locked_until' => null]);
+        $this->complete($user, $session, $request, $method);
+        if ($method === 'recovery') {
+            $this->audit->record(Actor::user($user, $request), 'auth.mfa.recovery_code_used', 'user', $user->uuid, [
+                'remaining' => $this->mfa->recoveryCodesLeft($user),
+            ]);
+        }
+
+        return self::RESULT_OK;
+    }
+
+    public function logout(?User $user, Session $session, Request $request): void
+    {
+        if ($user !== null) {
+            $this->audit->record(Actor::user($user, $request), 'auth.logout', 'user', $user->uuid);
+        }
+        $session->logout();
+    }
+
+    private function complete(User $user, Session $session, Request $request, string $method): void
+    {
+        $session->remove(self::PENDING_KEY);
+        $session->login($user->id, true);
+        $this->users->update($user->id, ['last_login_at' => gmdate('Y-m-d H:i:s')]);
+        $this->audit->record(Actor::user($user, $request), 'auth.login', 'user', $user->uuid, ['method' => $method]);
+    }
+
+    private function recordFailure(User $user, Request $request, string $reason): void
+    {
+        $count = $this->users->recordFailedLogin($user->id);
+        $threshold = max(3, (int) $this->settings->get('auth.lockout_threshold', 5));
+        $details = ['reason' => $reason, 'failures' => $count];
+
+        if ($count >= $threshold && $count % $threshold === 0) {
+            // 15 min, then 30, 60... doubling with each further round of failures, capped at 24 h.
+            $minutes = (int) min(1440, max(1, (int) $this->settings->get('auth.lockout_minutes', 15)) * 2 ** (intdiv($count, $threshold) - 1));
+            $this->users->update($user->id, ['locked_until' => gmdate('Y-m-d H:i:s', time() + $minutes * 60)]);
+            $details['locked_minutes'] = $minutes;
+        }
+
+        $this->audit->record(Actor::anonymous($request, $user->email), 'auth.login_failed', 'user', $user->uuid, $details);
+    }
+}

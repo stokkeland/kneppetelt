@@ -70,6 +70,43 @@ return [
         'default' => 'auto',
     ],
 
+    // Sign-in security. See docs/plan/04-auth-and-access.md.
+    'mfa' => [
+        'guest' => [
+            // Corp users always need a second step; this applies to guests.
+            'required' => true,
+        ],
+    ],
+
+    'auth' => [
+        'password_min_length' => 12,
+        // Wrong passwords and wrong codes both count.
+        'lockout_threshold' => 5,
+        // First lockout; doubles with each further round, up to 24 hours.
+        'lockout_minutes' => 15,
+    ],
+
+    'session' => [
+        'idle_minutes_corp' => 30,
+        'idle_minutes_guest' => 15,
+        'absolute_hours' => 12,
+    ],
+
+    'mail' => [
+        // 'log' (testing: writes var/log/mail.log), 'resend' or 'sendgrid'.
+        'driver' => 'log',
+        'from_email' => '',
+        'from_name' => 'Kneppetelt',
+        // API keys are best set in the admin UI (stored encrypted). They can
+        // also be set here, in config/local.php.
+        'resend_api_key' => '',
+        'sendgrid_api_key' => '',
+    ],
+
+    'audit' => [
+        'retention_days' => 730,
+    ],
+
     'links' => [
         'default_ttl_days' => 30,
         'max_ttl_days' => 365,

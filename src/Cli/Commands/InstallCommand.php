@@ -9,6 +9,7 @@ use Kneppetelt\Cli\ConfigWriter;
 use Kneppetelt\Cli\Input;
 use Kneppetelt\Cli\Output;
 use Kneppetelt\Cli\SystemCheck;
+use Kneppetelt\Core\App;
 use Kneppetelt\Core\Config;
 use Kneppetelt\Core\Database;
 use Kneppetelt\Core\Migrator;
@@ -55,6 +56,9 @@ final class InstallCommand implements Command
               --db-password=PASS    Prefer the prompt: options show up in shell history
               --skip-http           Skip the web exposure test at the end
               --insecure            Do not verify TLS during the web exposure test
+              --admin-email=EMAIL   First administrator's email address
+              --admin-name=NAME     First administrator's name
+              --skip-admin          Do not create an administrator now
               --ignore-requirements Continue even if PHP requirements fail (testing only)
               --force               Overwrite an existing config/local.php (generates
                                     NEW keys: existing encrypted secrets become unreadable)
@@ -63,7 +67,9 @@ final class InstallCommand implements Command
 
     public function run(Input $input, Output $output): int
     {
-        $configPath = $this->root . '/config/local.php';
+        // Same rule as Config::load(): KNEPPETELT_CONFIG, if set, names the file.
+        $env = getenv('KNEPPETELT_CONFIG');
+        $configPath = is_string($env) && $env !== '' ? $env : $this->root . '/config/local.php';
         if (is_file($configPath) && !$input->flag('force')) {
             $output->error('Already installed (config/local.php exists). To upgrade, run `bin/kneppetelt upgrade`.');
 
@@ -130,12 +136,20 @@ final class InstallCommand implements Command
                 : ['host' => $db['host'], 'port' => $db['port'], 'name' => $db['name'], 'user' => $db['user'], 'password' => $db['password']],
         ];
         ConfigWriter::write($configPath, $values);
-        $output->status('ok', 'Configuration written', 'config/local.php (back it up: it holds the encryption key)');
+        $output->status('ok', 'Configuration written', $configPath . ' (back it up: it holds the encryption key)');
 
         $config = Config::load($this->root);
         $migrator = new Migrator(Database::fromConfig($config), $this->root . '/migrations');
         $done = $migrator->migrate(static fn (string $version) => $output->line("Applying {$version} ..."));
         $output->status('ok', 'Database tables', count($done) . ' migration(s) applied');
+
+        if (!$input->flag('skip-admin')) {
+            $output->line();
+            $output->info('First administrator');
+            if ($this->createFirstAdmin($input, $output) !== 0) {
+                $output->error('No administrator was created. Create one later with `bin/kneppetelt user:create --type=admin --totp`.');
+            }
+        }
 
         $output->line();
         $output->info('Running checks');
@@ -144,8 +158,52 @@ final class InstallCommand implements Command
 
         $output->line();
         $output->success('Installation finished.');
-        $output->line('Administrator accounts, sign-in and the cron job arrive in the next version (roadmap phase 1).');
+        $output->line('Next steps:');
+        $output->line('  1. Add the maintenance job to cron (e.g. in /etc/cron.d/kneppetelt):');
+        $output->line('       * * * * * www-data php ' . $this->root . '/bin/kneppetelt cron');
+        $output->line('  2. Sign in at ' . $baseUrl . '/ and set up email under Administration > Settings.');
+        $output->line('     Until then emails are written to var/log/mail.log instead of being sent.');
 
         return SystemCheck::hasFailures($results) ? 1 : 0;
+    }
+
+    /**
+     * Creates the first admin. In a terminal: with a password and an
+     * authenticator app set up on the spot (email is not configured yet, so
+     * emailed codes would land in var/log/mail.log). Without a terminal: an
+     * invitation, whose link is in var/log/mail.log until email is set up.
+     */
+    private function createFirstAdmin(Input $input, Output $output): int
+    {
+        $options = ['type' => 'admin'];
+        if ($input->option('admin-email') !== null) {
+            $options['email'] = (string) $input->option('admin-email');
+        }
+        if ($input->option('admin-name') !== null) {
+            $options['name'] = (string) $input->option('admin-name');
+        }
+        $options[$output->isInteractive() ? 'totp' : 'invite'] = true;
+
+        $app = null;
+        $users = new UserCommand(function () use (&$app): App {
+            return $app ??= App::create($this->root);
+        });
+
+        try {
+            $result = $users->run(new Input('user', ['create'], $options), $output);
+            if ($result === 0 && isset($options['invite']) && $app instanceof App) {
+                // Send the invitation now rather than waiting for cron.
+                $app->services->get(\Kneppetelt\Mail\Mailer::class)->processQueue();
+                if ((string) $app->settings->get('mail.driver', 'log') === 'log') {
+                    $output->warn('Email is not set up yet: the invitation link is in var/log/mail.log.');
+                }
+            }
+
+            return $result;
+        } catch (\Kneppetelt\Core\UserError $e) {
+            $output->error(\Kneppetelt\Core\Translator::load($this->root . '/lang', 'en')->get($e->key, $e->params));
+
+            return 1;
+        }
     }
 }

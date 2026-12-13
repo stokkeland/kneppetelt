@@ -10,6 +10,9 @@ final class Response
     /** @var array<string, string> */
     private array $headers = [];
 
+    /** @var array<string, array{0: string, 1: array<string, mixed>}> */
+    private array $cookies = [];
+
     /** @param array<string, string> $headers */
     public function __construct(
         private string $body = '',
@@ -78,6 +81,24 @@ final class Response
         return $this->body;
     }
 
+    /**
+     * Adds a Set-Cookie. Defaults are the safe ones: HttpOnly, SameSite=Lax.
+     *
+     * @param array{expires?: int, path?: string, secure?: bool, httponly?: bool, samesite?: string} $options
+     */
+    public function setCookie(string $name, string $value, array $options = []): self
+    {
+        $this->cookies[$name] = [$value, $options + ['path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']];
+
+        return $this;
+    }
+
+    /** @return array<string, array{0: string, 1: array<string, mixed>}> */
+    public function cookies(): array
+    {
+        return $this->cookies;
+    }
+
     public function send(): void
     {
         if (!headers_sent()) {
@@ -85,6 +106,9 @@ final class Response
             header_remove('X-Powered-By');
             foreach ($this->headers as $name => $value) {
                 header($name . ': ' . $value);
+            }
+            foreach ($this->cookies as $name => [$value, $options]) {
+                setcookie($name, $value, $options);
             }
         }
         echo $this->body;

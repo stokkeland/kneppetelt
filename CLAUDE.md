@@ -10,7 +10,9 @@ businesses: PHP 8.4+, MariaDB, Apache httpd, server-rendered pages. The full des
 [docs/plan/09-open-questions.md](docs/plan/09-open-questions.md). Read the relevant plan
 document before building a feature, and follow it unless the owner agrees to a change.
 
-Current status: **phase 0 (project skeleton)** of the [roadmap](docs/plan/08-roadmap.md).
+Current status: phases 0 and 1 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
+users, sign-in with MFA, email, audit log, admin pages and cron. Next is phase 2 (storage, spaces,
+groups).
 
 ## Git workflow (owner's standing instructions)
 
@@ -46,13 +48,21 @@ Current status: **phase 0 (project skeleton)** of the [roadmap](docs/plan/08-roa
 6. **Escape all output** in templates with `$h->e()`, or use `$h->t()` for UI text. The CSP
    forbids inline scripts and inline styles, so never use `<script>…</script>` bodies,
    `on*=` attributes or `style=""` attributes.
-7. **All UI text goes through `lang/en.php`** (English only for now).
+7. **All UI text goes through `lang/en.php`** (English only for now). Use `$h->t()` in HTML and
+   `$h->text()` only in plain-text email templates. `tests/Unit/LangTest.php` fails on missing
+   keys.
 8. **Cryptography** follows [docs/plan/06-security.md](docs/plan/06-security.md):
    - Use only libsodium, `random_bytes`, `password_hash` (Argon2id) and SHA-256/SHA3-256.
      Never write your own crypto.
    - Never log tokens, passwords or file contents.
 9. **Web, API and CLI share one service layer**, which does authorization and audit
    logging. Controllers and commands stay thin.
+   - Services are wired in `src/services.php` and fetched with `$app->services->get(Foo::class)`.
+   - A rule that refuses an action throws `UserError('lang.key')`. Controllers turn it into a
+     flash message, and the CLI prints it.
+   - **Write audit records after the change commits, never inside a transaction.** `AuditLog`
+     refuses, because writing mid-transaction could fork the hash chain.
+   - Every state change gets an audit record. Never put passwords, tokens or codes in its details.
 10. Copyright: J.T. Stokkeland, AGPL-3.0. The footer must keep the source link, because
     the AGPL requires offering the source to network users.
 
@@ -65,7 +75,10 @@ Current status: **phase 0 (project skeleton)** of the [roadmap](docs/plan/08-roa
 | `src/` | Application code, namespace `Kneppetelt\` (PSR-4) | denied |
 | `src/Core/` | Kernel: config, DB, router, view, URLs, migrations | denied |
 | `src/Web/` | `routes.php` and page controllers | denied |
-| `src/Cli/` | `bin/kneppetelt` commands | denied |
+| `src/Cli/` | `bin/kneppetelt` commands (`group:action` names map to one command class) | denied |
+| `src/Auth/`, `src/Users/`, `src/Audit/`, `src/Mail/` | Sign-in and MFA, users, audit log, email | denied |
+| `src/Admin/`, `src/Modules/`, `src/Cron/` | Settings registry, module switches, scheduled tasks | denied |
+| `src/services.php` | Service wiring | denied |
 | `templates/` | Plain-PHP views. `templates/custom/` (gitignored) overrides them | denied |
 | `lang/` | UI text | denied |
 | `migrations/` | Numbered schema migrations | denied |
@@ -109,10 +122,23 @@ tools/vendor/bin/phpstan analyse
 tools/vendor/bin/phpcs
 ```
 
+Database integration tests (`tests/Integration/`) run only when `KNEPPETELT_TEST_CONFIG` names a
+config file for a **throwaway** MariaDB database that sets `'testing' => ['allow_reset' => true]`.
+They drop every table before each test. Without that file they are skipped.
+
+```bash
+KNEPPETELT_TEST_CONFIG=/path/to/test-config.php tools/vendor/bin/phpunit
+```
+
+Adding a production library: `composer require vendor/package --update-no-dev`. Then commit
+`composer.json`, `composer.lock` and `vendor/` together. `composer.json` pins the platform to
+PHP 8.4, so dependencies resolve for the servers even on an older dev PHP.
+
 Coding standard: PSR-12, `declare(strict_types=1)`, `final` classes by default, and typed
 properties and parameters. PHPStan runs at level 8.
 
-Servers run PHP 8.4+. The owner's Windows machine currently has PHP 8.3 with no
-extensions, Composer or MariaDB. Until that changes, keep code compatible with PHP 8.3
-syntax (no property hooks or asymmetric visibility), so it can at least be linted and
-unit-tested locally.
+Servers run PHP 8.4+. The owner's Windows dev machine has PHP 8.3 (WinGet), with the
+extension DLLs present but no `php.ini` enabling them, and a local MariaDB with a dev/test
+database. The owner gives its credentials when needed; never commit them. Keep code compatible
+with PHP 8.3 syntax (no property hooks or asymmetric visibility), so the full test suite runs
+locally. Composer is not installed globally: use a checksum-verified `composer.phar`.
