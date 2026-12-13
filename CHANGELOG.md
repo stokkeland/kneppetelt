@@ -242,6 +242,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
     devices** on the account page
   - migration `0010`
 
+- A favicon: a simple blue folder (`assets/img/favicon.svg`). `/favicon.ico` redirects to it,
+  instead of answering with a "not found" page.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

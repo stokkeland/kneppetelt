@@ -15,6 +15,8 @@
 declare(strict_types=1);
 
 use Kneppetelt\Core\App;
+use Kneppetelt\Core\Request;
+use Kneppetelt\Core\Response;
 use Kneppetelt\Core\Router;
 use Kneppetelt\Web\Controllers\AccountController;
 use Kneppetelt\Web\Controllers\Admin\AdminController;
@@ -53,6 +55,11 @@ return static function (Router $router, App $app): void {
 
     // Sign-in
     $router->get('/', [$auth, 'home']);
+    // Browsers ask for /favicon.ico by themselves; the page head names the SVG icon.
+    $router->get('/favicon.ico', static fn (Request $request, App $app): Response => Response::redirect(
+        $app->url->asset('assets/img/favicon.svg'),
+        301,
+    )->setHeader('Cache-Control', 'public, max-age=86400'));
     $router->get('/help', [$help, 'index']);
     $router->get('/help/{page}', [$help, 'page']);
     $router->get('/login', [$auth, 'loginForm']);

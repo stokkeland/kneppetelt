@@ -37,6 +37,7 @@
     <meta name="csrf-token" content="<?= $h->e($h->csrfToken()) ?>">
 <?php endif ?>
     <title><?= isset($title) ? $h->e($title) . ' · ' : '' ?><?= $h->e($productName) ?></title>
+    <link rel="icon" href="<?= $h->asset('assets/img/favicon.svg') ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= $h->asset('assets/css/base.css') ?>">
 <?php foreach ($themes as $theme) : ?>
     <link rel="stylesheet" href="<?= $h->asset($theme['css']) ?>">
