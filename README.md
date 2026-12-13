@@ -58,6 +58,11 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 - An account with Resend or SendGrid for email
 - Optional: Microsoft Entra ID, Azure Blob Storage
 
+## Installing
+
+See [INSTALL.md](INSTALL.md) for a step-by-step installation on Ubuntu: packages,
+Apache, TLS, the database, ClamAV, permissions, cron, email, backups and upgrades.
+
 ## Documentation
 
 | Document | Contents |
