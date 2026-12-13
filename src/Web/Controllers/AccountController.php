@@ -39,10 +39,23 @@ final class AccountController
             'hasTotp' => $mfa->hasTotp($user),
             'recoveryLeft' => $mfa->recoveryCodesLeft($user),
             'mfaRequired' => $mfa->isRequired($user),
+            'rememberedDevices' => $mfa->rememberedDeviceCount($user),
+            'rememberDays' => $mfa->rememberDays($user),
             'tokens' => $user->isCorp() ? $app->services->get(ApiTokenService::class)->liveFor($user->id) : [],
             // A new token is shown once, in the response that made it, and never stored.
             'newToken' => $newToken,
         ])->setHeader('Cache-Control', 'no-store');
+    }
+
+    /** POST /account/devices/forget: every remembered device asks for a code again. */
+    public function forgetDevices(Request $request, App $app): Response
+    {
+        $user = $app->requireUser($request);
+        $app->services->get(MfaService::class)->forgetDevices($user, $app->actor($request));
+        $sessions = $app->services->get(\Kneppetelt\Core\SessionManager::class);
+        $app->session($request)->flash('success', 'account.devices_forgotten');
+
+        return $app->redirect('/account')->setCookie($sessions->deviceCookieName(), '', $sessions->deviceCookieOptions(time() - 3600));
     }
 
     /** POST /account/tokens: a new personal API token. */

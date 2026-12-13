@@ -6,6 +6,7 @@
  * @var list<string> $methods available methods: totp, email, recovery
  * @var string $method the method shown
  * @var string $email
+ * @var int $rememberDays 0 when devices cannot be remembered
  */
 ?>
 <section class="card narrow">
@@ -22,6 +23,13 @@
             <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" required autofocus>
 <?php endif ?>
         </label>
+<?php if ($rememberDays > 0) : ?>
+        <label class="choice">
+            <input type="checkbox" name="remember" value="1">
+            <span><?= $h->t('mfa.remember', ['days' => $rememberDays]) ?></span>
+        </label>
+        <p class="muted small"><?= $h->t('mfa.remember_help') ?></p>
+<?php endif ?>
         <button type="submit"><?= $h->t('mfa.submit') ?></button>
     </form>
 

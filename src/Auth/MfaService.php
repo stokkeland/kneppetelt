@@ -252,13 +252,92 @@ final class MfaService
         $this->db->execute('DELETE FROM mfa_totp WHERE user_id = ?', [$user->id]);
         $this->db->execute('DELETE FROM mfa_recovery_codes WHERE user_id = ?', [$user->id]);
         $this->db->execute('DELETE FROM mfa_email_codes WHERE user_id = ?', [$user->id]);
+        $this->db->execute('DELETE FROM mfa_remembered_devices WHERE user_id = ?', [$user->id]);
         $this->audit->record($actor, 'user.mfa_reset', 'user', $user->uuid);
         $this->mailer->queue($user->email, $user->displayName, 'mfa_reset', ['by' => $actor->label ?? 'an administrator']);
+    }
+
+    // --- Remembered devices -----------------------------------------------------
+
+    /** Days a device may skip the second step after "remember this device"; 0 when the feature is off. */
+    public function rememberDays(User $user): int
+    {
+        if ($user->breakGlass) {
+            // Emergency accounts always confirm with their authenticator app.
+            return 0;
+        }
+
+        return max(0, min(365, (int) $this->settings->get('auth.mfa_remember_days', 30)));
+    }
+
+    /**
+     * Remembers this browser for $user and returns the token to put in its cookie.
+     * Only a keyed hash of the token is stored.
+     */
+    public function rememberDevice(User $user, ?string $userAgent, ?string $ip, Actor $actor): ?string
+    {
+        $days = $this->rememberDays($user);
+        if ($days === 0) {
+            return null;
+        }
+        $token = Crypto::token();
+        $this->db->execute(
+            'INSERT INTO mfa_remembered_devices (user_id, token_hash, user_agent, ip, created_at, expires_at)
+             VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP() + INTERVAL ? DAY)',
+            [$user->id, $this->crypto->hash($token, 'mfa-device'), $userAgent === null ? null : mb_substr($userAgent, 0, 255), $ip, $days],
+        );
+        $this->audit->record($actor, 'auth.mfa.device_remembered', 'user', $user->uuid, ['days' => $days]);
+
+        return $token;
+    }
+
+    /**
+     * Is $token a remembered device of $user, still valid? The expiry is fixed when
+     * the device is remembered; lowering the setting also shortens existing devices.
+     */
+    public function isRememberedDevice(User $user, ?string $token): bool
+    {
+        $days = $this->rememberDays($user);
+        if ($token === null || $token === '' || $days === 0 || strlen($token) > 100) {
+            return false;
+        }
+        $row = $this->db->fetchOne(
+            'SELECT id FROM mfa_remembered_devices WHERE token_hash = ? AND user_id = ?
+                AND expires_at > UTC_TIMESTAMP() AND created_at > UTC_TIMESTAMP() - INTERVAL ? DAY',
+            [$this->crypto->hash($token, 'mfa-device'), $user->id, $days],
+        );
+        if ($row === null) {
+            return false;
+        }
+        $this->db->execute('UPDATE mfa_remembered_devices SET last_used_at = UTC_TIMESTAMP() WHERE id = ?', [$row['id']]);
+
+        return true;
+    }
+
+    public function rememberedDeviceCount(User $user): int
+    {
+        return (int) $this->db->fetchValue(
+            'SELECT COUNT(*) FROM mfa_remembered_devices WHERE user_id = ? AND expires_at > UTC_TIMESTAMP()',
+            [$user->id],
+        );
+    }
+
+    /** Forgets every remembered device of $user: the next sign-in asks for a code everywhere. */
+    public function forgetDevices(User $user, ?Actor $actor = null): int
+    {
+        $count = $this->db->execute('DELETE FROM mfa_remembered_devices WHERE user_id = ?', [$user->id]);
+        if ($actor !== null && $count > 0) {
+            $this->audit->record($actor, 'auth.mfa.devices_forgotten', 'user', $user->uuid, ['count' => $count]);
+        }
+
+        return $count;
     }
 
     /** Removes expired and used email codes. Run by cron. */
     public function purge(): int
     {
+        $this->db->execute('DELETE FROM mfa_remembered_devices WHERE expires_at < UTC_TIMESTAMP()');
+
         return $this->db->execute(
             'DELETE FROM mfa_email_codes WHERE expires_at < UTC_TIMESTAMP() - INTERVAL 1 DAY OR consumed_at < UTC_TIMESTAMP() - INTERVAL 1 DAY',
         );

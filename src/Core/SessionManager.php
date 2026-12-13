@@ -36,6 +36,18 @@ final class SessionManager
         return $this->url->basePath() === '' ? '__Host-kneppetelt' : '__Secure-kneppetelt';
     }
 
+    /** Name of the cookie that marks a remembered device (see MfaService). */
+    public function deviceCookieName(): string
+    {
+        return ($this->https ? ($this->url->basePath() === '' ? '__Host-' : '__Secure-') : '') . 'kneppetelt_device';
+    }
+
+    /** @return array{expires: int, path: string, secure: bool, httponly: bool, samesite: string} */
+    public function deviceCookieOptions(int $expires): array
+    {
+        return $this->cookieOptions($expires);
+    }
+
     /** Loads the session named by the request cookie, or starts a new (unsaved) one. */
     public function load(Request $request): Session
     {
@@ -137,6 +149,9 @@ final class SessionManager
     /** Ends every session of a user (password change, disable, MFA reset). */
     public function destroyAllForUser(int $userId, ?Session $except = null): int
     {
+        // Signing out everywhere (password change, disable, type change) also
+        // forgets devices that could skip the second step.
+        $this->db->execute('DELETE FROM mfa_remembered_devices WHERE user_id = ?', [$userId]);
         if ($except !== null) {
             return $this->db->execute('DELETE FROM sessions WHERE user_id = ? AND id <> ?', [$userId, $this->id($except->token())]);
         }

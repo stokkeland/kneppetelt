@@ -950,4 +950,13 @@ return [
     'setting.themes.available.help' => 'Themes found in the themes/ folder. At least one must stay on.',
     'setting.mfa.guest.required.help' => 'Recommended. When off, guests sign in with only a password. Staff always need a second step.',
     'setting.links.store_retrievable_tokens.help' => 'Keeps an encrypted copy of each link until it ends, so senders can copy it again later. When off, a link can only be copied when it is created.',
+    // Remembered devices
+    'mfa.remember' => 'Remember this device for {days} days',
+    'mfa.remember_help' => 'Only on your own computer or phone. Your password is still needed every time.',
+    'account.remembered_devices' => 'Devices that skip the sign-in code: {count}',
+    'account.forget_devices' => 'Forget remembered devices',
+    'account.forget_devices_confirm' => 'Ask for a sign-in code again on every device?',
+    'account.devices_forgotten' => 'Every device will ask for a sign-in code again.',
+    'setting.auth.mfa_remember_days' => 'Remember a device for (days)',
+    'setting.auth.mfa_remember_days.help' => 'After the sign-in code, people may tick "remember this device" to skip the code there for this many days. 0 turns this off. Emergency (break-glass) accounts always need a code. Lowering the number also shortens devices already remembered.',
 ];

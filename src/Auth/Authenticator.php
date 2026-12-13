@@ -55,8 +55,11 @@ final class Authenticator
     /**
      * Step 1: checks email and password. On success the session either becomes
      * logged in (RESULT_OK) or waits for the second factor (RESULT_MFA).
+     *
+     * $deviceToken is the browser's "remembered device" cookie: if it belongs to
+     * this user and is still valid, the second step is skipped.
      */
-    public function attemptPassword(string $email, string $password, Request $request, Session $session): string
+    public function attemptPassword(string $email, string $password, Request $request, Session $session, ?string $deviceToken = null): string
     {
         $email = UserRepository::normalizeEmail($email);
         $ip = SessionManager::clientIp($request) ?? 'unknown';
@@ -112,6 +115,11 @@ final class Authenticator
             $this->users->update($user->id, ['password_hash' => $this->passwords->hash($password)]);
         }
 
+        if ($this->mfa->isRequired($user) && $this->mfa->isRememberedDevice($user, $deviceToken)) {
+            $this->complete($user, $session, $request, 'password_remembered_device');
+
+            return self::RESULT_OK;
+        }
         if ($this->mfa->isRequired($user)) {
             // Not logged in yet: the session only remembers who passed step 1.
             $session->login($user->id, false);

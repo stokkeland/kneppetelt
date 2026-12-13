@@ -5,6 +5,8 @@
  * @var bool $hasTotp
  * @var int $recoveryLeft
  * @var bool $mfaRequired
+ * @var int $rememberedDevices
+ * @var int $rememberDays
  * @var list<array{id: int, uuid: string, user_id: int, name: string, scope: string, expires_at: string, last_used_at: ?string,
  *     last_used_ip: ?string, revoked_at: ?string, created_at: string}> $tokens
  * @var string|null $newToken
@@ -84,6 +86,15 @@
             <dd><?= $h->e($recoveryLeft) ?></dd>
 <?php endif ?>
         </dl>
+<?php if ($rememberDays > 0 || $rememberedDevices > 0) : ?>
+        <p class="small"><?= $h->t('account.remembered_devices', ['count' => $rememberedDevices]) ?></p>
+<?php if ($rememberedDevices > 0) : ?>
+        <form method="post" action="<?= $h->url('/account/devices/forget') ?>" class="form--compact" data-confirm="<?= $h->t('account.forget_devices_confirm') ?>">
+            <?= $h->csrf() ?>
+            <button type="submit" class="button--secondary"><?= $h->t('account.forget_devices') ?></button>
+        </form>
+<?php endif ?>
+<?php endif ?>
         <p><a class="button" href="<?= $h->url('/account/totp') ?>"><?= $h->t($hasTotp ? 'account.totp_replace' : 'account.totp_setup') ?></a></p>
 <?php if ($hasTotp) : ?>
         <form method="post" action="<?= $h->url('/account/recovery-codes') ?>" class="form form--compact">
