@@ -3,7 +3,8 @@
  * @var \Kneppetelt\Core\ViewHelpers $h
  * @var callable(string, array<string, mixed>=): string $partial
  * @var list<array{provider: array{id: int, uuid: string, type: string, name: string, enabled: bool,
- *     settings: array{tenant_id: string, client_id: string, client_secret: string}},
+ *     settings: array{tenant_id: string, client_id: string, client_secret: string, credential: string,
+ *     cert: array{pem: string, key: string, sha1: string, sha256: string, expires: string}|null, next_cert: mixed}},
  *     rules: list<array{id: int, uuid: string, provider_id: int, priority: int, domains: list<string>, group_id: ?string,
  *     default_groups: list<array{group_id: int, role: string}>, enabled: bool}>}> $providers
  * @var array<int, string> $groupNames
@@ -29,6 +30,14 @@
     <a class="button" href="<?= $h->url('/admin/sso/new') ?>"><?= $h->t('admin.sso.new') ?></a>
 </div>
 
+<?php if ($providers === []) : ?>
+<section class="card">
+    <h2><?= $h->t('admin.sso.rules') ?></h2>
+    <p><?= $h->t('admin.sso.rules_before_provider') ?></p>
+    <p class="muted small"><?= $h->t('admin.sso.staff_only') ?></p>
+</section>
+<?php endif ?>
+
 <?php foreach ($providers as $entry) :
     $provider = $entry['provider'];
     $base = '/admin/sso/' . $provider['uuid']; ?>
@@ -40,6 +49,15 @@
     <dl class="facts">
         <dt><?= $h->t('admin.sso.tenant_id') ?></dt><dd><code><?= $h->e($provider['settings']['tenant_id']) ?></code></dd>
         <dt><?= $h->t('admin.sso.client_id') ?></dt><dd><code><?= $h->e($provider['settings']['client_id']) ?></code></dd>
+        <dt><?= $h->t('admin.sso.credential') ?></dt>
+        <dd><?php if ($provider['settings']['credential'] === 'certificate' && $provider['settings']['cert'] !== null) : ?>
+            <?= $h->t('admin.sso.credential_certificate') ?>, <?= $h->t('admin.sso.cert_expires') ?> <?= $h->datetime($provider['settings']['cert']['expires']) ?>
+<?php if (strtotime($provider['settings']['cert']['expires'] . ' UTC') < time() + 30 * 86400) : ?>
+            <span class="badge badge--warning"><?= $h->t('admin.sso.cert_expiring') ?></span>
+<?php endif ?>
+<?php else : ?>
+            <?= $h->t('admin.sso.credential_secret') ?>
+<?php endif ?></dd>
     </dl>
 
     <h3><?= $h->t('admin.sso.rules') ?></h3>

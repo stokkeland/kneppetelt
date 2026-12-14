@@ -308,6 +308,11 @@ return static function (Container $c, App $app): void {
         $expiry = static fn (): \Kneppetelt\Files\ExpiryService => $c->get(\Kneppetelt\Files\ExpiryService::class);
         $scheduler->add('items.expire', 60, static fn (): string => $expiry()->expireDue() . ' expired files moved to the trash');
         $scheduler->add('items.expiry_warn', 1440, static fn (): string => $expiry()->warnExpiring() . ' expiry warnings sent');
+        $scheduler->add(
+            'sso.certificates',
+            1440,
+            static fn (): string => $c->get(SsoService::class)->warnExpiringCertificates() . ' certificate warnings sent',
+        );
         $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 
         return $scheduler;

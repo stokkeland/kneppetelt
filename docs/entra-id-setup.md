@@ -6,47 +6,127 @@ password, whatever you set here.
 
 You need:
 - a Kneppetelt admin account
-- an Entra role that can register applications, such as Application Administrator
+- an Entra role that can register applications, such as Application Administrator or Cloud
+  Application Administrator
 - the site address users open, for example `https://files.example.com`
 
-How it works: Kneppetelt uses the OpenID Connect authorization-code flow with PKCE, as a
-confidential client with a client secret. Microsoft handles MFA and Conditional Access, so
-Kneppetelt does not ask for a second step after an Entra sign-in. Kneppetelt reads only the
-ID token. It asks for no Microsoft Graph permissions and never sees passwords.
+## How it works
 
-## 1. Register the application in Entra
+Kneppetelt uses **OpenID Connect**, the sign-in layer of OAuth 2.0:
+- the authorization-code flow with **PKCE**
+- as a **confidential client** (a "Web" app registration)
+- for a **single tenant**
+
+1. Someone selects **Sign in with Microsoft**. Kneppetelt sends the browser to Microsoft.
+2. Microsoft handles the password, MFA and Conditional Access, then sends the browser back
+   with a one-time code.
+3. Kneppetelt exchanges the code for an **ID token**, proving its own identity to Microsoft
+   with a **certificate** (recommended) or a client secret.
+4. It checks the token's signature, tenant, audience and lifetime, then signs the person
+   in.
+
+Kneppetelt reads only the ID token. It asks for no Microsoft Graph data, and never sees
+passwords. It does not ask for its own second step after an Entra sign-in.
+
+**Certificate or secret?** Both prove that a token request comes from Kneppetelt.
+- **Certificate (recommended):**
+  - Kneppetelt makes a key pair itself. You upload only the **public certificate** to
+    Entra.
+  - The private key never leaves the server and is stored encrypted.
+  - Each sign-in sends a short-lived signed assertion, not a reusable password.
+- **Client secret:** a password created in Entra and pasted into Kneppetelt. It is simpler,
+  but the secret travels with every token request, and secrets can be copied.
+
+SAML (federation metadata XML) is not supported. OpenID Connect gives the same single
+sign-on with less to go wrong.
+
+## 1. Register the application
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to
    **Identity → Applications → App registrations → New registration**.
-2. **Name:** for example `Kneppetelt`.
-3. **Supported account types:** *Accounts in this organizational directory only (Single tenant)*.
-   Kneppetelt refuses tokens from any other tenant.
+2. **Name:** for example `Kneppetelt`. Users see it on Microsoft's sign-in and consent
+   pages.
+3. **Supported account types:** *Accounts in this organizational directory only (Single
+   tenant)*. Kneppetelt refuses tokens from any other tenant.
 4. **Redirect URI:** choose platform **Web** and enter
-   `https://files.example.com/login/sso/callback`, using your own address. If Kneppetelt
-   runs in a subdirectory, include it, as in `https://example.com/files/login/sso/callback`.
-   The exact value is shown in Kneppetelt under **Admin → Sign-in**. It must match
-   character for character.
+   `https://files.example.com/login/sso/callback`, using your own address. If Kneppetelt runs
+   in a subdirectory, include it, as in `https://example.com/files/login/sso/callback`. The
+   exact value is shown in Kneppetelt under **Administration → Sign-in**, with a copy
+   button. It must match character for character.
 5. Select **Register**.
 
-On the app's **Overview** page, copy two values:
+On the app's **Overview** page, note two values:
 - **Application (client) ID**
 - **Directory (tenant) ID**
 
-## 2. Create a client secret
+### Authentication settings
 
-1. Go to **Certificates & secrets → Client secrets → New client secret**.
-2. Enter a description and choose an expiry. Microsoft allows at most 24 months.
-3. Copy the secret's **Value** right away, not its ID. Entra shows the value only once.
+Under **Manage → Authentication**:
+- The **Web** platform lists the redirect URI above.
+- Under **Implicit grant and hybrid flows**, leave **Access tokens** and **ID tokens**
+  **unticked**. Kneppetelt uses the authorization-code flow, which does not need them.
+- **Allow public client flows:** **No**.
+- **Front-channel logout URL:** leave empty.
 
-Put a reminder in your calendar before the secret expires. When the secret expires,
-nobody can sign in with Entra until you add a new one. To replace it:
-1. Create a second secret in Entra.
-2. Paste it into Kneppetelt.
-3. Delete the old secret in Entra.
+### API permissions
 
-Break-glass accounts (section 6) still work while the secret is expired.
+Under **Manage → API permissions**, the registration needs only the OpenID Connect
+permissions of **Microsoft Graph**, all *Delegated*:
+- `openid`
+- `profile`
+- `email`
 
-## 3. Token settings
+A new registration lists `User.Read`; you may keep it or remove it, as Kneppetelt does not
+use it. Select **Grant admin consent for <your organization>**, so users are not asked to
+consent one by one.
+
+### Optional: limit who can sign in
+
+By default, anyone in the tenant can use the app. To limit it to certain people:
+1. Under **Enterprise applications → Kneppetelt → Properties**, set **Assignment required?**
+   to **Yes**.
+2. Under **Users and groups**, add the users or groups who may sign in.
+
+Others then get an error from Microsoft and never reach Kneppetelt. A Conditional Access
+policy can also target this app, for example to require MFA or compliant devices.
+
+## 2. Add the provider in Kneppetelt
+
+1. Go to **Administration → Sign-in → Add Entra ID**.
+2. Fill in:
+   - **Button label:** shown as "Sign in with …" on the sign-in page
+   - **Directory (tenant) ID** and **Application (client) ID:** from step 1
+   - **How Kneppetelt proves itself to Entra:** **Certificate (recommended)**
+3. Leave **Enabled** unticked for now, and select **Save**.
+
+Kneppetelt creates a 3072-bit RSA key and a self-signed certificate, valid for 2 years, and
+opens the provider's page. It shows:
+- the certificate's **Thumbprint**
+- its **Expires** date
+- **Download certificate (.cer)**
+
+## 3. Upload the certificate to Entra
+
+1. On the provider's page in Kneppetelt, select **Download certificate (.cer)**. The file
+   holds only the public certificate.
+2. In Entra, open the app registration and go to **Certificates & secrets → Certificates →
+   Upload certificate**.
+3. Choose the `.cer` file, add a description such as "Kneppetelt 2026", and select **Add**.
+4. Check that the **Thumbprint** Entra shows matches the one in Kneppetelt.
+
+Then, in Kneppetelt, tick **Enabled** on the provider and save. The sign-in page now shows
+the button.
+
+### Using a client secret instead
+
+1. In Entra: **Certificates & secrets → Client secrets → New client secret**. Choose an
+   expiry; Microsoft allows at most 24 months.
+2. Copy the secret's **Value** at once, not its ID. Entra shows it only once.
+3. In Kneppetelt: choose **Client secret**, paste the value, tick **Enabled**, and save.
+
+Kneppetelt does not know when a secret expires, so put a reminder in your calendar.
+
+## 4. Token settings
 
 Go to **Token configuration**, then **Add optional claim**. Choose token type **ID** and tick:
 - `upn`: Kneppetelt matches domains against the user principal name. Without this claim it
@@ -54,7 +134,9 @@ Go to **Token configuration**, then **Add optional claim**. Choose token type **
 - `email`: optional. It is used only to find an existing Kneppetelt account, and never to
   decide whether to create one, because users can edit this field in some tenants.
 
-**Only if your provisioning rules name an Entra group** (section 5):
+If Entra asks to also turn on the Microsoft Graph `email` permission, accept.
+
+**Only if your automatic-account rules name an Entra group** (step 6):
 1. Select **Add groups claim**.
 2. Tick **Security groups**.
 3. Under **ID**, keep **Group ID**.
@@ -66,18 +148,11 @@ use **Groups assigned to the application** instead of **Security groups**:
 1. Tick **Groups assigned to the application**.
 2. Under **Enterprise applications → Kneppetelt → Users and groups**, assign the group.
 
-## 4. Add the provider in Kneppetelt
+## 5. Test
 
-1. Go to **Admin → Sign-in → Add Entra ID**.
-2. Fill in:
-   - **Button label:** shown as "Sign in with …" on the sign-in page
-   - **Directory (tenant) ID** and **Application (client) ID:** from section 1
-   - **Client secret:** from section 2. It is stored encrypted, and leaving the field empty
-     later keeps the current secret.
-3. Tick **Enabled** and save.
-
-The sign-in page now shows the button. To test it, sign in with a work account whose
-email address already belongs to a Kneppetelt admin or staff account.
+Sign out of Kneppetelt, then select **Sign in with …**. Use a work account whose email
+address already belongs to a Kneppetelt admin or staff account. If it fails, the reason is
+in **Administration → Audit log** under `auth.sso_failed`. See [Troubleshooting](#troubleshooting).
 
 Who can sign in:
 - **People who already have an account.** The UPN, or else the `email` claim, is matched
@@ -89,28 +164,48 @@ Who can sign in:
 - **Guests never.** An Entra account can never take over a guest account.
 - **Disabled or locked accounts never.** Disabled accounts stay disabled.
 
-To remove a link, open the user in **Admin → Users** and select **Unlink**.
+To remove a link, open the user in **Administration → Users** and select **Unlink**.
 
-## 5. Automatic accounts (optional)
+## 6. Automatic accounts (optional)
 
-Without a rule, only people who already have an account can sign in. A rule creates a
-**staff** account the first time someone matching it signs in:
+Without a rule, only people who already have an account can sign in. Rules are set per
+provider, under **Administration → Sign-in → Automatic accounts → Add a rule**. A rule
+creates a **staff** account the first time someone matching it signs in, and adds it to the
+groups you choose, with the role you choose:
 
 | Field | Meaning |
 |-------|---------|
 | Domains | `example.com, example.no`. Matched against the **UPN** domain. |
-| Entra group | Optional. The object ID of a security group the person must also be in. Needs the groups claim (section 3). |
+| Entra group | Optional. The object ID of a security group the person must also be in. Needs the groups claim (step 4). |
 | Groups to join | Kneppetelt groups and roles the new account gets, for example *All staff* as Viewer. |
 | Priority | Rules are tried from the lowest number. The first match wins. |
 
 Safeguards:
 - Rules only ever create **staff**. Admin rights are only ever given by hand, by an admin
-  in **Admin → Users**. No Entra role, group or claim can make someone an admin here.
+  in **Administration → Users**. No Entra role, group or claim can make someone an admin here.
 - The token must come from your tenant, so a guest account in your tenant with an outside
   UPN never matches your domain.
 - Every automatic account is audited and emailed to all admins.
 
-## 6. Require single sign-on
+## 7. Renewing the certificate
+
+Certificates expire after 2 years. Kneppetelt warns you:
+- **Emails:** every admin gets one 30, 14, 7, 3 and 1 day(s) before.
+- **`check`:** `bin/kneppetelt check` warns in the last 30 days.
+- **Sign-in page:** a badge appears on the **Sign-in** page.
+
+Renew without downtime:
+1. On the provider's page, select **Create a new certificate**. The new one waits; sign-in
+   still uses the current one.
+2. Download the new certificate and upload it to the app registration. Keep the old one in
+   Entra for now.
+3. In Kneppetelt, select **Switch to the new certificate**.
+4. In Entra, delete the old certificate.
+
+Renew earlier if the server may have been compromised. Entra stops accepting the old key
+as soon as its certificate is deleted there.
+
+## 8. Require single sign-on
 
 Once everyone can sign in with Entra:
 
@@ -130,9 +225,9 @@ Once everyone can sign in with Entra:
 
    Keep the password and the authenticator in a safe place, such as a sealed envelope or a
    password manager shared by two people.
-2. Optional: in **Admin → Settings**, set **Break-glass allowed addresses** to your office
+2. Optional: in **Administration → Settings**, set **Break-glass allowed addresses** to your office
    ranges, for example `203.0.113.0/24`.
-3. In **Admin → Settings → Sign-in methods for admins and staff**, untick `local`. You can
+3. In **Administration → Settings → Sign-in methods for admins and staff**, untick `local`. You can
    do this only while an Entra provider is enabled.
 
 From then on, admins and staff who type a password are told to use single sign-on. The
@@ -149,16 +244,17 @@ To undo it, use `local,entra`.
 
 ## Troubleshooting
 
-Failed sign-ins are recorded in **Admin → Audit log** as `auth.sso_failed`, with a reason:
+Failed sign-ins are recorded in **Administration → Audit log** as `auth.sso_failed`, with a reason:
 
 | Reason | Meaning and fix |
 |--------|-----------------|
-| `token_exchange` | Entra refused the code. The details include the `AADSTS` error. `AADSTS7000215`: wrong or expired secret. `AADSTS50011`: the redirect URI does not match. |
+| `token_exchange` | Entra refused the request. The details include the `AADSTS` error. **`AADSTS700027`**: the certificate is not uploaded to this app registration, or a different one is in use; compare the thumbprints. **`AADSTS700024`**: the assertion's time is off; check the server clock (`bin/kneppetelt check`). **`AADSTS7000215`**: wrong or expired client secret. **`AADSTS50011`**: the redirect URI does not match. |
+| `no_certificate` | The provider is set to use a certificate but has none. Open it and create one. |
 | `wrong_state`, `expired`, `no_pending_sign_in` | The sign-in took over 10 minutes, was started in another browser, or the session cookie was lost (check that `app.base_url` uses https and matches the address in the browser). |
 | `wrong_tenant`, `wrong_issuer`, `wrong_audience` | The token came from another tenant or app. Check the tenant and client IDs. |
 | `invalid_token`, `keys_unavailable` | The signature could not be checked, or the server cannot reach `login.microsoftonline.com`. Check outbound HTTPS and the server clock (`bin/kneppetelt check`). |
 | `no_account` | No account and no matching rule. Create the user, or add a rule. |
 | `not_corp` | The address belongs to a guest account. |
 | `disabled`, `locked` | The Kneppetelt account is disabled or locked. |
-| `groups_overage` | See the groups claim notes in section 3. |
+| `groups_overage` | See the groups claim notes in step 4. |
 | `provider_error` | Entra returned an error, for example `access_denied` when the user cancels or is not assigned to the app. |

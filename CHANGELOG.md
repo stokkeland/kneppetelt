@@ -324,6 +324,24 @@ All notable changes to Kneppetelt are recorded here. The format follows
   - **Upgrade note:** migration `0012` gives files that already exist 60 days **from the
     upgrade**, so nothing disappears at once. See INSTALL.md section 16 to keep a space's
     files forever.
+- **Entra ID sign-in with a certificate** instead of a client secret, now the recommended
+  choice.
+  - Kneppetelt makes a 3072-bit RSA key and a self-signed certificate. The admin downloads
+    the public `.cer` and uploads it to the app registration.
+  - Sign-in proves itself with a short-lived signed client assertion (`private_key_jwt`).
+    The private key never leaves the server and is stored encrypted.
+  - A new certificate can wait until it is in Entra, then be switched on, so renewal needs
+    no downtime.
+  - Admins are emailed 30, 14, 7, 3 and 1 day(s) before it expires (cron
+    `sso.certificates`), and `check` warns too.
+  - Existing providers keep using their client secret until switched.
+- `docs/entra-id-setup.md` is rewritten as a complete guide:
+  - app registration, authentication settings, API permissions and admin consent
+  - optional assignment, certificate upload, token claims and testing
+  - automatic accounts, certificate renewal, requiring single sign-on, and troubleshooting
+    (including `AADSTS700027` and `AADSTS700024`)
+- The **Sign-in** admin page explains automatic accounts (domains, groups and role) even
+  before a provider is added.
 
 ### Changed
 

@@ -16,13 +16,13 @@ use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Users\UserRepository;
 use Kneppetelt\Users\UserService;
 
+/** @phpstan-import-type Provider from ProviderService */
 final class SsoTest extends IntegrationTestCase
 {
     private const TENANT = '11111111-2222-3333-4444-555555555555';
     private const PASSWORD = 'violet rocket meadow 9';
 
-    /** @var array{id: int, uuid: string, type: string, name: string, enabled: bool,
-     *     settings: array{tenant_id: string, client_id: string, client_secret: string}} */
+    /** @var Provider */
     private array $provider;
 
     protected function setUp(): void
@@ -194,5 +194,36 @@ final class SsoTest extends IntegrationTestCase
             Authenticator::RESULT_MFA,
             $auth->attemptPassword('glass@example.com', 'violet rocket meadow lantern 9', $this->request('198.51.100.7'), $this->session()),
         );
+    }
+
+    public function testCertificatesReplaceTheSecretAndRotateWithoutDowntime(): void
+    {
+        $in = [
+            'name' => 'Microsoft', 'tenant_id' => self::TENANT, 'client_id' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+            'client_secret' => '', 'enabled' => true, 'credential' => 'certificate',
+        ];
+        $provider = $this->providers()->save($this->provider, $in, Actor::cli());
+        $this->assertSame('certificate', $provider['settings']['credential']);
+        $this->assertSame('', $provider['settings']['client_secret'], 'the old secret is dropped');
+        $first = $provider['settings']['cert'];
+        $this->assertNotNull($first, 'the first certificate is made when choosing certificates');
+        $raw = (string) $this->app->db?->fetchValue('SELECT settings_enc FROM auth_providers');
+        $this->assertStringNotContainsString('PRIVATE KEY', $raw, 'stored encrypted');
+
+        // Renewal: the new certificate waits until it is switched on.
+        $this->providers()->newCertificate($provider, 'Kneppetelt test', Actor::cli());
+        $provider = $this->providers()->find($provider['id']) ?? $provider;
+        $this->assertSame($first['sha1'], $provider['settings']['cert']['sha1'] ?? null);
+        $next = $provider['settings']['next_cert'];
+        $this->assertNotNull($next);
+
+        $this->providers()->activateNextCertificate($provider, Actor::cli());
+        $provider = $this->providers()->find($provider['id']) ?? $provider;
+        $this->assertNotNull($provider['settings']['cert']);
+        $this->assertSame($next['sha1'], $provider['settings']['cert']['sha1']);
+        $this->assertNull($provider['settings']['next_cert']);
+
+        // A fresh certificate is not reported as expiring.
+        $this->assertSame([], $this->providers()->expiringCertificates(30));
     }
 }

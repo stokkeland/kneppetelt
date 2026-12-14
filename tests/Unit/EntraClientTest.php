@@ -156,4 +156,36 @@ final class EntraClientTest extends TestCase
         // RFC 7636 appendix B test vector.
         $this->assertSame('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', EntraClient::challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
     }
+
+    public function testCertificateSignsAClientAssertionInsteadOfASecret(): void
+    {
+        $cert = \Kneppetelt\Auth\Sso\Certificates::generate('Kneppetelt test', 30);
+        $this->assertStringStartsWith('-----BEGIN CERTIFICATE-----', $cert['pem']);
+        $this->assertMatchesRegularExpression('/^[0-9A-F]{40}$/', \Kneppetelt\Auth\Sso\Certificates::thumbprint($cert['sha1']));
+        $this->assertEqualsWithDelta(time() + 30 * 86400, strtotime($cert['expires'] . ' UTC'), 120);
+
+        $http = new RoutingHttpClient([
+            '/oauth2/v2.0/token' => [200, (string) json_encode(['id_token' => $this->token()])],
+            '/discovery/v2.0/keys' => [200, (string) json_encode(self::$jwks)],
+        ]);
+        $settings = $this->settings() + ['credential' => 'certificate', 'cert' => $cert];
+        $this->client($http)->redeem($settings, 'code', 'https://x/cb', 'verifier', 'the-nonce');
+
+        parse_str((string) $http->requests[0]['body'], $form);
+        $this->assertArrayNotHasKey('client_secret', $form);
+        $this->assertSame('urn:ietf:params:oauth:client-assertion-type:jwt-bearer', $form['client_assertion_type']);
+
+        // The assertion is what Entra checks: signed by our key, for this app and tenant's token endpoint.
+        $assertion = $form['client_assertion'] ?? null;
+        $this->assertIsString($assertion);
+        $public = openssl_pkey_get_public($cert['pem']);
+        $this->assertNotFalse($public);
+        $claims = (array) JWT::decode($assertion, new \Firebase\JWT\Key($public, 'RS256'));
+        $this->assertSame(self::CLIENT, $claims['iss']);
+        $this->assertSame(self::CLIENT, $claims['sub']);
+        $this->assertSame('https://login.microsoftonline.com/' . self::TENANT . '/oauth2/v2.0/token', $claims['aud']);
+        $header = json_decode(JWT::urlsafeB64Decode(explode('.', $assertion)[0]), true);
+        $this->assertSame($cert['sha256'], $header['x5t#S256'] ?? null);
+        $this->assertSame($cert['sha1'], $header['x5t'] ?? null);
+    }
 }
