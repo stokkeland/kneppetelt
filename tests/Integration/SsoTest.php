@@ -213,7 +213,7 @@ final class SsoTest extends IntegrationTestCase
         // Renewal: the new certificate waits until it is switched on.
         $this->providers()->newCertificate($provider, 'Kneppetelt test', Actor::cli());
         $provider = $this->providers()->find($provider['id']) ?? $provider;
-        $this->assertSame($first['sha1'] ?? null, $provider['settings']['cert']['sha1'] ?? null);
+        $this->assertSame($first['sha1'], $provider['settings']['cert']['sha1'] ?? null);
         $next = $provider['settings']['next_cert'];
         $this->assertNotNull($next);
 
