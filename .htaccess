@@ -3,7 +3,7 @@
 # The repository root is the web root. Apache must serve nothing directly except
 # static files in assets/ and themes/. Every other request goes to index.php.
 # Requires: AllowOverride All, mod_rewrite, mod_headers.
-# See docs/plan/02-architecture.md ("Web-root protection").
+# See docs/design.md.
 
 Options -Indexes -MultiViews
 DirectoryIndex index.php

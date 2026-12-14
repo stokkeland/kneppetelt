@@ -16,7 +16,7 @@ use Kneppetelt\Users\UserService;
 
 /**
  * Guest users (people outside the business who sign in to receive sensitive
- * files) and guest lists. See docs/plan/04-auth-and-access.md.
+ * files) and guest lists. See docs/design.md.
  *
  * Every guest is sponsored by a group (decision 8). Admins manage all guests;
  * a group's managers manage the guests and guest lists of that group

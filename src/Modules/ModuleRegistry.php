@@ -11,7 +11,7 @@ use Kneppetelt\Core\Database;
 
 /**
  * Which modules exist and which are switched on.
- * See docs/plan/02-architecture.md ("Module system").
+ * See docs/design.md.
  *
  * - A module listed in config `modules.disabled` is hard-off: admins cannot enable it.
  * - Otherwise the `module_settings` table decides; with no row, the module's

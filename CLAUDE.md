@@ -6,11 +6,13 @@ Guidance for Claude Code (and other contributors) working in this repository.
 
 Kneppetelt is a self-hosted file sharing and receiving web application for small
 businesses: PHP 8.4+, MariaDB, Apache httpd, server-rendered pages. The full design is in
-[docs/plan/](docs/plan/README.md). Decisions are recorded in
-[docs/plan/09-open-questions.md](docs/plan/09-open-questions.md). Read the relevant plan
-document before building a feature, and follow it unless the owner agrees to a change.
+[docs/design.md](docs/design.md), which also records the decisions that still guide the
+code (the original planning documents are in the git history). Read the relevant section
+before building a feature, and follow it unless the owner agrees to a change. Record new
+lasting decisions there too.
 
-Current status: phases 0-6 of the [roadmap](docs/plan/08-roadmap.md) are built: skeleton, local
+Current status: phases 0-6 of the original roadmap are built (see the history in
+[docs/design.md](docs/design.md)): skeleton, local
 users, sign-in with MFA, email, audit log, admin pages, cron, storage (local and Azure Blob),
 spaces, groups, the file browser, chunked uploads, ClamAV scanning, sharing (links,
 guests, lists), receiving (upload requests), Entra ID sign-in (with provisioning rules,
@@ -59,7 +61,7 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
 8. **Times are UTC everywhere** (PHP, database sessions, stored values). Print dates in
    templates only with `$h->datetime()`, which shows them in the viewer's zone. Never format a
    date for display with `date()` or `substr()`.
-9. **Cryptography** follows [docs/plan/06-security.md](docs/plan/06-security.md):
+9. **Cryptography** follows [docs/design.md](docs/design.md#security-and-cryptography):
    - Use only libsodium, `random_bytes`, `password_hash` (Argon2id) and SHA-256/SHA3-256.
      Never write your own crypto.
    - Never log tokens, passwords or file contents.
@@ -108,7 +110,7 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
 | `vendor/` | Committed production libraries | denied |
 | `tools/` | Developer-only Composer project for PHPUnit, PHPStan, PHPCS | denied |
 | `tests/` | PHPUnit tests | denied |
-| `docs/` | Documentation and the plan; `docs/help/` is the user guide shown under /help, `docs/cli/` the CLI guide | denied |
+| `docs/` | Documentation: `design.md` (design and decisions); `docs/help/` is the user guide shown under /help, `docs/cli/` the CLI guide | denied |
 
 The source folder is `src/` rather than `app/`, because `/app/...` is the URL prefix for
 corp pages and a real `app/` folder would collide with it in Apache.

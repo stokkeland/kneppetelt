@@ -7,7 +7,7 @@ namespace Kneppetelt\Auth;
 /**
  * Time-based one-time passwords (RFC 6238): 30-second steps, 6 digits,
  * HMAC-SHA1. SHA-1 is what authenticator apps support; inside HMAC it is not
- * a weakness (see docs/plan/06-security.md).
+ * a weakness (see docs/design.md).
  */
 final class Totp
 {

@@ -17,7 +17,7 @@ use Kneppetelt\Modules\ModuleRegistry;
 use Kneppetelt\Storage\StorageService;
 
 /**
- * Virus scanning of every uploaded file. See docs/plan/05-sharing-and-receiving.md ("Upload safety").
+ * Virus scanning of every uploaded file. See docs/design.md.
  *
  * - Small uploads are scanned before they are stored, so an infected file never
  *   reaches the storage.

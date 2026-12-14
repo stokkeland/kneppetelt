@@ -342,6 +342,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
     (including `AADSTS700027` and `AADSTS700024`)
 - The **Sign-in** admin page explains automatic accounts (domains, groups and role) even
   before a provider is added.
+- `docs/design.md`: one page with the history, principles, architecture, access and
+  classification rules, security and lasting decisions. It replaces the planning documents
+  in `docs/plan/`, which were removed; they remain in the git history.
 
 ### Changed
 

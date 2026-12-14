@@ -21,7 +21,7 @@ use Kneppetelt\Web\FileResponse;
 
 /**
  * What recipients see: /s/{token}. The URL never names a file, folder or
- * space (plan 05); unknown, expired and revoked links all get the same answer.
+ * space; unknown, expired and revoked links all get the same answer.
  */
 final class PublicLinkController
 {

@@ -16,7 +16,7 @@ use Kneppetelt\Mail\Transports\SendGridTransport;
 use Kneppetelt\Modules\ModuleRegistry;
 
 /**
- * Renders, queues and sends email. See docs/plan/05-sharing-and-receiving.md ("Email").
+ * Renders, queues and sends email. See docs/design.md.
  *
  * Every message goes through the `mail_queue` table. `queue()` leaves it for
  * cron; `sendNow()` also tries to deliver it straight away (login codes).

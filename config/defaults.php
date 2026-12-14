@@ -8,7 +8,7 @@
  * file named by the KNEPPETELT_CONFIG environment variable.
  *
  * Values are read in this order: runtime setting (database), then local.php,
- * then this file. See docs/plan/02-architecture.md ("Configuration layers").
+ * then this file. See docs/design.md.
  */
 
 declare(strict_types=1);
@@ -77,7 +77,7 @@ return [
         'default' => 'auto',
     ],
 
-    // Sign-in security. See docs/plan/04-auth-and-access.md.
+    // Sign-in security. See docs/design.md.
     'mfa' => [
         'guest' => [
             // Corp users always need a second step; this applies to guests.
@@ -151,7 +151,7 @@ return [
     ],
 
     // Virus scanning with ClamAV (packages clamav-daemon, clamav-freshclam).
-    // See docs/plan/05-sharing-and-receiving.md ("Upload safety").
+    // See docs/design.md.
     'scan' => [
         // clamd socket: 'unix:///var/run/clamav/clamd.ctl' (Ubuntu) or 'tcp://127.0.0.1:3310'.
         'socket' => 'unix:///var/run/clamav/clamd.ctl',

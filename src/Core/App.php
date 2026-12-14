@@ -14,7 +14,7 @@ use Kneppetelt\Users\UserRepository;
  *
  * Request flow: maintenance check -> installed check -> route -> session and
  * current user -> CSRF check -> handler -> save session -> security headers.
- * See docs/plan/02-architecture.md ("Request flow").
+ * See docs/design.md.
  */
 final class App
 {

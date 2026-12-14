@@ -6,7 +6,7 @@ namespace Kneppetelt\Auth;
 
 /**
  * Password hashing (Argon2id) and the password policy.
- * See docs/plan/06-security.md ("Application crypto choices").
+ * See docs/design.md.
  */
 final class Passwords
 {

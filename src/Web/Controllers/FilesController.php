@@ -23,7 +23,7 @@ use Kneppetelt\Web\FileResponse;
 
 /**
  * The file browser for staff: /app/spaces/{slug}/{folder/path}. Readable,
- * bookmarkable URLs are fine here (corp users only, plan 05). A path that
+ * bookmarkable URLs are fine here (corp users only). A path that
  * names a file downloads it.
  */
 final class FilesController

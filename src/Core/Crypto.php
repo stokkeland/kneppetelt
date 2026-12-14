@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kneppetelt\Core;
 
 /**
- * Application cryptography. See docs/plan/06-security.md.
+ * Application cryptography. See docs/design.md.
  *
  * - Secrets at rest: XChaCha20-Poly1305 (libsodium AEAD) with the 256-bit app key.
  * - Token lookup: HMAC-SHA3-256 keyed with the 256-bit pepper, so a database

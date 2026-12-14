@@ -18,7 +18,7 @@ use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 
 /**
- * Local login: password, then second factor. See docs/plan/04-auth-and-access.md.
+ * Local login: password, then second factor. See docs/design.md.
  *
  * Defences: Argon2id, equal timing for unknown accounts, per-IP and
  * per-account rate limits, account lockout with doubling back-off, generic

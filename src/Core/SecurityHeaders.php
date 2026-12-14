@@ -6,7 +6,7 @@ namespace Kneppetelt\Core;
 
 /**
  * Security headers added to every response PHP sends.
- * See docs/plan/02-architecture.md ("Web-root protection").
+ * See docs/design.md.
  */
 final class SecurityHeaders
 {

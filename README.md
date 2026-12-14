@@ -19,11 +19,11 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 > - sign-in with Microsoft Entra ID, automatic accounts by domain, and break-glass accounts
 > - personal API tokens, and command-line equivalents of the main admin and staff actions
 >
-> All roadmap phases are built; version 1.0 has not been tagged yet. The plan is in [docs/plan/](docs/plan/README.md), and the
-> build order is in the [roadmap](docs/plan/08-roadmap.md). Progress is in
+> All roadmap phases are built; version 1.0 has not been tagged yet. The design, its history and the
+> decisions behind it are in [docs/design.md](docs/design.md). Progress is in
 > [CHANGELOG.md](CHANGELOG.md).
 
-## Planned features
+## Features
 
 - **Sharing with anyone, at the right level of trust**
   - Staff share with other staff through groups and shared spaces.
@@ -50,10 +50,12 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 - **Light and dark themes**, plus custom CSS and branding.
 - **Command-line tool** that can do everything the admin UI can, plus maintenance tasks
   run by cron.
-- **Post-quantum ready.** HTTPS uses hybrid ML-KEM key exchange, and the app's own
-  cryptography is symmetric only.
+- **File expiry.** Files expire after 60 days by default, with warnings first. Spaces and
+  people can choose longer, or never.
+- **Post-quantum ready.** HTTPS uses hybrid ML-KEM key exchange, and the app protects data
+  with symmetric cryptography only.
 
-## Requirements (planned)
+## Requirements
 
 - Ubuntu 26.04 or newer
 - Apache httpd 2.4 with PHP-FPM, PHP 8.4 or newer
@@ -82,8 +84,7 @@ in Kneppetelt unless your compliance and security officers have approved it.
 
 | Document | Contents |
 |----------|----------|
-| [Planning documents](docs/plan/README.md) | Architecture, data model, security, operations and roadmap |
-| [Decision log](docs/plan/09-open-questions.md) | Design decisions and the reasons for them |
+| [Design](docs/design.md) | History, principles, architecture, access and classification rules, security, and the decisions behind them |
 | [INSTALL.md](INSTALL.md) | Installing on Ubuntu with Apache, MariaDB and ClamAV |
 | [Entra ID setup](docs/entra-id-setup.md) | Single sign-on with Microsoft Entra ID, automatic accounts, break-glass |
 | [User guide](docs/help/README.md) | How to use the website, for visitors, guests, staff and administrators. The site shows these pages under **Help**. |

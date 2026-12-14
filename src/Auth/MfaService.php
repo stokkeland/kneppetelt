@@ -16,7 +16,7 @@ use Kneppetelt\Users\User;
 
 /**
  * Second factors for local accounts: authenticator app (TOTP), emailed code,
- * and one-time recovery codes. See docs/plan/04-auth-and-access.md ("MFA").
+ * and one-time recovery codes. See docs/design.md.
  *
  * Email codes need no enrollment. Break-glass accounts may not use them: a
  * mailbox may be down (or compromised) exactly when break-glass is needed.
@@ -42,7 +42,7 @@ final class MfaService
     public function isRequired(User $user): bool
     {
         if ($user->isCorp() || $user->breakGlass) {
-            return true; // Not configurable for corp users (plan 04).
+            return true; // Not configurable for corp users (docs/design.md).
         }
 
         return $user->mfaRequired ?? (bool) $this->settings->get('mfa.guest.required', true);

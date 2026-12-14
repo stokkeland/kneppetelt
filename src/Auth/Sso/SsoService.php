@@ -20,7 +20,7 @@ use Kneppetelt\Users\UserRepository;
 /**
  * Sign-in through an identity provider, and what happens after it: find the
  * linked user, link by email, or create a staff account from a provisioning
- * rule. See the flow chart in docs/plan/04-auth-and-access.md.
+ * rule. See the flow chart in docs/design.md.
  *
  * Safeguards: the tenant is checked on every token; domains are matched on
  * the UPN, never the editable email claim; rules only ever create staff, and
