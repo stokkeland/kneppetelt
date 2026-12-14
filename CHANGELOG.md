@@ -320,6 +320,8 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Fixed
 
+- Admins got "403 Access denied" on **Guests** before any group existed. The page now opens
+  and explains that a group is needed first, with a link to Groups.
 - `check` warned that the clock was not synchronized on servers that keep time with chrony,
   ntpd or a cloud provider's agent instead of systemd-timesyncd. It now asks `timedatectl`,
   which reports the sync state whichever time service is used.

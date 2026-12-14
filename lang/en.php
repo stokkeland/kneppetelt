@@ -692,6 +692,8 @@ return [
     'guests.title' => 'Guests',
     'guests.intro' => 'Guests are people outside the business who sign in to receive confidential files. Each guest belongs to a group, whose managers look after them.',
     'guests.invite' => 'Invite a guest',
+    'guests.need_group' => 'Create a group first. Every guest belongs to a group, whose managers look after them; there are no groups yet.',
+    'guests.create_group' => 'Go to Groups',
     'guests.invite_button' => 'Invite',
     'guests.group' => 'Group',
     'guests.created' => '{email} has been invited.',

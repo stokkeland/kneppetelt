@@ -25,7 +25,9 @@ final class PeopleController
         $user = $this->staff($request, $app);
         $guests = $app->services->get(GuestService::class);
         $groups = $guests->manageableGroups($user);
-        if ($groups === []) {
+        // Managers of no group have no guests to look after. Admins always get the
+        // page: before any group exists, it explains that one is needed first.
+        if ($groups === [] && !$user->isAdmin()) {
             throw HttpException::status(403);
         }
 
