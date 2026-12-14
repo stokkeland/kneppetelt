@@ -67,9 +67,12 @@ On the space's page you can:
 ## Re-read files from storage
 
 If files were changed directly in the storage, for example copied in by a server
-administrator, select **Re-read files from storage** under **Maintenance**:
+administrator or delivered over SFTP (see [Adding files by SFTP](admin-sftp.md)), select
+**Re-read files from storage** under **Maintenance**:
 - New files are added to the list and virus-scanned.
 - Missing files go to the trash.
 - Files whose size changed are scanned again.
 
-Files with names the system cannot use are skipped and counted.
+Files with names the system cannot use are skipped and listed. Files changed in the last 5
+minutes, or with temporary upload names such as `.filepart`, are left for the next run,
+because they may still be uploading.

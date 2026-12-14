@@ -98,6 +98,8 @@ final class FilesController
             'crumbs' => $crumbs,
             'rows' => $rows,
             'canUpload' => $policy->can($user, Policy::UPLOAD, $space, $item),
+            'canPickUp' => $space->externalUploads && $policy->can($user, Policy::PICK_UP, $space, null),
+            'pickUp' => $this->takePickUpResult($app, $request, $space->id),
             'seesAll' => $policy->seesAll($user, $space),
             'roles' => $policy->roles($user, $space),
             'used' => $app->services->get(SpaceRepository::class)->usedBytes($space),
@@ -105,6 +107,36 @@ final class FilesController
             'chunkBytes' => (int) $app->settings->get('uploads.chunk_bytes', 8 * 1024 * 1024),
             'maxBytes' => (int) $app->settings->get('uploads.max_file_bytes', 10 * 1024 ** 3),
         ]);
+    }
+
+    /** @return array<string, mixed>|null the last pick-up result for this space, once */
+    private function takePickUpResult(App $app, Request $request, int $spaceId): ?array
+    {
+        $session = $app->session($request);
+        $result = $session->get('pickup_result');
+        if (!is_array($result) || ($result['space'] ?? null) !== $spaceId) {
+            return null;
+        }
+        $session->remove('pickup_result');
+
+        return $result;
+    }
+
+    /** POST /app/spaces/{slug}/pick-up: managers pick up files added over SFTP. */
+    public function pickUp(Request $request, App $app): Response
+    {
+        $user = $app->requireUser($request);
+        $space = $this->space($request, $app, $user);
+        $session = $app->session($request);
+        try {
+            $result = $app->services->get(\Kneppetelt\Files\SpaceService::class)->pickUp($user, $space, $app->actor($request));
+            // Shown once, on the next page.
+            $session->set('pickup_result', ['space' => $space->id] + $result);
+        } catch (UserError $e) {
+            $session->flash('error', $e->key, $e->params);
+        }
+
+        return $app->redirect('/app/spaces/' . $space->slug);
     }
 
     public function createFolder(Request $request, App $app): Response

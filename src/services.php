@@ -179,6 +179,7 @@ return static function (Container $c, App $app): void {
             $c->get(AuditLog::class),
             $app->settings,
             $c->get(Mailer::class),
+            $c->get(Policy::class),
         );
         $spaces->onBecameSensitive(static fn (\Kneppetelt\Files\Space $space) => $c->get(LinkService::class)->spaceBecameSensitive($space));
 

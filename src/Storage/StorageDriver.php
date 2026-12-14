@@ -48,7 +48,9 @@ interface StorageDriver
     /**
      * Everything under $prefix, recursively. Keys are full keys (with the prefix).
      *
-     * @return iterable<array{key: string, size: int, isFolder: bool}>
+     * "modified" is the last change as a Unix time, when the storage knows it.
+     *
+     * @return iterable<array{key: string, size: int, isFolder: bool, modified?: int}>
      */
     public function listTree(string $prefix): iterable;
 }

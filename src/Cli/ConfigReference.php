@@ -59,6 +59,11 @@ final class ConfigReference
         ],
         'spaces.default_quota_bytes' => ['Quota suggested for a new space, in bytes.'],
         'spaces.quota_warning_percents' => ['How full a space is when its managers and the admins are warned by email.'],
+        'spaces.pickup_settle_seconds' => [
+            'Re-reading a space (and "Pick up new files") leaves alone files changed within this many seconds, because an upload '
+            . 'in progress, for example over SFTP, keeps touching its file. Raise it if your transfers pause for longer.',
+            'docs/sftp-setup.md',
+        ],
         'scan.socket' => [
             'How to reach ClamAV (clamd): "unix:///var/run/clamav/clamd.ctl" on Ubuntu, or "tcp://127.0.0.1:3310".',
             'INSTALL.md section 6',

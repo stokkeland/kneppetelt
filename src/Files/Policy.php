@@ -28,10 +28,13 @@ use Kneppetelt\Users\User;
  * | share (links)   | -      | own        | all         | all     | all   |
  * | manage others'  | -      | -          | -           | yes     | yes   |
  * |   links         |        |            |             |         |       |
+ * | pick up SFTP    | -      | -          | -           | yes (3) | yes   |
+ * |   files         |        |            |             |         |       |
  *
  * (1) at the space root or into the user's own folders.
  * "Own" also covers files received through the user's own upload requests.
  * (2) rename, move away, delete.
+ * (3) only in spaces marked for external uploads (SpaceService::pickUp).
  */
 final class Policy
 {
@@ -44,6 +47,8 @@ final class Policy
     public const TRASH = 'trash';
     public const SHARE = 'share';
     public const MANAGE_LINKS = 'manage_links';
+    /** Pick up files added to the space's folder from outside (SFTP). Managers and admins. */
+    public const PICK_UP = 'pick_up';
 
     /** @var array<string, list<string>> cache of roles per "user:space" */
     private array $roles = [];
@@ -114,7 +119,7 @@ final class Policy
             self::LIST, self::VIEW => $full || $viewer || ($ownedOnly && ($item === null || $own)),
             self::UPLOAD => $full || ($ownedOnly && ($item === null || $own)),
             self::MODIFY, self::RAISE, self::SHARE => $item !== null && ($full || ($ownedOnly && $own)),
-            self::MANAGE_LINKS => in_array('manager', $roles, true),
+            self::MANAGE_LINKS, self::PICK_UP => in_array('manager', $roles, true),
             // No item: may open the trash list (owned_only users then see only their own).
             self::TRASH => $full || ($ownedOnly && ($item === null || $own)),
             self::LOWER => in_array('manager', $roles, true),

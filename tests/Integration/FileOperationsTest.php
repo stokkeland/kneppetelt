@@ -194,10 +194,17 @@ final class FileOperationsTest extends FilesTestCase
         unlink($this->storageRoot . '/std/gone.txt');
         // Decomposed Unicode (NFD): the app only accepts names it would have produced itself (NFC).
         file_put_contents($this->storageRoot . "/std/A\u{030A}.txt", 'x');
+        // Settled: written more than spaces.pickup_settle_seconds ago.
+        foreach (['Dropped/new.txt', 'kept.txt', "A\u{030A}.txt"] as $file) {
+            touch($this->storageRoot . '/std/' . $file, time() - 600);
+        }
 
         $stats = $this->app->services->get(SpaceService::class)->reindex($this->standard, Actor::cli());
 
-        $this->assertSame(['added' => 2, 'removed' => 1, 'changed' => 1, 'skipped' => 1], $stats);
+        $this->assertSame(['added' => 2, 'removed' => 1, 'changed' => 1, 'skipped' => 1, 'waiting' => 0], array_intersect_key($stats, array_flip([
+            'added', 'removed', 'changed', 'skipped', 'waiting',
+        ])));
+        $this->assertSame(["A\u{030A}.txt"], $stats['skipped_names']);
         $items = $this->app->services->get(ItemRepository::class);
         $this->assertSame('pending', $items->find($kept->id)?->scanStatus);
         $this->assertTrue($items->find($gone->id)?->isDeleted());
@@ -210,5 +217,45 @@ final class FileOperationsTest extends FilesTestCase
             'name' => 'Inner', 'slug' => 'inner', 'description' => '', 'storage_id' => $storage['id'],
             'root_path' => 'std/inner', 'kind' => 'share', 'classification' => 'standard', 'quota_gb' => '',
         ], Actor::cli()));
+    }
+
+    public function testFilesStillArrivingAreLeftForLater(): void
+    {
+        $root = $this->storageRoot . '/std/';
+        file_put_contents($root . 'big.iso', 'still being written');
+        file_put_contents($root . 'video.mp4.filepart', 'partial');
+        file_put_contents($root . '.hidden-upload', 'partial');
+        file_put_contents($root . 'done.pdf', 'finished');
+        touch($root . 'video.mp4.filepart', time() - 600);
+        touch($root . 'done.pdf', time() - 600);
+        $spaces = $this->app->services->get(SpaceService::class);
+
+        $stats = $spaces->reindex($this->standard, Actor::cli());
+        $this->assertSame(1, $stats['added']);
+        $this->assertSame(3, $stats['waiting']);
+        $this->assertContains('big.iso', $stats['waiting_names']);
+        $items = $this->app->services->get(ItemRepository::class);
+        $this->assertNull($items->childByName($this->standard->id, null, 'big.iso'));
+
+        // Once the transfer has finished (no change for a while), it is picked up.
+        touch($root . 'big.iso', time() - 600);
+        $this->assertSame(1, $spaces->reindex($this->standard, Actor::cli())['added']);
+        $this->assertSame('pending', $items->childByName($this->standard->id, null, 'big.iso')?->scanStatus);
+    }
+
+    public function testOnlyManagersPickUpAndOnlyInMarkedSpaces(): void
+    {
+        $spaces = $this->app->services->get(SpaceService::class);
+        file_put_contents($this->storageRoot . '/std/sftp.txt', 'x');
+        touch($this->storageRoot . '/std/sftp.txt', time() - 600);
+
+        $this->expectUserError('files.error.forbidden', fn () => $spaces->pickUp($this->users['manager'], $this->standard, Actor::cli()));
+        $spaces->setExternalUploads($this->standard, true, Actor::cli());
+        $space = $this->app->services->get(\Kneppetelt\Files\SpaceRepository::class)->find($this->standard->id);
+        $this->assertNotNull($space);
+        $this->assertTrue($space->externalUploads);
+
+        $this->expectUserError('files.error.forbidden', fn () => $spaces->pickUp($this->users['contributor'], $space, Actor::cli()));
+        $this->assertSame(1, $spaces->pickUp($this->users['manager'], $space, Actor::user($this->users['manager']))['added']);
     }
 }

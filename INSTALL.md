@@ -515,7 +515,9 @@ Sign in at `https://files.example.com/` with the administrator account, then:
    sensitive, and a quota. Then give the group access on the space's page.
 4. **Administration → Users → New user** for each staff member. They get an invitation
    email (once email is set up) to choose a password.
-5. Optional: **Administration → Sign-in** for single sign-on with Microsoft Entra ID, and
+5. Optional: receiving large files over SFTP straight into a space. See
+   [docs/sftp-setup.md](docs/sftp-setup.md).
+6. Optional: **Administration → Sign-in** for single sign-on with Microsoft Entra ID, and
    automatic accounts by domain. Follow [docs/entra-id-setup.md](docs/entra-id-setup.md),
    which also covers break-glass accounts and turning off passwords for staff.
 

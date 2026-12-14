@@ -3,11 +3,14 @@
  * File browser: one folder of a space.
  *
  * @var \Kneppetelt\Core\ViewHelpers $h
+ * @var callable(string, array<string, mixed>=): string $partial
  * @var \Kneppetelt\Files\Space $space
  * @var \Kneppetelt\Files\Item|null $folder
  * @var list<array{name: string, url: string}> $crumbs
  * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool, canShare: bool}> $rows
  * @var bool $canUpload
+ * @var bool $canPickUp
+ * @var array<string, mixed>|null $pickUp result of the last "Pick up new files"
  * @var bool $seesAll
  * @var list<string> $roles
  * @var int $used
@@ -44,9 +47,18 @@ $spaceUrl = '/app/spaces/' . $space->slug;
             <button type="submit"><?= $h->t('share.selected') ?></button>
         </form>
 <?php endif ?>
+<?php if ($canPickUp) : ?>
+        <form method="post" action="<?= $h->url($spaceUrl . '/pick-up') ?>" data-confirm="<?= $h->t('files.pickup_confirm') ?>">
+            <?= $h->csrf() ?>
+            <button type="submit" class="button--secondary" title="<?= $h->t('files.pickup_help') ?>"><?= $h->t('files.pickup') ?></button>
+        </form>
+<?php endif ?>
         <a class="button button--secondary" href="<?= $h->url('/app/trash/' . $space->slug) ?>"><?= $h->t('files.trash') ?></a>
     </div>
 </div>
+<?php if (is_array($pickUp)) : ?>
+<?= $partial('partials/pickup_result', ['result' => $pickUp]) ?>
+<?php endif ?>
 
 <?php if ($canUpload) : ?>
 <section class="card upload-panel" id="upload-panel"

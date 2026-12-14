@@ -144,6 +144,10 @@ return [
         // 20 GB
         'default_quota_bytes' => 20 * 1024 ** 3,
         'quota_warning_percents' => [80, 95],
+        // "Re-read files from storage" and "Pick up new files" leave alone files changed
+        // within this many seconds: an upload in progress (for example over SFTP) keeps
+        // touching its file. Also skipped: temporary names such as .filepart and .part.
+        'pickup_settle_seconds' => 300,
     ],
 
     // Virus scanning with ClamAV (packages clamav-daemon, clamav-freshclam).

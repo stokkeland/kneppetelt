@@ -20,6 +20,8 @@ final class Space
         public readonly ?int $quotaBytes,
         public readonly ?int $quotaWarnedPercent,
         public readonly ?string $archivedAt,
+        /** Files are also added to its folder from outside, e.g. over SFTP. */
+        public readonly bool $externalUploads = false,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class Space
             $row['quota_bytes'] === null ? null : (int) $row['quota_bytes'],
             $row['quota_warned_percent'] === null ? null : (int) $row['quota_warned_percent'],
             $row['archived_at'] === null ? null : (string) $row['archived_at'],
+            (bool) ($row['external_uploads'] ?? false),
         );
     }
 

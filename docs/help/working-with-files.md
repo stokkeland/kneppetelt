@@ -48,6 +48,14 @@ Each row has an **Actions** menu. You see only the actions your role allows.
 Some moves are refused because of the sensitive-file rules. For example, nothing sensitive
 can move into a standard space.
 
+## Files added by SFTP
+
+Some spaces also receive files over SFTP, which suits very large transfers. In those
+spaces, **managers** see a **Pick up new files** button at the top:
+- It adds what has arrived, and the new files are virus-scanned like any upload.
+- Files still being transferred are listed as *still arriving*. Pick up again once the
+  transfer is done.
+
 ## Trash
 
 Deleted items go to the space's **Trash** (the link at the top of the space). From there
