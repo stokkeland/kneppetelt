@@ -320,6 +320,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Fixed
 
+- The **Actions** menu in the file browser was cut off at the bottom of the file list,
+  which was easy to see with only one or two files. Tables kept their rounded corners by
+  hiding anything that stuck out; they now round the corner cells instead.
 - Admins got "403 Access denied" on **Guests** before any group existed. The page now opens
   and explains that a group is needed first, with a link to Groups.
 - `check` warned that the clock was not synchronized on servers that keep time with chrony,
