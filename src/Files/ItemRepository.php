@@ -142,8 +142,8 @@ final class ItemRepository
         $this->db->execute(
             'INSERT INTO items (uuid, space_id, parent_id, name, is_folder, storage_key, size, mime_type, sha256,
                 uploaded_by_user_id, received_for_user_id, received_via_request_id, received_from_recipient_id,
-                classification, scan_status, scan_detail, scanned_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+                classification, scan_status, scan_detail, scanned_at, expires_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? IS NULL, NULL, UTC_TIMESTAMP()), ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
             [
                 Crypto::uuid(),
                 $values['space_id'],
@@ -162,6 +162,7 @@ final class ItemRepository
                 $values['scan_status'] ?? null,
                 $values['scan_detail'] ?? null,
                 in_array($values['scan_status'] ?? null, ['clean', 'infected'], true) ? 1 : null,
+                $values['expires_at'] ?? null,
             ],
         );
 
@@ -172,7 +173,7 @@ final class ItemRepository
     public function update(int $id, array $values): void
     {
         $allowed = ['space_id', 'parent_id', 'name', 'storage_key', 'size', 'mime_type', 'sha256', 'classification',
-            'scan_status', 'scan_detail', 'scanned_at', 'deleted_at', 'deleted_by_user_id'];
+            'scan_status', 'scan_detail', 'scanned_at', 'deleted_at', 'deleted_by_user_id', 'expires_at', 'expiry_warned_at'];
         $sets = [];
         $params = [];
         foreach ($values as $column => $value) {

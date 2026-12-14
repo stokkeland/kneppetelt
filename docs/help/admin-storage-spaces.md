@@ -39,6 +39,12 @@ Under **Spaces → New space**:
 | **Classification** | **Standard**, or **Sensitive** for confidential material. See the help page on sensitive files, and the warning below. |
 | **Quota (GB)** | Optional size limit. The space's managers and the administrators are warned at 80% and 95%. |
 
+On the space's page, after it is created, **Files expire after (days)** sets how long new
+files last here. Leave it empty for the site default (Settings → Retention), or enter 0 to
+keep files forever, for example in an archive space. The command
+`bin/kneppetelt space:expiry SLUG never --existing` also applies this to the files already
+in the space.
+
 > **Not for regulated or classified data.** The *sensitive* classification adds stricter
 > sharing rules and limits inside this application. It does **not** make the application
 > suitable for classified information, or for data that must meet regulatory standards:

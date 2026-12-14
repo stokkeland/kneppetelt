@@ -63,6 +63,7 @@ final class FileCommand implements Command
                     $rows[] = [
                         'name' => $item->name, 'folder' => $item->isFolder, 'size' => $item->size,
                         'scan' => $item->scanStatus, 'modified' => $item->createdAt, 'id' => $item->uuid,
+                        'expires' => $item->isFolder ? null : ($item->expiresAt ?? 'never'),
                     ];
                 }
                 if ($input->flag('json')) {
@@ -70,9 +71,10 @@ final class FileCommand implements Command
                 } else {
                     foreach ($rows as $row) {
                         $output->line(sprintf(
-                            '%-10s %10s  %s',
+                            '%-10s %10s  %-10s  %s',
                             $row['folder'] ? 'folder' : $row['scan'],
                             $row['folder'] ? '' : UploadService::formatBytes($row['size']),
+                            $row['folder'] ? '' : substr((string) $row['expires'], 0, 10),
                             $row['name'] . ($row['folder'] ? '/' : ''),
                         ));
                     }

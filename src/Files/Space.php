@@ -22,6 +22,8 @@ final class Space
         public readonly ?string $archivedAt,
         /** Files are also added to its folder from outside, e.g. over SFTP. */
         public readonly bool $externalUploads = false,
+        /** Days until a new file expires here; null = the site default, 0 = never. */
+        public readonly ?int $defaultExpiryDays = null,
     ) {
     }
 
@@ -42,6 +44,7 @@ final class Space
             $row['quota_warned_percent'] === null ? null : (int) $row['quota_warned_percent'],
             $row['archived_at'] === null ? null : (string) $row['archived_at'],
             (bool) ($row['external_uploads'] ?? false),
+            isset($row['default_expiry_days']) ? (int) $row['default_expiry_days'] : null,
         );
     }
 

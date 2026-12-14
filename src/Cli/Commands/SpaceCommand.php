@@ -42,7 +42,13 @@ final class SpaceCommand implements Command
               php bin/kneppetelt space:create SLUG --name="NAME" --storage="STORAGE NAME"
                     [--kind=share|inbox] [--classification=standard|sensitive] [--quota-gb=N] [--root=PATH]
               php bin/kneppetelt space:grant SLUG GROUP
+              php bin/kneppetelt space:expiry SLUG DAYS|never|default [--existing]
               php bin/kneppetelt space:reindex SLUG
+
+            space:expiry sets how long new files in the space last: a number of days,
+            "never", or "default" (the site setting items.default_expiry_days). With
+            --existing it also gives every file already in the space that expiry,
+            counted from now: for example `space:expiry archive never --existing`.
 
             space:reindex compares a space with its folder in the storage: files added
             there are listed (and virus-scanned by cron), missing files go to the trash,
@@ -131,6 +137,31 @@ final class SpaceCommand implements Command
                     'quota_gb' => (string) ($input->option('quota-gb') ?? ''),
                 ], $acting->actor);
                 $output->success("Space created: {$space->slug}");
+
+                return 0;
+
+            case 'expiry':
+                $space = Acting::must($spaces->findBySlug((string) $input->argument(1, '')), 'files.error.not_found');
+                $value = strtolower((string) $input->argument(2, ''));
+                $days = match (true) {
+                    $value === 'never' => '0',
+                    $value === 'default' => '',
+                    ctype_digit($value) => $value,
+                    default => throw new UserError('space.error.expiry'),
+                };
+                $service = $app->services->get(SpaceService::class);
+                $service->update($space, [
+                    'name' => $space->name, 'description' => (string) $space->description, 'classification' => $space->classification,
+                    'quota_gb' => $space->quotaBytes === null ? '' : (string) round($space->quotaBytes / 1024 ** 3, 4),
+                    'reason' => '', 'expiry_days' => $days,
+                ], $acting->actor);
+                $what = $days === '' ? 'use the site default' : ($days === '0' ? 'never expire' : "expire after {$days} days");
+                $output->success("{$space->slug}: new files {$what}.");
+                if ($input->flag('existing')) {
+                    $effective = $days === '' ? (int) $app->settings->get('items.default_expiry_days', 60) : (int) $days;
+                    $count = $service->applyExpiryToExisting($space, $effective, $acting->actor);
+                    $output->success("{$count} existing files now " . ($effective === 0 ? 'never expire.' : "expire in {$effective} days."));
+                }
 
                 return 0;
 

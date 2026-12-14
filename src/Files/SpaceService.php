@@ -87,10 +87,11 @@ final class SpaceService
     }
 
     /**
-     * Changes name, description, classification and quota. Lowering the
-     * classification needs a reason (plan 05).
+     * Changes name, description, classification, quota and the default file
+     * expiry. Lowering the classification needs a reason (plan 05).
      *
-     * @param array{name: string, description: string, classification: string, quota_gb: string, reason: string} $input
+     * @param array{name: string, description: string, classification: string, quota_gb: string, reason: string,
+     *     expiry_days?: string} $input
      */
     public function update(Space $space, array $input, Actor $actor): Space
     {
@@ -108,6 +109,17 @@ final class SpaceService
         ) {
             if ($values[$key] !== $old) {
                 $changes[$key] = ['from' => $old, 'to' => $values[$key]];
+            }
+        }
+        if (array_key_exists('expiry_days', $input)) {
+            // '' = the site default; 0 = never; otherwise days.
+            $raw = trim($input['expiry_days']);
+            if ($raw !== '' && (!ctype_digit($raw) || (int) $raw > ExpiryService::MAX_DAYS)) {
+                throw new UserError('space.error.expiry');
+            }
+            $expiry = $raw === '' ? null : (int) $raw;
+            if ($expiry !== $space->defaultExpiryDays) {
+                $changes['default_expiry_days'] = ['from' => $space->defaultExpiryDays, 'to' => $expiry];
             }
         }
         if ($changes === []) {
@@ -221,6 +233,7 @@ final class SpaceService
                     'size' => $entry['size'],
                     'mime_type' => $entry['isFolder'] ? null : 'application/octet-stream',
                     'scan_status' => $entry['isFolder'] ? null : 'pending',
+                    'expires_at' => $entry['isFolder'] ? null : Expiry::forNewFile($space, $this->settings),
                 ]);
                 $stats['added']++;
             } elseif (!$item->isFolder && $item->size !== $entry['size']) {
@@ -266,6 +279,23 @@ final class SpaceService
         }
 
         return $this->reindex($space, $actor);
+    }
+
+    /**
+     * Gives every live file in $space a new expiry: $days from now, or never (0).
+     * For admins, e.g. to keep an archive space's existing files after the upgrade
+     * that introduced expiry. Returns how many files changed.
+     */
+    public function applyExpiryToExisting(Space $space, int $days, Actor $actor): int
+    {
+        $expires = $days === 0 ? null : gmdate('Y-m-d H:i:s', time() + min($days, ExpiryService::MAX_DAYS) * 86400);
+        $count = $this->db->execute(
+            'UPDATE items SET expires_at = ?, expiry_warned_at = NULL WHERE space_id = ? AND is_folder = 0 AND deleted_at IS NULL',
+            [$expires, $space->id],
+        );
+        $this->audit->record($actor, 'space.expiry_applied', 'space', $space->uuid, ['days' => $days, 'files' => $count]);
+
+        return $count;
     }
 
     /** Admins mark a space whose folder also receives files from outside, such as over SFTP. */

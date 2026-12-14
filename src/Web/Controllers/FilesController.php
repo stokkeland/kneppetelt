@@ -79,6 +79,8 @@ final class FilesController
 
         $sharing = $app->services->get(\Kneppetelt\Modules\ModuleRegistry::class)->isEnabled('feature.sharing');
         $folderUrl = '/app/spaces/' . $space->slug . ($item === null ? '' : '/' . $this->encodePath($files->pathOf($item)));
+        [$sort, $dir] = self::sortOrder($request);
+        $children = self::sorted($children, $sort, $dir);
         $rows = [];
         foreach ($children as $child) {
             $rows[] = [
@@ -88,6 +90,10 @@ final class FilesController
                 'canShare' => $sharing && !$child->isFolder && $child->isReleased() && $policy->can($user, Policy::SHARE, $space, $child),
                 'canRaise' => $child->classification !== 'sensitive' && !$space->isSensitive() && $policy->can($user, Policy::RAISE, $space, $child),
                 'canLower' => $child->classification === 'sensitive' && $policy->can($user, Policy::LOWER, $space, $child),
+                // Taking "never" away from someone else's file is for managers (ExpiryService).
+                'canExpiry' => !$child->isFolder && $policy->can($user, Policy::MODIFY, $space, $child)
+                    && ($child->expiresAt !== null || $child->uploadedBy === $user->id || $child->receivedFor === $user->id
+                        || $policy->can($user, Policy::LOWER, $space, $child)),
             ];
         }
 
@@ -98,6 +104,10 @@ final class FilesController
             'crumbs' => $crumbs,
             'rows' => $rows,
             'canUpload' => $policy->can($user, Policy::UPLOAD, $space, $item),
+            'sort' => $sort,
+            'dir' => $dir,
+            'folderUrl' => $folderUrl,
+            'warnDays' => max(1, (int) $app->settings->get('items.expiry_warning_days', 7)),
             'canPickUp' => $space->externalUploads && $policy->can($user, Policy::PICK_UP, $space, null),
             'pickUp' => $this->takePickUpResult($app, $request, $space->id),
             'seesAll' => $policy->seesAll($user, $space),
@@ -107,6 +117,44 @@ final class FilesController
             'chunkBytes' => (int) $app->settings->get('uploads.chunk_bytes', 8 * 1024 * 1024),
             'maxBytes' => (int) $app->settings->get('uploads.max_file_bytes', 10 * 1024 ** 3),
         ]);
+    }
+
+    /** @return array{0: string, 1: string} the list order from ?sort=&dir= */
+    private static function sortOrder(Request $request): array
+    {
+        $sort = $request->queryValue('sort');
+        $sort = in_array($sort, ['name', 'size', 'changed', 'expires'], true) ? $sort : 'name';
+        $dir = $request->queryValue('dir') === 'desc' ? 'desc' : 'asc';
+
+        return [$sort, $dir];
+    }
+
+    /**
+     * Folders first, then files in the chosen order. "Never expires" sorts after every date.
+     *
+     * @param list<\Kneppetelt\Files\Item> $items
+     * @return list<\Kneppetelt\Files\Item>
+     */
+    private static function sorted(array $items, string $sort, string $dir): array
+    {
+        usort($items, static function ($a, $b) use ($sort, $dir): int {
+            if ($a->isFolder !== $b->isFolder) {
+                return $a->isFolder ? -1 : 1;
+            }
+            $cmp = match ($sort) {
+                'size' => $a->size <=> $b->size,
+                'changed' => $a->updatedAt <=> $b->updatedAt,
+                'expires' => [$a->expiresAt === null, $a->expiresAt] <=> [$b->expiresAt === null, $b->expiresAt],
+                default => 0,
+            };
+            if ($cmp === 0) {
+                $cmp = strnatcasecmp($a->name, $b->name);
+            }
+
+            return $dir === 'desc' ? -$cmp : $cmp;
+        });
+
+        return $items;
     }
 
     /** @return array<string, mixed>|null the last pick-up result for this space, once */
@@ -155,7 +203,7 @@ final class FilesController
         return $this->backToFolder($app, $files, $space, $parent);
     }
 
-    /** rename, move, copy, delete, restore, sensitive, standard */
+    /** rename, move, copy, delete, restore, sensitive, standard, expiry */
     public function action(Request $request, App $app): Response
     {
         $user = $app->requireUser($request);
@@ -199,6 +247,12 @@ final class FilesController
                 case 'standard':
                     $files->setClassification($user, $item, false, $request->input('reason'), $actor);
                     $session->flash('success', 'files.marked_standard');
+                    break;
+                case 'expiry':
+                    $never = $request->input('never') === '1';
+                    $app->services->get(\Kneppetelt\Files\ExpiryService::class)
+                        ->setExpiry($user, $item, $never ? null : $request->input('date'), $actor);
+                    $session->flash('success', $never ? 'files.expiry_never_saved' : 'files.expiry_saved');
                     break;
                 default:
                     throw HttpException::status(404);

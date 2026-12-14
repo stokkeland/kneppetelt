@@ -165,6 +165,11 @@ return [
     ],
 
     'items' => [
+        // Days until a new file expires and moves to the trash; 0 = never. Spaces can
+        // set their own default, and people can change a file's date or keep it forever.
+        'default_expiry_days' => 60,
+        // Days before expiry that the uploader (or the space's managers) are warned by email.
+        'expiry_warning_days' => 7,
         // Days deleted files stay in the trash before they are removed for good.
         'trash_days' => 30,
     ],
