@@ -43,7 +43,11 @@ sign-on with less to go wrong.
 ## 1. Register the application
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to
-   **Identity → Applications → App registrations → New registration**.
+   **Entra ID → App registrations → New registration**.
+
+   > Microsoft renames and moves these menus from time to time. If a path in this guide does
+   > not match, use the search box at the top of the admin center (for example *App
+   > registrations* or *Enterprise apps*).
 2. **Name:** for example `Kneppetelt`. Users see it on Microsoft's sign-in and consent
    pages.
 3. **Supported account types:** *Accounts in this organizational directory only (Single
@@ -83,7 +87,7 @@ consent one by one.
 ### Optional: limit who can sign in
 
 By default, anyone in the tenant can use the app. To limit it to certain people:
-1. Under **Enterprise applications → Kneppetelt → Properties**, set **Assignment required?**
+1. Under **Entra ID → Enterprise apps → Kneppetelt → Properties**, set **Assignment required?**
    to **Yes**.
 2. Under **Users and groups**, add the users or groups who may sign in.
 
@@ -146,7 +150,7 @@ If a user belongs to more than 200 groups, Entra leaves the list out of the toke
 and records `groups_overage` in the audit log. Either create their account by hand, or
 use **Groups assigned to the application** instead of **Security groups**:
 1. Tick **Groups assigned to the application**.
-2. Under **Enterprise applications → Kneppetelt → Users and groups**, assign the group.
+2. Under **Entra ID → Enterprise apps → Kneppetelt → Users and groups**, assign the group.
 
 ## 5. Test
 
@@ -176,7 +180,7 @@ groups you choose, with the role you choose:
 | Field | Meaning |
 |-------|---------|
 | Domains | `example.com, example.no`. Matched against the **UPN** domain. |
-| Entra group | Optional. The object ID of a security group the person must also be in. Needs the groups claim (step 4). |
+| Entra group | Optional. The object ID of a security group the person must also be in (**Entra ID → Groups →** the group → **Object ID**). Needs the groups claim (step 4). |
 | Groups to join | Kneppetelt groups and roles the new account gets, for example *All staff* as Viewer. |
 | Priority | Rules are tried from the lowest number. The first match wins. |
 
