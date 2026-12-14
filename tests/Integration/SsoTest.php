@@ -219,7 +219,8 @@ final class SsoTest extends IntegrationTestCase
 
         $this->providers()->activateNextCertificate($provider, Actor::cli());
         $provider = $this->providers()->find($provider['id']) ?? $provider;
-        $this->assertSame($next['sha1'], $provider['settings']['cert']['sha1'] ?? null);
+        $this->assertNotNull($provider['settings']['cert']);
+        $this->assertSame($next['sha1'], $provider['settings']['cert']['sha1']);
         $this->assertNull($provider['settings']['next_cert']);
 
         // A fresh certificate is not reported as expiring.

@@ -176,7 +176,8 @@ final class EntraClientTest extends TestCase
         $this->assertSame('urn:ietf:params:oauth:client-assertion-type:jwt-bearer', $form['client_assertion_type']);
 
         // The assertion is what Entra checks: signed by our key, for this app and tenant's token endpoint.
-        $assertion = (string) $form['client_assertion'];
+        $assertion = $form['client_assertion'] ?? null;
+        $this->assertIsString($assertion);
         $public = openssl_pkey_get_public($cert['pem']);
         $this->assertNotFalse($public);
         $claims = (array) JWT::decode($assertion, new \Firebase\JWT\Key($public, 'RS256'));
