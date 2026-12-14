@@ -53,6 +53,7 @@ final class SsoController
             'name' => $provider['name'] ?? 'Microsoft',
             'tenant_id' => $provider['settings']['tenant_id'] ?? '',
             'client_id' => $provider['settings']['client_id'] ?? '',
+            'credential' => $provider['settings']['credential'] ?? 'certificate',
             'enabled' => $provider === null || $provider['enabled'],
         ]);
     }
@@ -66,10 +67,11 @@ final class SsoController
             'tenant_id' => $request->input('tenant_id'),
             'client_id' => $request->input('client_id'),
             'client_secret' => $request->input('client_secret'),
+            'credential' => $request->input('credential') === 'secret' ? 'secret' : 'certificate',
             'enabled' => $request->input('enabled') === '1',
         ];
         try {
-            $app->services->get(ProviderService::class)->save($provider, $in, $app->actor($request));
+            $saved = $app->services->get(ProviderService::class)->save($provider, $in, $app->actor($request));
         } catch (UserError $e) {
             unset($in['client_secret']);
 
@@ -77,7 +79,27 @@ final class SsoController
         }
         $app->session($request)->flash('success', 'admin.sso.saved');
 
-        return $app->redirect('/admin/sso');
+        // With a certificate, the next step is to download it for Entra: stay on the provider's page.
+        return $app->redirect($saved['settings']['credential'] === 'certificate' ? '/admin/sso/' . $saved['uuid'] : '/admin/sso');
+    }
+
+    /** GET /admin/sso/{uuid}/certificate/{which}: the public certificate (current or next), to upload to Entra. */
+    public function certificate(Request $request, App $app): Response
+    {
+        $app->requireAdmin($request);
+        $provider = $this->find($request, $app) ?? throw HttpException::status(404);
+        $cert = $request->param('which') === 'next' ? $provider['settings']['next_cert'] : $provider['settings']['cert'];
+        if ($cert === null) {
+            throw HttpException::status(404);
+        }
+        $name = 'kneppetelt-' . preg_replace('/[^a-z0-9]+/', '-', strtolower($provider['name'])) . '-' . substr($cert['expires'], 0, 10) . '.cer';
+
+        // Only the public certificate: the private key never leaves the server.
+        return new Response($cert['pem'], 200, [
+            'Content-Type' => 'application/pkix-cert',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     /** delete, rules (add one), rule-toggle, rule-delete */
@@ -93,6 +115,20 @@ final class SsoController
                 case 'delete':
                     $service->delete($provider, $actor);
                     break;
+                case 'certificate-new':
+                    $service->newCertificate($provider, 'Kneppetelt ' . $provider['name'], $actor);
+                    $app->session($request)->flash('success', 'admin.sso.certificate_created');
+
+                    return $app->redirect('/admin/sso/' . $provider['uuid']);
+                case 'certificate-activate':
+                    $service->activateNextCertificate($provider, $actor);
+                    $app->session($request)->flash('success', 'admin.sso.certificate_activated');
+
+                    return $app->redirect('/admin/sso/' . $provider['uuid']);
+                case 'certificate-discard':
+                    $service->discardNextCertificate($provider, $actor);
+
+                    return $app->redirect('/admin/sso/' . $provider['uuid']);
                 case 'rules':
                     $groups = [];
                     $posted = $request->post['groups'] ?? [];
@@ -135,7 +171,7 @@ final class SsoController
 
     /**
      * @param Provider|null $provider
-     * @param array{name: string, tenant_id: string, client_id: string, enabled: bool} $values
+     * @param array{name: string, tenant_id: string, client_id: string, enabled: bool, credential: string} $values
      */
     private function renderForm(Request $request, App $app, ?array $provider, array $values, ?UserError $error = null): Response
     {

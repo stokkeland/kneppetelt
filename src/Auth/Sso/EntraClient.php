@@ -60,7 +60,11 @@ final class EntraClient
      * Exchanges the authorization code for tokens and returns the validated ID
      * token's claims.
      *
-     * @param array{tenant_id: string, client_id: string, client_secret: string} $settings
+     * The app proves itself with its certificate (a signed client assertion)
+     * or, for older setups, its client secret.
+     *
+     * @param array{tenant_id: string, client_id: string, client_secret: string, credential?: string,
+     *     cert?: array{pem: string, key: string, sha1: string, sha256: string, expires: string}|null} $settings
      * @return array<string, mixed>
      */
     public function redeem(array $settings, string $code, string $redirectUri, string $verifier, string $nonce): array
@@ -69,9 +73,8 @@ final class EntraClient
             'POST',
             self::LOGIN_HOST . '/' . rawurlencode($settings['tenant_id']) . '/oauth2/v2.0/token',
             ['Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json'],
-            http_build_query([
+            http_build_query(self::credentials($settings) + [
                 'client_id' => $settings['client_id'],
-                'client_secret' => $settings['client_secret'],
                 'grant_type' => 'authorization_code',
                 'code' => $code,
                 'redirect_uri' => $redirectUri,
@@ -184,8 +187,8 @@ final class EntraClient
         return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1;
     }
 
-    /** Throws if settings are incomplete. */
-    public static function assertSettings(string $tenantId, string $clientId, string $secret): void
+    /** Throws if settings are incomplete. A certificate is checked when the provider is enabled. */
+    public static function assertSettings(string $tenantId, string $clientId, string $credential, string $secret): void
     {
         if (!self::isGuid($tenantId)) {
             throw new UserError('sso.error.tenant');
@@ -193,8 +196,32 @@ final class EntraClient
         if (!self::isGuid($clientId)) {
             throw new UserError('sso.error.client');
         }
-        if ($secret === '') {
+        if ($credential === 'secret' && $secret === '') {
             throw new UserError('sso.error.secret');
         }
+    }
+
+    /**
+     * The token request's credential fields: a signed client assertion, or the secret.
+     *
+     * @param array{tenant_id: string, client_id: string, client_secret: string, credential?: string,
+     *     cert?: array{pem: string, key: string, sha1: string, sha256: string, expires: string}|null} $settings
+     * @return array<string, string>
+     */
+    private static function credentials(array $settings): array
+    {
+        if (($settings['credential'] ?? 'secret') === 'certificate') {
+            $cert = $settings['cert'] ?? null;
+            if ($cert === null) {
+                throw new SsoException('no_certificate');
+            }
+
+            return [
+                'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+                'client_assertion' => Certificates::clientAssertion($cert, $settings['tenant_id'], $settings['client_id']),
+            ];
+        }
+
+        return ['client_secret' => $settings['client_secret']];
     }
 }

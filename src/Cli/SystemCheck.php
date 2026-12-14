@@ -299,6 +299,23 @@ final class SystemCheck
                 $this->add('Entra ID reachable', 'warn', 'cannot reach login.microsoftonline.com: ' . $e->getMessage());
             }
         }
+        if ($sso > 0) {
+            try {
+                $providers = new \Kneppetelt\Auth\Sso\ProviderService(
+                    $db,
+                    \Kneppetelt\Core\Crypto::fromConfig($config),
+                    new \Kneppetelt\Groups\GroupRepository($db),
+                    new \Kneppetelt\Audit\AuditLog($db),
+                );
+                foreach ($providers->expiringCertificates(30) as $cert) {
+                    $this->add("Entra certificate \"{$cert['provider']}\"", $cert['days'] < 0 ? 'fail' : 'warn', $cert['days'] < 0
+                        ? "expired on {$cert['expires']} UTC: sign-in with Entra fails. Create a new one under Administration → Sign-in"
+                        : "expires in {$cert['days']} days ({$cert['expires']} UTC): renew it under Administration → Sign-in");
+                }
+            } catch (\RuntimeException) {
+                // Unreadable settings are reported by the storage and settings checks.
+            }
+        }
         $breakGlass = (int) $db->fetchValue("SELECT COUNT(*) FROM users WHERE break_glass = 1 AND status = 'active'");
         $local = json_decode((string) $db->fetchValue("SELECT value FROM settings WHERE name = 'auth.corp.allowed_providers'"), true);
         if (is_array($local) && !in_array('local', $local, true)) {

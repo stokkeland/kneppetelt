@@ -15,8 +15,10 @@ use Kneppetelt\Groups\GroupRepository;
  * Sign-in providers (Entra ID) and their just-in-time provisioning rules.
  * Provider settings, including the client secret, are stored encrypted.
  *
- * @phpstan-type Provider array{id: int, uuid: string, type: string, name: string, enabled: bool,
- *     settings: array{tenant_id: string, client_id: string, client_secret: string}}
+ * @phpstan-import-type Cert from Certificates
+ * @phpstan-type Settings array{tenant_id: string, client_id: string, credential: string, client_secret: string,
+ *     cert: Cert|null, next_cert: Cert|null}
+ * @phpstan-type Provider array{id: int, uuid: string, type: string, name: string, enabled: bool, settings: Settings}
  * @phpstan-type Rule array{id: int, uuid: string, provider_id: int, priority: int, domains: list<string>,
  *     group_id: ?string, default_groups: list<array{group_id: int, role: string}>, enabled: bool}
  */
@@ -61,10 +63,13 @@ final class ProviderService
     }
 
     /**
-     * Creates or updates an Entra provider. An empty secret on update keeps the current one.
+     * Creates or updates an Entra provider. $in['credential'] is "certificate"
+     * (recommended: Kneppetelt keeps a private key, see Certificates) or "secret".
+     * An empty secret on update keeps the current one. Choosing "certificate"
+     * makes the first certificate; later ones come from newCertificate().
      *
      * @param Provider|null $provider
-     * @param array{name: string, tenant_id: string, client_id: string, client_secret: string, enabled: bool} $in
+     * @param array{name: string, tenant_id: string, client_id: string, client_secret: string, enabled: bool, credential?: string} $in
      * @return Provider
      */
     public function save(?array $provider, array $in, Actor $actor): array
@@ -73,6 +78,7 @@ final class ProviderService
         if ($name === '' || mb_strlen($name) > 100) {
             throw new UserError('sso.error.name');
         }
+        $credential = ($in['credential'] ?? 'secret') === 'certificate' ? 'certificate' : 'secret';
         $secret = trim($in['client_secret']);
         if ($secret === '' && $provider !== null) {
             $secret = $provider['settings']['client_secret'];
@@ -80,10 +86,18 @@ final class ProviderService
         $settings = [
             'tenant_id' => strtolower(trim($in['tenant_id'])),
             'client_id' => strtolower(trim($in['client_id'])),
-            'client_secret' => $secret,
+            'credential' => $credential,
+            // A certificate replaces the secret: do not keep an unused secret around.
+            'client_secret' => $credential === 'secret' ? $secret : '',
+            'cert' => $provider['settings']['cert'] ?? null,
+            'next_cert' => $provider['settings']['next_cert'] ?? null,
         ];
-        EntraClient::assertSettings($settings['tenant_id'], $settings['client_id'], $settings['client_secret']);
-        $sealed = $this->crypto->encrypt((string) json_encode($settings), 'auth-provider');
+        EntraClient::assertSettings($settings['tenant_id'], $settings['client_id'], $credential, $settings['client_secret']);
+        if ($credential === 'certificate' && $settings['cert'] === null) {
+            // First certificate: made now, ready to download and upload to Entra.
+            $settings['cert'] = Certificates::generate('Kneppetelt ' . $name);
+        }
+        $sealed = $this->seal($settings);
 
         if ($provider === null) {
             $uuid = Crypto::uuid();
@@ -93,7 +107,8 @@ final class ProviderService
                 [$uuid, $name, $sealed, $in['enabled'] ? 1 : 0],
             );
             $this->audit->record($actor, 'sso.provider_create', 'auth_provider', $uuid, [
-                'name' => $name, 'tenant_id' => $settings['tenant_id'], 'client_id' => $settings['client_id'],
+                'name' => $name, 'tenant_id' => $settings['tenant_id'], 'client_id' => $settings['client_id'], 'credential' => $credential,
+                'thumbprint' => $settings['cert'] === null ? null : Certificates::thumbprint($settings['cert']['sha1']),
             ]);
         } else {
             $uuid = $provider['uuid'];
@@ -103,11 +118,107 @@ final class ProviderService
             );
             $this->audit->record($actor, 'sso.provider_update', 'auth_provider', $uuid, [
                 'name' => $name, 'tenant_id' => $settings['tenant_id'], 'client_id' => $settings['client_id'],
-                'secret_changed' => $secret !== $provider['settings']['client_secret'], 'enabled' => $in['enabled'],
+                'credential' => $credential, 'secret_changed' => $settings['client_secret'] !== $provider['settings']['client_secret'],
+                'thumbprint' => $settings['cert'] === null ? null : Certificates::thumbprint($settings['cert']['sha1']),
+                'enabled' => $in['enabled'],
             ]);
         }
 
         return $this->findByUuid($uuid) ?? throw new \RuntimeException('Provider save failed.');
+    }
+
+    /**
+     * Makes a new key and certificate. With no certificate yet it is used at
+     * once; otherwise it waits as the "next" certificate until activated, so
+     * the admin can add it to Entra first and rotate without downtime.
+     *
+     * @param Provider $provider
+     */
+    public function newCertificate(array $provider, string $commonName, Actor $actor): void
+    {
+        $cert = Certificates::generate($commonName);
+        $settings = $provider['settings'];
+        $slot = $settings['cert'] === null ? 'cert' : 'next_cert';
+        $settings[$slot] = $cert;
+        $this->store($provider, $settings);
+        $this->audit->record($actor, 'sso.certificate_create', 'auth_provider', $provider['uuid'], [
+            'thumbprint' => Certificates::thumbprint($cert['sha1']), 'expires' => $cert['expires'], 'slot' => $slot,
+        ]);
+    }
+
+    /**
+     * Switches to the next certificate (after it was added to Entra).
+     *
+     * @param Provider $provider
+     */
+    public function activateNextCertificate(array $provider, Actor $actor): void
+    {
+        $settings = $provider['settings'];
+        if ($settings['next_cert'] === null) {
+            throw new UserError('sso.error.no_certificate');
+        }
+        $old = $settings['cert'];
+        $settings['cert'] = $settings['next_cert'];
+        $settings['next_cert'] = null;
+        $this->store($provider, $settings);
+        $this->audit->record($actor, 'sso.certificate_activate', 'auth_provider', $provider['uuid'], [
+            'thumbprint' => Certificates::thumbprint($settings['cert']['sha1']),
+            'replaced' => $old === null ? null : Certificates::thumbprint($old['sha1']),
+        ]);
+    }
+
+    /** @param Provider $provider */
+    public function discardNextCertificate(array $provider, Actor $actor): void
+    {
+        $settings = $provider['settings'];
+        if ($settings['next_cert'] === null) {
+            return;
+        }
+        $thumbprint = Certificates::thumbprint($settings['next_cert']['sha1']);
+        $settings['next_cert'] = null;
+        $this->store($provider, $settings);
+        $this->audit->record($actor, 'sso.certificate_discard', 'auth_provider', $provider['uuid'], ['thumbprint' => $thumbprint]);
+    }
+
+    /**
+     * Providers whose active certificate expires within $days, for warnings.
+     *
+     * @return list<array{provider: string, thumbprint: string, expires: string, days: int}>
+     */
+    public function expiringCertificates(int $days = 30): array
+    {
+        $out = [];
+        foreach ($this->all() as $provider) {
+            $cert = $provider['settings']['cert'];
+            if (!$provider['enabled'] || $provider['settings']['credential'] !== 'certificate' || $cert === null) {
+                continue;
+            }
+            $left = (int) floor((strtotime($cert['expires'] . ' UTC') - time()) / 86400);
+            if ($left <= $days) {
+                $out[] = ['provider' => $provider['name'], 'thumbprint' => Certificates::thumbprint($cert['sha1']),
+                    'expires' => $cert['expires'], 'days' => $left];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param Provider $provider
+     * @param Settings $settings
+     */
+    private function store(array $provider, array $settings): void
+    {
+        $this->db->execute(
+            'UPDATE auth_providers SET settings_enc = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
+            [$this->seal($settings), $provider['id']],
+        );
+    }
+
+    /** @param Settings $settings */
+    private function seal(array $settings): string
+    {
+        return $this->crypto->encrypt((string) json_encode($settings), 'auth-provider');
     }
 
     /**
@@ -257,8 +368,25 @@ final class ProviderService
             'settings' => [
                 'tenant_id' => (string) ($settings['tenant_id'] ?? ''),
                 'client_id' => (string) ($settings['client_id'] ?? ''),
+                // Providers saved before certificates existed use a secret.
+                'credential' => ($settings['credential'] ?? 'secret') === 'certificate' ? 'certificate' : 'secret',
                 'client_secret' => (string) ($settings['client_secret'] ?? ''),
+                'cert' => self::cert($settings['cert'] ?? null),
+                'next_cert' => self::cert($settings['next_cert'] ?? null),
             ],
+        ];
+    }
+
+    /** @return Cert|null */
+    private static function cert(mixed $value): ?array
+    {
+        if (!is_array($value) || !isset($value['pem'], $value['key'], $value['sha1'], $value['sha256'], $value['expires'])) {
+            return null;
+        }
+
+        return [
+            'pem' => (string) $value['pem'], 'key' => (string) $value['key'], 'sha1' => (string) $value['sha1'],
+            'sha256' => (string) $value['sha256'], 'expires' => (string) $value['expires'],
         ];
     }
 

@@ -23,16 +23,28 @@ In short:
 
 1. In Entra, register a single-tenant app. Use the **Redirect URI** shown on the
    **Sign-in** page, with platform *Web*.
-2. Create a client secret, and copy its **value**.
-3. Under **Sign-in → Add Entra ID**, enter the Directory (tenant) ID, the Application
-   (client) ID and the secret, tick **Enabled**, and save.
-4. Test with a work account whose email matches an existing user here.
+2. Under **Sign-in → Add Entra ID**:
+   - Enter the Directory (tenant) ID and the Application (client) ID.
+   - Choose **Certificate (recommended)**.
+   - Save. Kneppetelt creates a key and certificate.
+3. Select **Download certificate (.cer)**. In Entra, upload it under **Certificates &
+   secrets → Certificates**, and check that the thumbprints match.
+4. Tick **Enabled** and save.
+5. Test with a work account whose email matches an existing user here.
+
+A **client secret** also works instead of the certificate, but the certificate is safer:
+the private key never leaves this server.
 
 The first time someone signs in, their Microsoft account is linked to the user with the
 same email address. After that the link holds even if their email changes in Microsoft.
 
-> Client secrets expire, after 24 months at most. Add a new secret in Entra and paste it
-> here before the old one expires, or nobody can sign in with Microsoft.
+> **Renewing the certificate.** Certificates last 2 years. Admins are emailed from 30 days
+> before. To renew without interruption:
+> 1. On the provider's page, select **Create a new certificate**, and upload it to Entra.
+> 2. Select **Switch to the new certificate**.
+> 3. Delete the old certificate in Entra.
+>
+> Client secrets expire too, after 24 months at most, and nobody warns you: keep a reminder.
 
 ## Automatic accounts
 

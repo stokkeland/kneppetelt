@@ -285,6 +285,31 @@ final class SsoService
         return null;
     }
 
+    /**
+     * Emails the admins when a sign-in certificate is about to expire: 30, 14, 7,
+     * 3 and 1 day(s) before, and daily once expired. Run by cron daily.
+     */
+    public function warnExpiringCertificates(): int
+    {
+        $sent = 0;
+        foreach ($this->providers->expiringCertificates(30) as $cert) {
+            if (!in_array($cert['days'], [30, 14, 7, 3, 1], true) && $cert['days'] > 0) {
+                continue;
+            }
+            foreach ($this->users->search(['type' => 'admin', 'status' => 'active'], 50)['users'] as $admin) {
+                $this->mailer->queue($admin->email, $admin->displayName, 'sso_certificate_expiring', [
+                    'provider' => $cert['provider'],
+                    'thumbprint' => $cert['thumbprint'],
+                    'expires' => $cert['expires'] . ' UTC',
+                    'days' => max(0, $cert['days']),
+                ]);
+                $sent++;
+            }
+        }
+
+        return $sent;
+    }
+
     /** @param list<string> $groups */
     private function notifyAdmins(User $user, string $provider, array $groups): void
     {
