@@ -375,7 +375,7 @@ Add the certificate to the HTTPS virtual host in `kneppetelt.conf`, below `SSLEn
 ```
 
 Then configure TLS server-wide, with hybrid post-quantum key exchange (see
-[docs/plan/06-security.md](docs/plan/06-security.md)). Create
+[docs/design.md](docs/design.md#security-and-cryptography)). Create
 `/etc/apache2/conf-available/kneppetelt-tls.conf`:
 
 ```apache

@@ -9,8 +9,8 @@ use Kneppetelt\Users\User;
 
 /**
  * Who may do what in a space. The single place for these decisions: the web
- * UI, the API and the CLI all ask here. See docs/plan/04-auth-and-access.md
- * ("Permission matrix").
+ * UI, the API and the CLI all ask here. The matrix below is the reference;
+ * docs/design.md explains the model.
  *
  * A user's roles in a space come from their memberships in the groups granted
  * that space. Roles add up: a viewer in one group and owned_only in another

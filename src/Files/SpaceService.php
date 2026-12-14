@@ -88,7 +88,7 @@ final class SpaceService
 
     /**
      * Changes name, description, classification, quota and the default file
-     * expiry. Lowering the classification needs a reason (plan 05).
+     * expiry. Lowering the classification needs a reason (docs/design.md).
      *
      * @param array{name: string, description: string, classification: string, quota_gb: string, reason: string,
      *     expiry_days?: string} $input
@@ -164,7 +164,7 @@ final class SpaceService
 
     /**
      * Brings the database in line with the storage, after files were changed
-     * outside the app (plan 05). New files are added (owner unknown, scan
+     * outside the app (docs/design.md). New files are added (owner unknown, scan
      * pending); missing ones go to the trash; changed sizes are re-scanned.
      *
      * Files that may still be arriving are left for a later run: temporary

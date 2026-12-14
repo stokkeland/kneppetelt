@@ -25,7 +25,7 @@ use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 
 /**
- * Outgoing share links. See docs/plan/05-sharing-and-receiving.md.
+ * Outgoing share links. See docs/design.md.
  *
  * Modes:
  *  - guest:  each recipient has an account and must sign in (with MFA) as that account

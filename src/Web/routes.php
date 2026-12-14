@@ -4,7 +4,7 @@
  * Web routes. Each handler receives (Request, App) and returns a Response.
  * Every POST is CSRF-checked by App before the handler runs.
  *
- * Reserved URL prefixes (see docs/plan/05-sharing-and-receiving.md):
+ * Reserved URL prefixes (see docs/design.md):
  *   /s/{token}   share links (guests, token recipients, public)
  *   /r/{token}   upload requests
  *   /app/...     pages for signed-in users

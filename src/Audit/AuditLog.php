@@ -7,7 +7,7 @@ namespace Kneppetelt\Audit;
 use Kneppetelt\Core\Database;
 
 /**
- * The append-only, hash-chained audit log. See docs/plan/06-security.md.
+ * The append-only, hash-chained audit log. See docs/design.md.
  *
  * row_hash = SHA3-256(prev_hash + canonical JSON of the row's fields). Rows are
  * appended one at a time under a database lock, so the chain has no forks.

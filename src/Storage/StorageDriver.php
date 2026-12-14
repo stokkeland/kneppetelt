@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kneppetelt\Storage;
 
 /**
- * Where file bytes live. See docs/plan/05-sharing-and-receiving.md ("Storage drivers").
+ * Where file bytes live. See docs/design.md.
  *
  * Keys are relative paths with forward slashes, such as
  * "accounting/2026/report.pdf", checked by {@see StorageKey::assertSafe()}.

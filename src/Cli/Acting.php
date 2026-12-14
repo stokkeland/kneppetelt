@@ -18,7 +18,7 @@ use Kneppetelt\Users\User;
  *
  * Staff actions (sharing, requests, files) need a token, because rights
  * belong to people. Admin actions work either way, but a token must belong
- * to an admin. See docs/plan/07-operations.md ("CLI").
+ * to an admin. See docs/design.md.
  */
 final class Acting
 {

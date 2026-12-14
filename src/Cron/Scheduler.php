@@ -13,7 +13,7 @@ use Kneppetelt\Core\Logger;
  *   * * * * * www-data php /var/www/kneppetelt/bin/kneppetelt cron
  *
  * A lock file stops overlapping runs. Each task's last run is kept in
- * `cron_state`. See docs/plan/07-operations.md ("Cron / maintenance").
+ * `cron_state`. See docs/design.md.
  */
 final class Scheduler
 {

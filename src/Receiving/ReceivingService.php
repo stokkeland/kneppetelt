@@ -25,7 +25,7 @@ use Kneppetelt\Users\UserRepository;
 
 /**
  * Receiving files from outside: upload requests into inbox spaces.
- * See docs/plan/05-sharing-and-receiving.md ("Incoming: upload requests").
+ * See docs/design.md.
  *
  * Modes mirror share links: guest (uploaders sign in), token (a personal link
  * each), public (one link for anyone). Sensitive inboxes allow guest mode only.

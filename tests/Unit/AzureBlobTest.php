@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Azure Blob driver: request shape and Shared Key signing. (Not tested
- * against a live account here; see docs/plan/08-roadmap.md.)
+ * against a live account in the test suite.)
  */
 final class AzureBlobTest extends TestCase
 {

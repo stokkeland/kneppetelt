@@ -13,7 +13,7 @@ use Kneppetelt\Core\UserError;
  * The OpenID Connect protocol for Microsoft Entra ID: authorization code flow
  * with PKCE, as a confidential client. Validates the ID token itself (RS256
  * signature from the tenant's published keys, issuer, audience, tenant,
- * nonce, lifetime). See docs/plan/04-auth-and-access.md.
+ * nonce, lifetime). See docs/design.md.
  *
  * Only single-tenant use: the tenant is a GUID, never "common" or
  * "organizations", so tokens from other tenants are refused.

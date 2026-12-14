@@ -6,7 +6,7 @@ namespace Kneppetelt\Tests\Integration;
 
 use Kneppetelt\Files\Policy;
 
-/** Every row of the permission matrix in docs/plan/04-auth-and-access.md, against the database. */
+/** Every row of the permission matrix in Files\Policy, against the database. */
 final class PolicyMatrixTest extends FilesTestCase
 {
     public function testMatrix(): void

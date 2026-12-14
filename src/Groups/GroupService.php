@@ -11,7 +11,7 @@ use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 
 /**
- * Groups and memberships. See docs/plan/04-auth-and-access.md.
+ * Groups and memberships. See docs/design.md.
  *
  * Admins manage every group. A group's managers may add, change and remove
  * members of that group (staff only), but not create groups or grant spaces.

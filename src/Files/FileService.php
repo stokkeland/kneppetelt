@@ -515,7 +515,7 @@ final class FileService
         }
     }
 
-    /** Sensitive content may never go where it would count as standard (plan 05, "Movement rules"). */
+    /** Sensitive content may never go where it would count as standard (docs/design.md, "Classification"). */
     private function assertClassificationAllows(Item $item, Space $from, Space $to, ?Item $folder): void
     {
         if ($this->isSensitive($item, $from) && !$this->isSensitiveTarget($to, $folder)) {
