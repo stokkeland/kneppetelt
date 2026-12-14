@@ -173,7 +173,12 @@ final class LocalStorage implements StorageDriver
                 continue;
             }
             $relative = substr(str_replace('\\', '/', $item->getPathname()), strlen($this->root) + 1);
-            yield ['key' => $relative, 'size' => $item->isDir() ? 0 : (int) $item->getSize(), 'isFolder' => $item->isDir()];
+            yield [
+                'key' => $relative,
+                'size' => $item->isDir() ? 0 : (int) $item->getSize(),
+                'isFolder' => $item->isDir(),
+                'modified' => (int) $item->getMTime(),
+            ];
         }
     }
 

@@ -14,6 +14,7 @@ use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Storage\StorageException;
 use Kneppetelt\Storage\StorageKey;
 use Kneppetelt\Storage\StorageService;
+use Kneppetelt\Users\User;
 
 /**
  * Spaces: creating and changing them (admins), group grants, quota warnings,
@@ -33,6 +34,7 @@ final class SpaceService
         private readonly AuditLog $audit,
         private readonly Settings $settings,
         private readonly Mailer $mailer,
+        private readonly ?Policy $policy = null,
     ) {
     }
 
@@ -153,11 +155,21 @@ final class SpaceService
      * outside the app (plan 05). New files are added (owner unknown, scan
      * pending); missing ones go to the trash; changed sizes are re-scanned.
      *
-     * @return array{added: int, removed: int, changed: int, skipped: int}
+     * Files that may still be arriving are left for a later run: temporary
+     * upload names (.filepart, .part, .tmp, hidden files) and files changed in
+     * the last `spaces.pickup_settle_seconds` (an upload in progress keeps
+     * touching its file). They are counted as "waiting".
+     *
+     * @return array{added: int, removed: int, changed: int, skipped: int, waiting: int,
+     *     skipped_names: list<string>, waiting_names: list<string>}
      */
     public function reindex(Space $space, Actor $actor): array
     {
-        $stats = ['added' => 0, 'removed' => 0, 'changed' => 0, 'skipped' => 0];
+        $stats = ['added' => 0, 'removed' => 0, 'changed' => 0, 'skipped' => 0, 'waiting' => 0];
+        $skippedNames = [];
+        $waitingNames = [];
+        $settle = max(0, (int) $this->settings->get('spaces.pickup_settle_seconds', 300));
+        $now = time();
         $driver = $this->storages->driver($space->storageId);
 
         // Live items by storage key.
@@ -182,8 +194,18 @@ final class SpaceService
             $name = basename($key);
             $parentKey = StorageKey::parent($key);
             $parent = $parentKey === $space->rootPath ? null : ($known[$parentKey] ?? null);
+            $relative = ltrim(substr($key, strlen($space->rootPath)), '/');
+            $recent = isset($entry['modified']) && $now - $entry['modified'] < $settle;
+            if (!$entry['isFolder'] && (self::isTemporaryName($name) || $recent)) {
+                // Still arriving: keep what is known, add nothing yet.
+                $seen[$key] = true;
+                $stats['waiting']++;
+                $waitingNames[] = $relative;
+                continue;
+            }
             if (StorageKey::cleanName($name) !== $name || ($parentKey !== $space->rootPath && $parent === null)) {
                 $stats['skipped']++; // Unsupported name, or inside a skipped folder.
+                $skippedNames[] = $relative;
                 continue;
             }
             $seen[$key] = true;
@@ -226,7 +248,41 @@ final class SpaceService
 
         $this->audit->record($actor, 'space.reindex', 'space', $space->uuid, $stats);
 
-        return $stats;
+        return $stats + ['skipped_names' => array_slice($skippedNames, 0, 50), 'waiting_names' => array_slice($waitingNames, 0, 50)];
+    }
+
+    /**
+     * "Pick up new files" in the file browser: a reindex that a space's managers
+     * may run, in spaces whose folder also receives files from outside (SFTP).
+     *
+     * @return array{added: int, removed: int, changed: int, skipped: int, waiting: int,
+     *     skipped_names: list<string>, waiting_names: list<string>}
+     */
+    public function pickUp(User $user, Space $space, Actor $actor): array
+    {
+        $allowed = $this->policy !== null && $this->policy->can($user, Policy::PICK_UP, $space, null);
+        if (!$space->externalUploads || $space->archivedAt !== null || !$allowed) {
+            throw new UserError('files.error.forbidden');
+        }
+
+        return $this->reindex($space, $actor);
+    }
+
+    /** Admins mark a space whose folder also receives files from outside, such as over SFTP. */
+    public function setExternalUploads(Space $space, bool $on, Actor $actor): void
+    {
+        if ($space->externalUploads === $on) {
+            return;
+        }
+        $this->spaces->update($space->id, ['external_uploads' => $on ? 1 : 0]);
+        $this->audit->record($actor, 'space.external_uploads', 'space', $space->uuid, ['on' => $on]);
+    }
+
+    /** Names that upload tools give a file while it is still being written. */
+    public static function isTemporaryName(string $name): bool
+    {
+        return str_starts_with($name, '.') || str_starts_with($name, '~$')
+            || preg_match('/\.(filepart|part|partial|tmp|temp|crdownload|upload)$/i', $name) === 1;
     }
 
     /**

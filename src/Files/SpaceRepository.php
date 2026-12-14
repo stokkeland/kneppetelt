@@ -96,7 +96,7 @@ final class SpaceRepository
     /** @param array<string, mixed> $values */
     public function update(int $id, array $values): void
     {
-        $allowed = ['name', 'description', 'classification', 'quota_bytes', 'quota_warned_percent', 'archived_at',
+        $allowed = ['name', 'description', 'classification', 'quota_bytes', 'quota_warned_percent', 'archived_at', 'external_uploads',
             'default_link_ttl_days', 'max_link_ttl_days'];
         $sets = [];
         $params = [];

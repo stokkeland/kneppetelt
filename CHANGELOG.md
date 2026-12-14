@@ -292,6 +292,21 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - The planning example no longer suggests payroll, HR or health records as sensitive-space
   content. It uses accounting and budgeting, and signed contracts, instead.
 
+- **Files added by SFTP:** an admin can mark a space whose folder also receives files from
+  outside (migration `0011`). The space's managers then get **Pick up new files** in the
+  file browser.
+  - Pickup is manual, because transfers can take hours.
+  - New files are virus-scanned as usual. Deleted files go to the trash, and changed sizes
+    are scanned again.
+  - Guides: `docs/sftp-setup.md` for the server (chroot, SSH keys only, bind mounts, ACLs)
+    and an admin help page.
+- Re-reading a space (the admin button, `space:reindex` and the pickup) now leaves files
+  that may still be uploading for the next run, and lists them:
+  - files changed in the last `spaces.pickup_settle_seconds` (default 300)
+  - temporary names such as `.filepart`, `.part` and `.tmp`
+
+  It also lists the names it skipped, instead of only counting them.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").

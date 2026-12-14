@@ -97,13 +97,20 @@ final class SpaceCommand implements Command
                 }
                 $stats = $app->services->get(SpaceService::class)->reindex($space, $acting->actor);
                 $output->success(sprintf(
-                    '%s: %d added, %d missing (moved to trash), %d changed, %d skipped (unsupported names).',
+                    '%s: %d added, %d missing (moved to trash), %d changed, %d skipped (unsupported names), %d still arriving.',
                     $space->slug,
                     $stats['added'],
                     $stats['removed'],
                     $stats['changed'],
                     $stats['skipped'],
+                    $stats['waiting'],
                 ));
+                foreach ($stats['waiting_names'] as $name) {
+                    $output->line("  waiting (changed in the last few minutes, or a temporary name): {$name}");
+                }
+                foreach ($stats['skipped_names'] as $name) {
+                    $output->line("  skipped (name not allowed): {$name}");
+                }
 
                 return 0;
 

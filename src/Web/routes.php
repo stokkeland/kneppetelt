@@ -83,6 +83,7 @@ return static function (Router $router, App $app): void {
     $router->get('/app/spaces/{slug}', [$files, 'browse']);
     $router->get('/app/spaces/{slug}/{path:.+}', [$files, 'browse']);
     $router->post('/app/spaces/{slug}/folders', [$files, 'createFolder']);
+    $router->post('/app/spaces/{slug}/pick-up', [$files, 'pickUp']);
     $router->post('/app/items/{uuid}/{action}', [$files, 'action']);
     $router->get('/app/trash/{slug}', [$files, 'trash']);
     $router->get('/app/groups/{uuid}', [$groups, 'show']);

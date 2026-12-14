@@ -7,7 +7,7 @@
  * @var array{id: int, uuid: string, name: string, driver: string, settings: array<string, string>}|null $storage
  * @var list<array{id: int, uuid: string, name: string}> $granted
  * @var list<array{id: int, uuid: string, name: string, description: ?string, members: int, spaces: int}> $otherGroups
- * @var array{added: int, removed: int, changed: int, skipped: int}|null $reindex
+ * @var array<string, mixed>|null $reindex
  */
 $base = '/admin/spaces/' . $space->uuid;
 ?>
@@ -89,7 +89,7 @@ $base = '/admin/spaces/' . $space->uuid;
 
         <h2><?= $h->t('admin.spaces.maintenance') ?></h2>
 <?php if (is_array($reindex)) : ?>
-        <div class="alert alert--info"><?= $h->t('admin.spaces.reindex_result', $reindex) ?></div>
+        <?= $partial('partials/pickup_result', ['result' => $reindex]) ?>
 <?php endif ?>
         <div class="action-list">
             <form method="post" action="<?= $h->url($base . '/reindex') ?>" data-confirm="<?= $h->t('admin.spaces.reindex_confirm') ?>">
@@ -103,5 +103,13 @@ $base = '/admin/spaces/' . $space->uuid;
             </form>
         </div>
         <p class="muted small"><?= $h->t('admin.spaces.reindex_help') ?></p>
+
+        <h3><?= $h->t('admin.spaces.external') ?></h3>
+        <p class="small"><?= $h->t($space->externalUploads ? 'admin.spaces.external_on' : 'admin.spaces.external_off') ?></p>
+        <form method="post" action="<?= $h->url($base . '/' . ($space->externalUploads ? 'external-off' : 'external-on')) ?>">
+            <?= $h->csrf() ?>
+            <button type="submit" class="button--secondary"><?= $h->t($space->externalUploads ? 'admin.spaces.external_disable' : 'admin.spaces.external_enable') ?></button>
+        </form>
+        <p class="muted small"><?= $h->t('admin.spaces.external_help') ?></p>
     </section>
 </div>

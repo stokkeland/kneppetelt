@@ -91,7 +91,7 @@ final class SpacesController
                 $app->services->get(GroupRepository::class)->all(),
                 static fn (array $g): bool => !in_array($g['id'], $grantedIds, true),
             )),
-            'reindex' => $app->session($request)->get('reindex_result'),
+            'reindex' => $this->takeReindexResult($app, $request),
         ]);
     }
 
@@ -116,7 +116,17 @@ final class SpacesController
         return $app->redirect('/admin/spaces/' . $space->uuid);
     }
 
-    /** grant, revoke, reindex, archive, unarchive */
+    /** @return array<string, mixed>|null the last reindex result, shown once */
+    private function takeReindexResult(App $app, Request $request): ?array
+    {
+        $session = $app->session($request);
+        $result = $session->get('reindex_result');
+        $session->remove('reindex_result');
+
+        return is_array($result) ? $result : null;
+    }
+
+    /** grant, revoke, reindex, external-on, external-off, archive, unarchive */
     public function action(Request $request, App $app): Response
     {
         $app->requireAdmin($request);
@@ -135,6 +145,10 @@ final class SpacesController
                     break;
                 case 'reindex':
                     $session->set('reindex_result', $service->reindex($space, $actor));
+                    break;
+                case 'external-on':
+                case 'external-off':
+                    $service->setExternalUploads($space, $request->param('action') === 'external-on', $actor);
                     break;
                 case 'archive':
                 case 'unarchive':

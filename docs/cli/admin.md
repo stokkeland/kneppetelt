@@ -66,10 +66,14 @@ php bin/kneppetelt space:reindex projects
 `--storage` takes the storage's name or ID. Add storages on the website (**Administration →
 Storage**), where they are tested when saved.
 
-`space:reindex` compares the space with its folder in the storage:
+`space:reindex` compares the space with its folder in the storage. It is also how files
+delivered over SFTP are picked up; see [../sftp-setup.md](../sftp-setup.md).
 - new files are added and scanned
 - missing files go to the trash
 - files whose size changed are scanned again
+- files changed in the last 5 minutes (`spaces.pickup_settle_seconds`), and temporary upload
+  names such as `.filepart`, are listed as still arriving and left for the next run
+- names Kneppetelt cannot use are listed as skipped
 
 ## module
 
