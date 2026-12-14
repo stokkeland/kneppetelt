@@ -19,6 +19,12 @@ $groupSelect = static function () use ($groups, $h): string {
 <h1><?= $h->t('guests.title') ?></h1>
 <p class="muted"><?= $h->t('guests.intro') ?></p>
 
+<?php if ($groups === []) : ?>
+<div class="alert alert--info" role="status">
+    <p><?= $h->t('guests.need_group') ?></p>
+    <p><a class="button" href="<?= $h->url('/admin/groups') ?>"><?= $h->t('guests.create_group') ?></a></p>
+</div>
+<?php else : ?>
 <section class="card">
     <h2><?= $h->t('guests.invite') ?></h2>
     <form method="post" action="<?= $h->url('/app/guests') ?>" class="inline-fields">
@@ -29,6 +35,7 @@ $groupSelect = static function () use ($groups, $h): string {
         <button type="submit"><?= $h->t('guests.invite_button') ?></button>
     </form>
 </section>
+<?php endif ?>
 
 <?php if ($guests !== []) : ?>
 <table class="table">
@@ -56,12 +63,14 @@ $groupSelect = static function () use ($groups, $h): string {
 
 <h2><?= $h->t('guests.lists') ?></h2>
 <p class="muted small"><?= $h->t('guests.lists_intro') ?></p>
+<?php if ($groups !== []) : ?>
 <form method="post" action="<?= $h->url('/app/guest-lists') ?>" class="inline-fields">
     <?= $h->csrf() ?>
     <input type="text" name="name" maxlength="100" required placeholder="<?= $h->t('guests.list_name') ?>" aria-label="<?= $h->t('guests.list_name') ?>">
     <?= $groupSelect() ?>
     <button type="submit" class="button--secondary"><?= $h->t('guests.create_list') ?></button>
 </form>
+<?php endif ?>
 <div class="grid">
 <?php foreach ($lists as $list) : ?>
     <section class="card">
