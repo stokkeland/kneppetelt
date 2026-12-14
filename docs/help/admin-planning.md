@@ -174,6 +174,15 @@ staff this when you introduce the system.
 - **One container or folder can hold many spaces**, because each space gets its own folder.
   Separate storages only when cost or location needs differ.
 
+## Expiry
+
+Files expire 60 days after upload by default, move to the trash, and are removed once the
+trash period ends. This keeps spaces from filling with forgotten files.
+- Set **0 (never)** on spaces meant to keep things, such as archives, contracts and board
+  papers.
+- Set a **shorter** period on inboxes and exchange spaces.
+- People can keep a single file longer, or forever, from its Actions menu.
+
 ## Quotas
 
 - **Set quotas on every space.** They are a warning system as much as a limit: managers and

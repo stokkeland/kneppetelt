@@ -7,9 +7,13 @@
  * @var \Kneppetelt\Files\Space $space
  * @var \Kneppetelt\Files\Item|null $folder
  * @var list<array{name: string, url: string}> $crumbs
- * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool, canShare: bool}> $rows
+ * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool, canShare: bool, canExpiry: bool}> $rows
  * @var bool $canUpload
  * @var bool $canPickUp
+ * @var string $sort name, size, changed or expires
+ * @var string $dir asc or desc
+ * @var string $folderUrl
+ * @var int $warnDays files expiring within this many days are flagged
  * @var array<string, mixed>|null $pickUp result of the last "Pick up new files"
  * @var bool $seesAll
  * @var list<string> $roles
@@ -19,6 +23,16 @@
  * @var int $maxBytes
  */
 $spaceUrl = '/app/spaces/' . $space->slug;
+// A column heading that sorts by it; selecting the current column again reverses the order.
+$sortLink = static function (string $column, string $label, string $class = '') use ($h, $sort, $dir, $folderUrl): string {
+    $next = $sort === $column && $dir === 'asc' ? 'desc' : 'asc';
+    $mark = $sort === $column ? ($dir === 'asc' ? ' ▲' : ' ▼') : '';
+    $aria = $sort === $column ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '';
+
+    return '<th' . ($class !== '' ? ' class="' . $class . '"' : '') . $aria . '><a class="sort-link" href="'
+        . $h->url($folderUrl, ['sort' => $column, 'dir' => $next]) . '">' . $h->t($label) . $mark . '</a></th>';
+};
+$soon = time() + $warnDays * 86400;
 ?>
 <div class="browse-head">
     <div>
@@ -92,7 +106,7 @@ $spaceUrl = '/app/spaces/' . $space->slug;
 <?php else : ?>
 <table class="table files">
     <thead>
-        <tr><th class="check"><span class="visually-hidden"><?= $h->t('share.pick') ?></span></th><th><?= $h->t('files.name') ?></th><th class="num"><?= $h->t('files.size') ?></th><th><?= $h->t('files.modified') ?></th><th><span class="visually-hidden"><?= $h->t('files.actions') ?></span></th></tr>
+        <tr><th class="check"><span class="visually-hidden"><?= $h->t('share.pick') ?></span></th><?= $sortLink('name', 'files.name') ?><?= $sortLink('size', 'files.size', 'num') ?><?= $sortLink('changed', 'files.modified') ?><?= $sortLink('expires', 'files.expires') ?><th><span class="visually-hidden"><?= $h->t('files.actions') ?></span></th></tr>
     </thead>
     <tbody>
 <?php foreach ($rows as $row) :
@@ -121,8 +135,19 @@ $spaceUrl = '/app/spaces/' . $space->slug;
             </td>
             <td class="num nowrap"><?= $item->isFolder ? '' : $h->bytes($item->size) ?></td>
             <td class="nowrap small"><?= $h->datetime($item->updatedAt) ?></td>
+            <td class="nowrap small">
+<?php if ($item->isFolder) : ?>
+<?php elseif ($item->expiresAt === null) : ?>
+                <span class="muted"><?= $h->t('files.expires_never') ?></span>
+<?php else : ?>
+                <?= $h->datetime($item->expiresAt) ?>
+<?php if (strtotime($item->expiresAt . ' UTC') <= $soon) : ?>
+                <span class="badge badge--warning"><?= $h->t('files.expires_soon') ?></span>
+<?php endif ?>
+<?php endif ?>
+            </td>
             <td class="row-actions">
-<?php if ($row['canModify'] || $row['canRaise'] || $row['canLower'] || $row['canShare'] || $targets !== []) : ?>
+<?php if ($row['canModify'] || $row['canRaise'] || $row['canLower'] || $row['canShare'] || $row['canExpiry'] || $targets !== []) : ?>
                 <details class="menu">
                     <summary><?= $h->t('files.actions') ?></summary>
                     <div class="menu__body">
@@ -149,6 +174,16 @@ $spaceUrl = '/app/spaces/' . $space->slug;
 <?php endif ?>
 <?php if ($item->isReleased()) : ?>
                             <button type="submit" class="button--secondary"><?= $h->t('files.copy') ?></button>
+<?php endif ?>
+                        </form>
+<?php endif ?>
+<?php if ($row['canExpiry']) : ?>
+                        <form method="post" action="<?= $h->url('/app/items/' . $item->uuid . '/expiry') ?>" class="inline-fields">
+                            <?= $h->csrf() ?>
+                            <input type="date" name="date" value="<?= $h->e($item->expiresAt === null ? '' : substr($item->expiresAt, 0, 10)) ?>" min="<?= $h->e(gmdate('Y-m-d', time() + 86400)) ?>" aria-label="<?= $h->t('files.expires') ?>">
+                            <button type="submit" class="button--secondary"><?= $h->t('files.expiry_set') ?></button>
+<?php if ($item->expiresAt !== null) : ?>
+                            <button type="submit" name="never" value="1" class="button--secondary"><?= $h->t('files.expiry_never') ?></button>
 <?php endif ?>
                         </form>
 <?php endif ?>

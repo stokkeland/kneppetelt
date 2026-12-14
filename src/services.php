@@ -148,6 +148,17 @@ return static function (Container $c, App $app): void {
 
         return $files;
     });
+    $c->set(\Kneppetelt\Files\ExpiryService::class, static fn (Container $c) => new \Kneppetelt\Files\ExpiryService(
+        $db(),
+        $c->get(ItemRepository::class),
+        $c->get(SpaceRepository::class),
+        $c->get(FileService::class),
+        $c->get(UserRepository::class),
+        $c->get(Mailer::class),
+        $c->get(AuditLog::class),
+        $app->settings,
+        $app->url,
+    ));
     $c->set(ScanService::class, static fn (Container $c) => new ScanService(
         $c->get(ModuleRegistry::class),
         $app->settings,
@@ -294,6 +305,9 @@ return static function (Container $c, App $app): void {
         ) . ' old link access records removed');
         $scheduler->add('requests.expire', 15, static fn (): string => $c->get(ReceivingService::class)->expireDue() . ' upload requests ended');
         $scheduler->add('requests.notify', 5, static fn (): string => $c->get(ReceivingService::class)->notifyPending() . ' received files reported');
+        $expiry = static fn (): \Kneppetelt\Files\ExpiryService => $c->get(\Kneppetelt\Files\ExpiryService::class);
+        $scheduler->add('items.expire', 60, static fn (): string => $expiry()->expireDue() . ' expired files moved to the trash');
+        $scheduler->add('items.expiry_warn', 1440, static fn (): string => $expiry()->warnExpiring() . ' expiry warnings sent');
         $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 
         return $scheduler;

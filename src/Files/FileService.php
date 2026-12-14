@@ -192,6 +192,7 @@ final class FileService
                 'uploaded_by_user_id' => $user->id,
                 'scan_status' => $scan['status'],
                 'scan_detail' => $scan['detail'],
+                'expires_at' => Expiry::forNewFile($space, $this->settings),
             ]);
         } catch (\PDOException $e) {
             // Lost a race for the name: do not leave an orphan file behind.
@@ -241,6 +242,7 @@ final class FileService
                 'uploaded_by_user_id' => $from['uploader'], 'received_for_user_id' => $from['requester'],
                 'received_via_request_id' => $from['request'], 'received_from_recipient_id' => $from['recipient'],
                 'scan_status' => $scan['status'], 'scan_detail' => $scan['detail'],
+                'expires_at' => Expiry::forNewFile($space, $this->settings),
             ]);
         } catch (\PDOException) {
             $this->storage($space)->delete($key);
@@ -325,9 +327,19 @@ final class FileService
     /** Moves an item (and a folder's contents) to the trash. */
     public function delete(User $user, Item $item, Actor $actor): void
     {
-        $space = $this->spaceOf($item);
-        $this->assertCan($user, Policy::MODIFY, $space, $item);
+        $this->assertCan($user, Policy::MODIFY, $this->spaceOf($item), $item);
+        $this->moveToTrash($item, $user->id, $actor, 'item.delete');
+    }
 
+    /** Moves an expired file to the trash. Run by cron through ExpiryService. */
+    public function trashExpired(Item $item, Actor $actor): void
+    {
+        $this->moveToTrash($item, null, $actor, 'item.expire');
+    }
+
+    private function moveToTrash(Item $item, ?int $byUserId, Actor $actor, string $action): void
+    {
+        $space = $this->spaceOf($item);
         $path = $this->pathOf($item);
         $now = gmdate('Y-m-d H:i:s');
         $trashKey = StorageKey::join($space->rootPath, self::TRASH, $item->uuid);
@@ -340,11 +352,11 @@ final class FileService
         $this->items->rekeyDescendants($item, $item->storageKey, $trashKey, $space->id);
         foreach ($descendants as $child) {
             if ($child->deletedAt === null) {
-                $this->items->update($child->id, ['deleted_at' => $now, 'deleted_by_user_id' => $user->id]);
+                $this->items->update($child->id, ['deleted_at' => $now, 'deleted_by_user_id' => $byUserId]);
             }
         }
-        $this->items->update($item->id, ['deleted_at' => $now, 'deleted_by_user_id' => $user->id, 'storage_key' => $trashKey]);
-        $this->audit->record($actor, 'item.delete', 'item', $item->uuid, ['space' => $space->slug, 'path' => $path]);
+        $this->items->update($item->id, ['deleted_at' => $now, 'deleted_by_user_id' => $byUserId, 'storage_key' => $trashKey]);
+        $this->audit->record($actor, $action, 'item', $item->uuid, ['space' => $space->slug, 'path' => $path]);
         $this->changed(array_merge([$item->id], array_map(static fn (Item $i): int => $i->id, $descendants)), 'deleted');
     }
 
@@ -377,6 +389,10 @@ final class FileService
             }
         }
         $this->items->update($item->id, ['deleted_at' => null, 'deleted_by_user_id' => null, 'storage_key' => $key]);
+        if (!$item->isFolder && $item->expiresAt !== null && strtotime($item->expiresAt . ' UTC') <= time()) {
+            // Restored after it expired: a fresh period, or the next cron run would trash it again.
+            $this->items->update($item->id, ['expires_at' => Expiry::forNewFile($space, $this->settings), 'expiry_warned_at' => null]);
+        }
         $restored = $this->items->find($item->id) ?? $item;
         $this->audit->record($actor, 'item.restore', 'item', $item->uuid, ['space' => $space->slug, 'path' => $this->pathOf($restored)]);
 
@@ -662,6 +678,7 @@ final class FileService
                 'size' => $item->size, 'mime_type' => $item->mimeType, 'sha256' => $item->sha256,
                 'uploaded_by_user_id' => $user->id, 'classification' => $item->classification,
                 'scan_status' => $item->scanStatus, 'scan_detail' => $item->scanDetail,
+                'expires_at' => Expiry::forNewFile($to, $this->settings),
             ]);
         }
 

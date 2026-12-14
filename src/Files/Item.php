@@ -28,6 +28,8 @@ final class Item
         /** Received through an upload request: the person who asked for it. */
         public readonly ?int $receivedFor = null,
         public readonly ?int $receivedViaRequest = null,
+        /** UTC; null when the file never expires (and for folders). */
+        public readonly ?string $expiresAt = null,
     ) {
     }
 
@@ -56,6 +58,7 @@ final class Item
             (string) $row['updated_at'],
             isset($row['received_for_user_id']) ? (int) $row['received_for_user_id'] : null,
             isset($row['received_via_request_id']) ? (int) $row['received_via_request_id'] : null,
+            isset($row['expires_at']) ? (string) $row['expires_at'] : null,
         );
     }
 

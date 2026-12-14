@@ -56,6 +56,25 @@ spaces, **managers** see a **Pick up new files** button at the top:
 - Files still being transferred are listed as *still arriving*. Pick up again once the
   transfer is done.
 
+## Expiry
+
+Files do not stay forever. Each file has an **Expires** date, 60 days after upload unless
+your administrator chose differently for the space. On that date the file moves to the
+trash, and its share links stop.
+
+- **See it:** the **Expires** column shows each file's date, or *Never*. A **Soon** badge
+  marks files close to it. Select a column heading to sort, for example by **Expires** to
+  see what goes first. Select it again to reverse the order.
+- **Warning:** about a week before, the person who uploaded the files gets an email listing
+  them. For files without an uploader, such as files added by SFTP, the space's managers
+  get the email.
+- **Keep a file longer:** open its **Actions** menu and choose a later date, then **Set
+  expiry**. Or choose **Never expires**. This needs the right to change the file.
+- **Taking "never" away:** giving a date to someone else's never-expiring file needs a
+  manager.
+- **Restoring:** an expired file can be restored from the trash for a while. It then gets a
+  fresh expiry period.
+
 ## Trash
 
 Deleted items go to the space's **Trash** (the link at the top of the space). From there

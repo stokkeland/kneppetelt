@@ -8,6 +8,7 @@
  * @var list<array{id: int, uuid: string, name: string}> $granted
  * @var list<array{id: int, uuid: string, name: string, description: ?string, members: int, spaces: int}> $otherGroups
  * @var array<string, mixed>|null $reindex
+ * @var int $siteExpiryDays
  */
 $base = '/admin/spaces/' . $space->uuid;
 ?>
@@ -52,6 +53,11 @@ $base = '/admin/spaces/' . $space->uuid;
                 <span><?= $h->t('admin.spaces.quota_gb') ?></span>
                 <input type="number" name="quota_gb" value="<?= $space->quotaBytes === null ? '' : $h->e(round($space->quotaBytes / 1024 ** 3, 2)) ?>" min="0.01" step="0.01">
                 <small class="muted"><?= $h->t('admin.spaces.quota_help') ?></small>
+            </label>
+            <label class="field">
+                <span><?= $h->t('admin.spaces.expiry_days') ?></span>
+                <input type="number" name="expiry_days" min="0" max="3650" value="<?= $h->e($space->defaultExpiryDays ?? '') ?>" placeholder="<?= $h->e($siteExpiryDays) ?>">
+                <small class="muted"><?= $h->t('admin.spaces.expiry_help', ['days' => $siteExpiryDays]) ?></small>
             </label>
             <button type="submit"><?= $h->t('common.save') ?></button>
         </form>

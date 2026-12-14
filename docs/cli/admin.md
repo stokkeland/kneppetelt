@@ -60,6 +60,8 @@ php bin/kneppetelt space:list [--json]
 php bin/kneppetelt space:create projects --name="Projects" --storage="Main disk" \
     [--kind=share|inbox] [--classification=standard|sensitive] [--quota-gb=50] [--root=projects]
 php bin/kneppetelt space:grant projects Accounting
+php bin/kneppetelt space:expiry projects 90                    # new files expire after 90 days
+php bin/kneppetelt space:expiry archive never --existing       # and files already there never expire
 php bin/kneppetelt space:reindex projects
 ```
 

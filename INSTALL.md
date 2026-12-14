@@ -602,6 +602,18 @@ mode so you can fix it; `bin/kneppetelt maintenance off` ends it manually.
 Read `CHANGELOG.md` before upgrading: it lists anything that needs doing by hand. After
 `git pull`, the permissions from section 7 still apply; new files arrive owned by root.
 
+> **Upgrading to file expiry (migration `0012`):** files now expire, 60 days after upload
+> by default. Files that already exist get **60 days from the upgrade**, and nothing is
+> deleted at once. To keep a space's files forever, for example an archive, run this after
+> the upgrade:
+>
+> ```bash
+> sudo -u www-data php bin/kneppetelt space:expiry archive never --existing
+> ```
+>
+> To turn expiry off for the whole site, use `settings:set items.default_expiry_days 0`,
+> then the command above for each space whose existing files should stay.
+
 ## 17. Security checklist
 
 - [ ] `bin/kneppetelt check` shows no `FAIL`, including the web exposure test.

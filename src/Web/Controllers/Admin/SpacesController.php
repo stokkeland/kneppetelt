@@ -92,6 +92,7 @@ final class SpacesController
                 static fn (array $g): bool => !in_array($g['id'], $grantedIds, true),
             )),
             'reindex' => $this->takeReindexResult($app, $request),
+            'siteExpiryDays' => (int) $app->settings->get('items.default_expiry_days', 60),
         ]);
     }
 
@@ -106,6 +107,7 @@ final class SpacesController
                 'description' => $request->input('description'),
                 'classification' => $request->input('classification'),
                 'quota_gb' => $request->input('quota_gb'),
+                'expiry_days' => $request->input('expiry_days'),
                 'reason' => $request->input('reason'),
             ], $app->actor($request));
             $app->session($request)->flash('success', 'admin.spaces.saved');

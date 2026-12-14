@@ -23,8 +23,8 @@ php bin/kneppetelt file:upload accounting/2026 ./report.pdf
 php bin/kneppetelt file:upload accounting/2026 ./export-tmp.csv --name="Sales 2026-12.csv"
 ```
 
-`file:list` shows each item's scan state (`clean`, `pending`, `skipped`), size and name;
-folders end in `/`.
+`file:list` shows each item's scan state (`clean`, `pending`, `skipped`), size, expiry
+date (or `never`) and name; folders end in `/`.
 
 `file:upload` sends the file in parts, the same way as the browser. The new file is
 **pending** until the virus scan, which usually takes seconds. Uploading a name that

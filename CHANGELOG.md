@@ -307,6 +307,24 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
   It also lists the names it skipped, instead of only counting them.
 
+- **File expiry.** Every file has an expiry date:
+  - The default is 60 days after upload (setting `items.default_expiry_days`; 0 = never).
+    Spaces can set their own number.
+  - On that date the file moves to the trash, its share links end, and the trash purge
+    removes it later.
+  - The uploader, or the space's managers for files without one, are emailed a week before
+    (`items.expiry_warning_days`). Sensitive files are counted, never named.
+  - People who can change a file can set a later date or **Never expires**. Taking "never"
+    away from someone else's file needs a manager.
+  - The file list has an **Expires** column with a **Soon** badge, and every column can be
+    sorted.
+  - `space:expiry SLUG DAYS|never|default [--existing]` sets a space's default, and can apply
+    it to the files already there.
+  - New cron tasks: `items.expire` (hourly) and `items.expiry_warn` (daily).
+  - **Upgrade note:** migration `0012` gives files that already exist 60 days **from the
+    upgrade**, so nothing disappears at once. See INSTALL.md section 16 to keep a space's
+    files forever.
+
 ### Changed
 
 - The start page now lists the spaces you can open (guests go to "Shared with me").
