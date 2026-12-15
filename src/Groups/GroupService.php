@@ -6,6 +6,7 @@ namespace Kneppetelt\Groups;
 
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Audit\AuditLog;
+use Kneppetelt\Auth\Sso\ProviderService;
 use Kneppetelt\Core\UserError;
 use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
@@ -22,6 +23,7 @@ final class GroupService
     public function __construct(
         private readonly GroupRepository $groups,
         private readonly UserRepository $users,
+        private readonly ProviderService $providers,
         private readonly AuditLog $audit,
     ) {
     }
@@ -62,16 +64,24 @@ final class GroupService
         $this->audit->record($actor, 'group.update', 'group', $group['uuid'], ['from' => $group['name'], 'to' => $name]);
     }
 
-    /** @param array{id: int, uuid: string, name: string, description: ?string} $group */
-    public function delete(array $group, Actor $actor): void
+    /**
+     * Deletes a group and the access it gave, and takes it out of the automatic-account rules.
+     *
+     * @param array{id: int, uuid: string, name: string, description: ?string} $group
+     * @return int how many automatic-account rules named the group
+     */
+    public function delete(array $group, Actor $actor): int
     {
         $guests = $this->groups->countGuests($group['id']);
         if ($guests > 0) {
             // Someone must look after them: move them to another group first.
             throw new UserError('group.error.has_guests', ['count' => $guests]);
         }
+        $rules = $this->providers->forgetGroup($group['id']);
         $this->groups->delete($group['id']);
-        $this->audit->record($actor, 'group.delete', 'group', $group['uuid'], ['name' => $group['name']]);
+        $this->audit->record($actor, 'group.delete', 'group', $group['uuid'], ['name' => $group['name'], 'sso_rules_changed' => $rules]);
+
+        return $rules;
     }
 
     /**

@@ -186,6 +186,8 @@ groups you choose:
 | Groups to join | Kneppetelt groups the new account joins, as member or group manager. What a group may do is set on each space's page. |
 | Priority | Rules are tried from the lowest number. The first match wins. |
 
+To change a rule later, select **Edit** next to it. This affects new accounts only.
+
 Safeguards:
 - Rules only ever create **staff**. Admin rights are only ever given by hand, by an admin
   in **Administration → Users**. No Entra role, group or claim can make someone an admin here.

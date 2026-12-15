@@ -250,40 +250,66 @@ final class ProviderService
      */
     public function addRule(array $provider, string $domains, string $groupId, array $groups, int $priority, Actor $actor): array
     {
-        $list = self::parseDomains($domains);
-        $groupId = strtolower(trim($groupId));
-        if ($groupId !== '' && !EntraClient::isGuid($groupId)) {
-            throw new UserError('sso.error.group_id');
-        }
-        $memberships = [];
-        $names = [];
-        foreach ($groups as $groupUuid => $role) {
-            if ($role === '') {
-                continue;
-            }
-            $group = $this->groups->findByUuid($groupUuid);
-            if ($group === null || !in_array($role, GroupRepository::ROLES, true)) {
-                throw new UserError('group.error.role');
-            }
-            $memberships[] = ['group_id' => $group['id'], 'role' => $role];
-            $names[] = $group['name'] . ':' . $role;
-        }
-
+        $values = $this->ruleValues($domains, $groupId, $groups, $priority);
         $uuid = Crypto::uuid();
         $this->db->execute(
             'INSERT INTO provisioning_rules
                 (uuid, provider_id, priority, match_domains, match_group_id, default_groups, enabled, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
             [
-                $uuid, $provider['id'], max(0, min(10000, $priority)), implode(',', $list),
-                $groupId === '' ? null : $groupId, json_encode($memberships),
+                $uuid, $provider['id'], $values['priority'], $values['match_domains'], $values['match_group_id'], $values['default_groups'],
             ],
         );
         $this->audit->record($actor, 'sso.rule_create', 'provisioning_rule', $uuid, [
-            'provider' => $provider['name'], 'domains' => $list, 'entra_group' => $groupId, 'groups' => $names,
-        ]);
+            'provider' => $provider['name'],
+        ] + $this->describeRule($this->findRule($uuid)));
 
         return $this->findRule($uuid) ?? throw new \RuntimeException('Rule save failed.');
+    }
+
+    /**
+     * Changes a rule. It applies to accounts created from now on: existing accounts
+     * keep their groups.
+     *
+     * @param Rule $rule
+     * @param array<string, string> $groups group uuid => member or manager
+     */
+    public function updateRule(array $rule, string $domains, string $groupId, array $groups, int $priority, Actor $actor): void
+    {
+        $values = $this->ruleValues($domains, $groupId, $groups, $priority);
+        $before = $this->describeRule($rule);
+        $this->db->execute(
+            'UPDATE provisioning_rules SET priority = ?, match_domains = ?, match_group_id = ?, default_groups = ?, updated_at = UTC_TIMESTAMP()
+             WHERE id = ?',
+            [$values['priority'], $values['match_domains'], $values['match_group_id'], $values['default_groups'], $rule['id']],
+        );
+        $after = $this->describeRule($this->findRule($rule['uuid']));
+        if ($before !== $after) {
+            $this->audit->record($actor, 'sso.rule_update', 'provisioning_rule', $rule['uuid'], ['from' => $before, 'to' => $after]);
+        }
+    }
+
+    /**
+     * Takes a group out of every rule, because it is being deleted. The caller audits it.
+     *
+     * @return int how many rules named the group
+     */
+    public function forgetGroup(int $groupId): int
+    {
+        $count = 0;
+        foreach ($this->db->fetchAll('SELECT * FROM provisioning_rules') as $row) {
+            $rule = $this->shapeRule($row);
+            $kept = array_values(array_filter($rule['default_groups'], static fn (array $m): bool => $m['group_id'] !== $groupId));
+            if (count($kept) !== count($rule['default_groups'])) {
+                $this->db->execute(
+                    'UPDATE provisioning_rules SET default_groups = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
+                    [json_encode($kept), $rule['id']],
+                );
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /** @return Rule|null */
@@ -348,6 +374,62 @@ final class ProviderService
         }
 
         return array_keys($out);
+    }
+
+    /**
+     * Checks a rule's input and turns it into column values.
+     *
+     * @param array<string, string> $groups group uuid => member or manager; '' = not in the rule
+     * @return array{priority: int, match_domains: string, match_group_id: ?string, default_groups: string}
+     */
+    private function ruleValues(string $domains, string $groupId, array $groups, int $priority): array
+    {
+        $list = self::parseDomains($domains);
+        $groupId = strtolower(trim($groupId));
+        if ($groupId !== '' && !EntraClient::isGuid($groupId)) {
+            throw new UserError('sso.error.group_id');
+        }
+        $memberships = [];
+        foreach ($groups as $groupUuid => $role) {
+            if ($role === '') {
+                continue;
+            }
+            $group = $this->groups->findByUuid($groupUuid);
+            if ($group === null || !in_array($role, GroupRepository::ROLES, true)) {
+                throw new UserError('group.error.role');
+            }
+            $memberships[] = ['group_id' => $group['id'], 'role' => $role];
+        }
+
+        return [
+            'priority' => max(0, min(10000, $priority)),
+            'match_domains' => implode(',', $list),
+            'match_group_id' => $groupId === '' ? null : $groupId,
+            'default_groups' => (string) json_encode($memberships),
+        ];
+    }
+
+    /**
+     * A rule as the audit log shows it.
+     *
+     * @param Rule|null $rule
+     * @return array<string, mixed>
+     */
+    private function describeRule(?array $rule): array
+    {
+        if ($rule === null) {
+            return [];
+        }
+
+        return [
+            'domains' => $rule['domains'],
+            'entra_group' => $rule['group_id'],
+            'groups' => array_map(
+                fn (array $m): string => ($this->groups->find($m['group_id'])['name'] ?? '#' . $m['group_id']) . ':' . $m['role'],
+                $rule['default_groups'],
+            ),
+            'priority' => $rule['priority'],
+        ];
     }
 
     /**

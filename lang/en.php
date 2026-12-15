@@ -558,6 +558,7 @@ return [
     'admin.groups.delete' => 'Delete group',
     'admin.groups.delete_confirm' => 'Delete this group? Its members lose the access it gave them.',
     'admin.groups.deleted' => 'Group deleted.',
+    'admin.groups.deleted_rules' => 'Group deleted. It was also removed from {count} automatic-account rule(s) under Sign-in: check that new people still join the right groups.',
 
     'setting.items.empty_inbox_folder_days' => 'Remove empty inbox folders after (days)',
     'setting.items.empty_inbox_folder_days.help' => 'Once a week, empty folders in inboxes that are at least this old go to the trash. Folders of open requests stay. 0 keeps all folders.',
@@ -875,6 +876,9 @@ return [
     'admin.sso.delete_confirm' => 'Delete this provider? Its rules and the links to user accounts are removed; the accounts stay.',
     'admin.sso.rules' => 'Automatic accounts',
     'admin.sso.rules_help' => 'Without a rule, only people who already have an account here can sign in. A rule creates a staff account the first time someone from a listed domain signs in. Rules are tried in priority order (lowest first).',
+    'admin.sso.edit' => 'Edit',
+    'admin.sso.edit_rule' => 'Edit rule',
+    'admin.sso.edit_rule_help' => 'Changes apply to accounts created from now on. People who already have an account keep their groups.',
     'admin.sso.add_rule' => 'Add a rule',
     'admin.sso.priority' => 'Priority',
     'admin.sso.domains' => 'Domains',

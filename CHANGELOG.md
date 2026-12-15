@@ -348,6 +348,8 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- Automatic-account rules under **Sign-in** can be edited. Changes apply to accounts created
+  from then on.
 - **Empty inbox folders are removed.** Once a week, folders in inboxes that are empty and at
   least 7 days old go to the trash. Folders of open requests stay, and so do all folders in
   inboxes that get files over SFTP. Change the age, or turn this off, with **Settings →
@@ -420,3 +422,5 @@ All notable changes to Kneppetelt are recorded here. The format follows
   folder is now removed, and the request is kept. Extending a request whose folder is gone
   makes a new one.
 - A file deleted just before its folder could stay on the storage after the trash was emptied.
+- Deleting a group left it in the automatic-account rules, where it showed as "?". It is now
+  removed from them, and a message says so.
