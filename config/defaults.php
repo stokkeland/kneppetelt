@@ -178,6 +178,9 @@ return [
     ],
 
     'uploads' => [
+        // Upload requests go to named people only: guests who sign in, or a personal link
+        // for each email address. false also allows one link that anyone can use.
+        'identified_only' => true,
         // 10 GB
         'max_file_bytes' => 10 * 1024 ** 3,
         // 8 MB

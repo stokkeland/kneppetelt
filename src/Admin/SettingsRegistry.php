@@ -67,6 +67,7 @@ final class SettingsRegistry
                 'links.sensitive_max_ttl_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
                 'links.sensitive_max_downloads_per_recipient' => ['type' => 'int', 'min' => 1, 'max' => 1000],
                 'links.store_retrievable_tokens' => ['type' => 'bool'],
+                'uploads.identified_only' => ['type' => 'bool'],
             ],
             'email' => [
                 'mail.driver' => ['type' => 'choice', 'options' => $this->modules->enabledMailDrivers()],

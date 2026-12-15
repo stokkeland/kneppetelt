@@ -122,6 +122,8 @@ return static function (Router $router, App $app): void {
 
     // Upload requests, as uploaders see them
     $router->get('/r/{token}', [$publicRequests, 'page']);
+    $router->post('/r/{token}/send-code', [$publicRequests, 'sendCode']);
+    $router->post('/r/{token}/code', [$publicRequests, 'checkCode']);
     $router->post('/r/{token}/done', [$publicRequests, 'done']);
     $router->post('/r/{token}/api/uploads', [$publicRequests, 'start']);
     $router->get('/r/{token}/api/uploads/{uuid}', [$publicRequests, 'status']);

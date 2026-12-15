@@ -72,11 +72,12 @@ php bin/kneppetelt request:create client-inbox --mode=token --title="Tax documen
     --emails="client@example.org" --message="Please send your W-2 and receipts." \
     --days=21 --extensions="pdf,jpg,png" --max-files=30 --max-file-mb=50
 
-php bin/kneppetelt request:create client-inbox --mode=public --title="CV upload" --json
+php bin/kneppetelt request:create client-inbox --emails="anna@example.com" --title="CV upload" --json
 php bin/kneppetelt request:list [--all] [--json]
 php bin/kneppetelt request:close 01a2b3c4-...
 ```
 
-`INBOX` is the short name of an inbox space where you may upload. A sensitive inbox only
+`INBOX` is the short name of an inbox space where you may upload. Add `--verify-email` to make
+email recipients confirm an emailed code before uploading. A sensitive inbox only
 accepts `--mode=guest` with `--users=…`. Each request gets its own folder in the inbox, and
 the files arrive there.

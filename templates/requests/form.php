@@ -2,6 +2,7 @@
 /**
  * @var \Kneppetelt\Core\ViewHelpers $h
  * @var list<\Kneppetelt\Files\Space> $inboxes
+ * @var list<string> $modes
  * @var array<string, string> $input
  * @var array{defaultDays: int, maxDays: int, perRecipient: ?int} $standardRules
  * @var array{defaultDays: int, maxDays: int, perRecipient: ?int} $sensitiveRules
@@ -32,7 +33,7 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
         <p class="compliance-note" role="note"><?= $h->t('compliance.requests') ?> <a href="<?= $h->url('/help/requesting-files') ?>"><?= $h->t('compliance.more_requests') ?></a></p>
         <fieldset class="field">
             <legend><?= $h->t('requests.who') ?></legend>
-<?php foreach (['guest', 'token', 'public'] as $option) : ?>
+<?php foreach ($modes as $option) : ?>
             <label class="choice">
                 <input type="radio" name="mode" value="<?= $option ?>"<?= $v('mode') === $option ? ' checked' : '' ?>>
                 <span><strong><?= $h->t('request.mode.' . $option) ?></strong><br><span class="muted small"><?= $h->t('request.mode.' . $option . '.help') ?></span></span>
@@ -50,6 +51,8 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
                 <span><?= $h->t('share.emails') ?></span>
                 <textarea name="emails" rows="2"><?= $h->e($v('emails')) ?></textarea>
             </label>
+            <label class="choice"><input type="checkbox" name="verify_email" value="1"<?= $v('verify_email') === '1' ? ' checked' : '' ?>>
+                <span><?= $h->t('requests.verify_email') ?></span></label>
         </div>
     </section>
     <section class="card">

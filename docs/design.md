@@ -93,7 +93,7 @@ sensitive. An item can be raised above its space's level, but never lowered belo
 
 | | Standard | Sensitive |
 |-|----------|-----------|
-| Share links and upload requests | guest, token or public | **guest only** (sign-in with a second step) |
+| Share links and upload requests | guest, token or public (public requests only when `uploads.identified_only` is off) | **guest only** (sign-in with a second step) |
 | Link lifetime, default / maximum | 30 / 365 days | **7 / 30 days** |
 | Downloads | optional limits | at most **5 per person** by default |
 | Emails | link, message, file names | link and sender only; **no file names** |

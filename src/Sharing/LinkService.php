@@ -315,9 +315,7 @@ final class LinkService
             return (int) $recipient['user_id'] === $user->id ? null : 'wrong_account';
         }
         if ($link->mode === 'token' && $link->verifyEmail && $recipient !== null) {
-            $state = $session->get('link_verify');
-
-            return is_array($state) && ($state[$recipient['uuid']]['ok'] ?? false) === true ? null : 'verify';
+            return $this->isVerified($recipient, $session) ? null : 'verify';
         }
         if ($link->mode === 'public' && $link->passphraseHash !== null) {
             $unlocked = $session->get('link_unlocked');
@@ -329,11 +327,36 @@ final class LinkService
     }
 
     /**
-     * Emails a confirmation code to a token recipient (verify_email links).
+     * Whether this browser session confirmed the recipient's address. Used for share
+     * links and for upload requests: a recipient is told apart by uuid.
      *
      * @param array<string, mixed> $recipient
      */
-    public function sendVerifyCode(ShareLink $link, array $recipient, Session $session): void
+    public function isVerified(array $recipient, Session $session): bool
+    {
+        $state = $session->get('link_verify');
+
+        return is_array($state) && ($state[(string) $recipient['uuid']]['ok'] ?? false) === true;
+    }
+
+    /**
+     * Whether a code was sent to the recipient in this browser session.
+     *
+     * @param array<string, mixed> $recipient
+     */
+    public function isCodeSent(array $recipient, Session $session): bool
+    {
+        $state = $session->get('link_verify');
+
+        return is_array($state) && isset($state[(string) $recipient['uuid']]);
+    }
+
+    /**
+     * Emails a confirmation code to a token recipient (verify_email links and requests).
+     *
+     * @param array<string, mixed> $recipient
+     */
+    public function sendVerifyCode(array $recipient, Session $session): void
     {
         $code = Crypto::numericCode(6);
         $state = (array) $session->get('link_verify', []);
@@ -348,6 +371,14 @@ final class LinkService
             'code' => $code,
             'minutes' => 10,
         ]);
+    }
+
+    /** "k***@example.com": enough to recognise, not enough to harvest. */
+    public static function maskEmail(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($local, 0, 1) . '***@' . $domain;
     }
 
     /** @param array<string, mixed> $recipient */

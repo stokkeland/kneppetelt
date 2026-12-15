@@ -16,6 +16,7 @@ use Kneppetelt\Files\UploadService;
 use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Receiving\ReceivingService;
 use Kneppetelt\Receiving\UploadRequest;
+use Kneppetelt\Sharing\LinkService;
 use Kneppetelt\Storage\StorageService;
 
 final class ReceivingTest extends FilesTestCase
@@ -27,6 +28,8 @@ final class ReceivingTest extends FilesTestCase
     {
         parent::setUp();
         $cli = Actor::cli();
+        // Most tests use the simplest mode, one link for anyone, which is off by default.
+        $this->app->settings->set('uploads.identified_only', false);
         $storage = $this->app->services->get(StorageService::class)->all()[0];
         $spaces = $this->app->services->get(SpaceService::class);
         $this->inbox = $spaces->create(['name' => 'Inbox', 'slug' => 'inbox', 'description' => '', 'storage_id' => $storage['id'],
@@ -42,7 +45,7 @@ final class ReceivingTest extends FilesTestCase
     /**
      * @param array<string, string> $o
      * @return array{space: string, mode: string, title: string, message: string, expires_days: string, max_files: string,
-     *     max_total_mb: string, max_file_mb: string, extensions: string, emails: string, users: string}
+     *     max_total_mb: string, max_file_mb: string, extensions: string, emails: string, users: string, verify_email: bool}
      */
     private function input(array $o): array
     {
@@ -52,7 +55,7 @@ final class ReceivingTest extends FilesTestCase
             'space' => $s('space', $this->inbox->uuid), 'mode' => $s('mode', 'public'), 'title' => $s('title', 'Tax documents'),
             'message' => $s('message'), 'expires_days' => $s('expires_days'), 'max_files' => $s('max_files'),
             'max_total_mb' => $s('max_total_mb'), 'max_file_mb' => $s('max_file_mb'), 'extensions' => $s('extensions'),
-            'emails' => $s('emails'), 'users' => $s('users'),
+            'emails' => $s('emails'), 'users' => $s('users'), 'verify_email' => $s('verify_email') === '1',
         ];
     }
 
@@ -132,6 +135,71 @@ final class ReceivingTest extends FilesTestCase
         $this->assertSame($request->folderId, $this->send($request, null, UploadOwner::session(str_repeat('b', 64)), 'a.txt', 'a')->parentId);
     }
 
+    public function testUploadsComeFromIdentifiedPeopleUnlessAllowed(): void
+    {
+        $manager = $this->users['manager'];
+        $service = $this->receiving();
+        $result = $service->create($manager, $this->input([]), Actor::user($manager));
+        $open = $result['request'];
+
+        $this->app->settings->reset('uploads.identified_only');
+        $this->assertSame(['guest', 'token'], $service->modes(), 'on by default');
+        $this->expectUserError('request.error.identified_only', fn () => $service->create($manager, $this->input([]), Actor::user($manager)));
+        $personal = $service->create($manager, $this->input(['mode' => 'token', 'emails' => 'a@example.org']), Actor::user($manager))['request'];
+        $this->assertSame('token', $personal->mode);
+        $service->extend($manager, $personal, 40, Actor::cli());
+
+        // A link that was already out keeps working until it ends, but gets no more time.
+        $this->assertNotNull($service->resolve($this->token((string) $result['publicUrl'])));
+        $this->send($open, null, UploadOwner::session(str_repeat('a', 64)), 'a.txt', 'a');
+        $this->expectUserError('request.error.identified_only', fn () => $service->extend($manager, $open, 40, Actor::cli()));
+    }
+
+    public function testEmailRecipientsConfirmACodeBeforeUploading(): void
+    {
+        $manager = $this->users['manager'];
+        $links = $this->app->services->get(LinkService::class);
+        $service = $this->receiving();
+        $in = ['mode' => 'token', 'emails' => 'anna@example.org, bob@example.org', 'verify_email' => '1'];
+        $request = $service->create($manager, $this->input($in), Actor::user($manager))['request'];
+        $this->assertTrue($request->verifyEmail);
+        [$anna, $bob] = $service->recipients($request);
+        $session = $this->session();
+        $code = function () use ($links, &$session, $anna): string {
+            $links->sendVerifyCode($anna, $session);
+            $this->assertSame('anna@example.org', $this->mail->last()->toEmail);
+            preg_match('/\b\d{6}\b/', $this->mail->last()->text, $m);
+
+            return $m[0] ?? '';
+        };
+
+        $this->assertSame('verify', $service->gate($request, $anna, null, $session));
+        $this->assertSame('verify', $service->gate($request, $anna, $manager, $session), 'being signed in does not skip it');
+        $good = $code();
+        $this->assertTrue($links->isCodeSent($anna, $session));
+        $this->assertSame('verify', $service->gate($request, $anna, null, $session), 'sending a code is not enough');
+        $this->assertFalse($links->checkVerifyCode($anna, $good === '111111' ? '222222' : '111111', $session));
+        $this->assertFalse($links->checkVerifyCode($bob, $good, $session), 'one person\'s code does not work for another');
+        $this->assertTrue($links->checkVerifyCode($anna, $good, $session));
+        $this->assertNull($service->gate($request, $anna, null, $session));
+        $this->assertSame('verify', $service->gate($request, $bob, null, $session));
+        $this->assertSame('verify', $service->gate($request, $anna, null, $this->session()), 'each browser confirms for itself');
+
+        // Five wrong tries use a code up.
+        $session = $this->session();
+        $good = $code();
+        for ($i = 0; $i < 5; $i++) {
+            $links->checkVerifyCode($anna, '000', $session);
+        }
+        $this->assertFalse($links->checkVerifyCode($anna, $good, $session));
+
+        // Not asked for, or meaningless for the kind of request.
+        $plain = $service->create($manager, $this->input(['mode' => 'token', 'emails' => 'c@example.org']), Actor::user($manager))['request'];
+        $this->assertNull($service->gate($plain, $service->recipients($plain)[0], null, $session));
+        $public = $service->create($manager, $this->input(['verify_email' => '1']), Actor::user($manager))['request'];
+        $this->assertFalse($public->verifyEmail);
+    }
+
     public function testEmptyInboxFoldersAreCleanedUp(): void
     {
         $cleanup = $this->app->services->get(InboxCleanup::class);
@@ -196,7 +264,7 @@ final class ReceivingTest extends FilesTestCase
         $found = $this->receiving()->resolve($this->token((string) $result['publicUrl']));
         $this->assertNotNull($found);
         $this->assertSame($request->id, $found['request']->id);
-        $this->assertNull($this->receiving()->gate($request, null, null));
+        $this->assertNull($this->receiving()->gate($request, null, null, $this->session()));
 
         $owner = UploadOwner::session(str_repeat('a', 64));
         $item = $this->send($request, null, $owner, 'w2.pdf', 'pdf bytes');
@@ -277,7 +345,7 @@ final class ReceivingTest extends FilesTestCase
         $this->receiving()->close($creator, $request, Actor::user($creator));
         $closed = $this->receiving()->findByUuid($request->uuid);
         $this->assertNotNull($closed);
-        $this->assertSame('gone', $this->receiving()->gate($closed, $found['recipient'] ?? null, null));
+        $this->assertSame('gone', $this->receiving()->gate($closed, $found['recipient'] ?? null, null, $this->session()));
         $this->assertNull($this->receiving()->urlFor($closed, $recipients[0]));
     }
 

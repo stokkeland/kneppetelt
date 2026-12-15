@@ -8,6 +8,7 @@ use Kneppetelt\Audit\Actor;
 use Kneppetelt\Audit\AuditLog;
 use Kneppetelt\Core\Crypto;
 use Kneppetelt\Core\Database;
+use Kneppetelt\Core\Session;
 use Kneppetelt\Core\Settings;
 use Kneppetelt\Core\Url;
 use Kneppetelt\Core\UserError;
@@ -68,10 +69,21 @@ final class ReceivingService
     }
 
     /**
+     * Who a request can be for. "public" (one link for anyone) only when the
+     * setting uploads.identified_only is off.
+     *
+     * @return list<string>
+     */
+    public function modes(): array
+    {
+        return $this->settings->get('uploads.identified_only', true) ? ['guest', 'token'] : ['guest', 'token', 'public'];
+    }
+
+    /**
      * Creates a request, its folder in the inbox, and queues the emails.
      *
      * @param array{space: string, mode: string, title: string, message: string, expires_days: string, max_files: string,
-     *     max_total_mb: string, max_file_mb: string, extensions: string, emails: string, users: string} $in
+     *     max_total_mb: string, max_file_mb: string, extensions: string, emails: string, users: string, verify_email: bool} $in
      * @return array{request: UploadRequest, publicUrl: ?string}
      */
     public function create(User $creator, array $in, Actor $actor): array
@@ -86,6 +98,9 @@ final class ReceivingService
         }
         if ($space->isSensitive() && $mode !== 'guest') {
             throw new UserError('request.error.sensitive_needs_guest');
+        }
+        if (!in_array($mode, $this->modes(), true)) {
+            throw new UserError('request.error.identified_only');
         }
 
         $rules = $this->links->rules($space->isSensitive());
@@ -127,12 +142,13 @@ final class ReceivingService
         $uuid = Crypto::uuid();
         $mb = 1024 * 1024;
         $this->db->execute(
-            'INSERT INTO upload_requests (uuid, space_id, folder_id, created_by, mode, classification, title, message, expires_at,
+            'INSERT INTO upload_requests (uuid, space_id, folder_id, created_by, mode, verify_email, classification, title, message, expires_at,
                 max_files, max_bytes_total, max_file_bytes, allowed_extensions, public_token_hash, public_token_enc, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ? DAY, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ? DAY, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
             [
-                $uuid, $space->id, $folder->id, $creator->id, $mode, $space->classification, $title, $message === '' ? null : $message,
-                $days, $maxFiles, $maxTotal === null ? null : $maxTotal * $mb, $maxFile === null ? null : $maxFile * $mb,
+                $uuid, $space->id, $folder->id, $creator->id, $mode, (int) ($mode === 'token' && $in['verify_email']),
+                $space->classification, $title, $message === '' ? null : $message, $days,
+                $maxFiles, $maxTotal === null ? null : $maxTotal * $mb, $maxFile === null ? null : $maxFile * $mb,
                 $extensions === null ? null : implode(',', $extensions),
                 $publicToken === null ? null : $this->crypto->hash($publicToken, 'request-token'),
                 $publicToken === null ? null : $this->crypto->encrypt($publicToken, 'request-token'),
@@ -152,7 +168,8 @@ final class ReceivingService
         }
 
         $this->audit->record($actor, 'upload_request.create', 'upload_request', $uuid, [
-            'mode' => $mode, 'space' => $space->slug, 'title' => $title, 'recipients' => count($recipients),
+            'mode' => $mode, 'verify_email' => $request->verifyEmail, 'space' => $space->slug, 'title' => $title,
+            'recipients' => count($recipients),
         ]);
 
         return ['request' => $request, 'publicUrl' => $publicToken === null ? null : $this->url->absolute('/r/' . $publicToken)];
@@ -184,11 +201,12 @@ final class ReceivingService
     }
 
     /**
-     * null when $user (or a visitor) may upload now; otherwise "gone", "login" or "wrong_account".
+     * null when $user (or a visitor) may upload now; otherwise "gone", "login",
+     * "wrong_account" or "verify" (a code must be confirmed first).
      *
      * @param array<string, mixed>|null $recipient
      */
-    public function gate(UploadRequest $request, ?array $recipient, ?User $user): ?string
+    public function gate(UploadRequest $request, ?array $recipient, ?User $user, Session $session): ?string
     {
         if (!$request->isLive() || ($recipient !== null && $recipient['revoked_at'] !== null)) {
             return 'gone';
@@ -202,6 +220,9 @@ final class ReceivingService
             }
 
             return (int) $recipient['user_id'] === $user->id ? null : 'wrong_account';
+        }
+        if ($request->mode === 'token' && $request->verifyEmail && ($recipient === null || !$this->links->isVerified($recipient, $session))) {
+            return 'verify';
         }
 
         return null;
@@ -414,6 +435,10 @@ final class ReceivingService
         $this->assertManage($user, $request);
         if ($request->endedReason === 'closed') {
             throw new UserError('request.error.reopen');
+        }
+        if (!in_array($request->mode, $this->modes(), true)) {
+            // Made before the setting was turned on: it runs out, but does not get more time.
+            throw new UserError('request.error.identified_only');
         }
         $rules = $this->links->rules($request->isSensitive());
         $maxEnd = strtotime($request->createdAt . ' UTC') + $rules['maxDays'] * 86400;
