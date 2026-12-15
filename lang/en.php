@@ -366,9 +366,11 @@ return [
     'role.manager' => 'Manager',
     'role.manager.help' => 'everything a contributor can do, plus managing everyone\'s links, removing the sensitive marking and picking up SFTP files',
     'role.contributor' => 'Contributor',
-    'role.contributor.help' => 'sees all files; uploads, downloads, renames, moves and deletes',
+    'role.contributor.help' => 'sees all files; uploads, downloads, shares, renames, moves and deletes',
+    'role.sharer' => 'Sharer',
+    'role.sharer.help' => 'sees, downloads and shares all files; cannot add or change anything',
     'role.viewer' => 'Viewer',
-    'role.viewer.help' => 'sees and downloads all files; cannot change anything',
+    'role.viewer.help' => 'sees and downloads all files; cannot share, add or change anything',
     'role.owned_only' => 'Own files only',
     'role.owned_only.help' => 'sees and manages only the files they uploaded themselves',
 

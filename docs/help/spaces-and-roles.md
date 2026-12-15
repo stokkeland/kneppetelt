@@ -16,7 +16,8 @@ has access. What you may do there depends on the **role** that group has in the 
 
 | Role | Can do |
 |------|--------|
-| **Viewer** | Sees and downloads all files. Cannot change anything or share. |
+| **Viewer** | Sees and downloads all files. Cannot share, add or change anything. |
+| **Sharer** | Sees, downloads and shares all files. Cannot add or change anything. |
 | **Own files only** | Sees and manages only the files they uploaded themselves, and files that arrived through their own upload requests. |
 | **Contributor** | Sees all files. Uploads, downloads, renames, moves, deletes and shares. |
 | **Manager** | Everything a contributor can do. Also sees and manages everyone's links in the space, and may remove the sensitive marking. |

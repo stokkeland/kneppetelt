@@ -228,6 +228,28 @@ final class SharingTest extends FilesTestCase
         $this->assertSame('client@example.net', $this->app->services->get(UserRepository::class)->findByUuid($guest->uuid)?->email);
     }
 
+    public function testASharerSharesFilesButChangesNothing(): void
+    {
+        $sharer = $this->users['sharer'];
+        $actor = Actor::user($sharer);
+        $file = $this->upload('contributor', $this->standard, 'offer.pdf', 'offer');
+        $in = $this->input(['emails' => 'client@example.net']);
+
+        $this->expectUserError('files.error.forbidden', fn () => $this->links()->create($this->users['viewer'], [$file], $in, Actor::cli()));
+        $link = $this->links()->create($sharer, [$file], $in, $actor)['link'];
+        $this->assertTrue($this->links()->canManage($sharer, $link));
+        $theirs = $this->links()->create($this->users['contributor'], [$file], $in, Actor::cli())['link'];
+        $this->assertFalse($this->links()->canManage($sharer, $theirs), 'only their own links');
+
+        // Sensitive files keep their stricter rules.
+        $secret = $this->upload('contributor', $this->sensitive, 'secret.pdf', 'secret');
+        $this->expectUserError('share.error.sensitive_needs_guest', fn () => $this->links()->create($sharer, [$secret], $in, $actor));
+
+        $this->expectUserError('files.error.forbidden', fn () => $this->files()->delete($sharer, $file, $actor));
+        $this->expectUserError('files.error.forbidden', fn () => $this->files()->rename($sharer, $file, 'x.pdf', $actor));
+        $this->expectUserError('files.error.forbidden', fn () => $this->upload('sharer', $this->standard, 'x.txt', 'x'));
+    }
+
     public function testGuestsCanMoveToAnotherGroup(): void
     {
         $guests = $this->app->services->get(GuestService::class);

@@ -30,7 +30,7 @@ abstract class FilesTestCase extends IntegrationTestCase
     protected Space $sensitive;
     protected FakeScanner $scanner;
 
-    /** @var array<string, User> admin, manager, contributor, viewer, owned_only, owned_only2, outsider */
+    /** @var array<string, User> admin, manager, contributor, sharer, viewer, owned_only, owned_only2, outsider */
     protected array $users = [];
 
     /** @var array<string, string> role => uuid of the group with that role in the spaces */
@@ -64,7 +64,7 @@ abstract class FilesTestCase extends IntegrationTestCase
             $spaces->grant($this->standard, $byRole[$role]['uuid'], $role, $cli);
             $spaces->grant($this->sensitive, $byRole[$role]['uuid'], $role, $cli);
         }
-        foreach (['manager', 'contributor', 'viewer', 'owned_only', 'owned_only2', 'outsider'] as $name) {
+        foreach (['manager', 'contributor', 'sharer', 'viewer', 'owned_only', 'owned_only2', 'outsider'] as $name) {
             $this->users[$name] = $userService->create("{$name}@example.test", ucfirst($name), 'staff', $cli, 'violet rocket meadow 9');
             if ($name !== 'outsider') {
                 $groups->setMember($this->users['admin'], $team, "{$name}@example.test", $name === 'manager' ? 'manager' : 'member', $cli);

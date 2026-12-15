@@ -67,8 +67,8 @@ php bin/kneppetelt space:expiry archive never --existing       # and files alrea
 php bin/kneppetelt space:reindex projects
 ```
 
-`space:grant` gives a group access with a role: `manager`, `contributor`, `viewer` or
-`owned_only`. Run it again to change the role. People in several groups get the strongest
+`space:grant` gives a group access with a role: `manager`, `contributor`, `sharer`,
+`viewer` or `owned_only`. Run it again to change the role. People in several groups get the strongest
 role.
 
 `--storage` takes the storage's name or ID. Add storages on the website (**Administration →

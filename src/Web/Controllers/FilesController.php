@@ -104,6 +104,7 @@ final class FilesController
             'crumbs' => $crumbs,
             'rows' => $rows,
             'canUpload' => $policy->can($user, Policy::UPLOAD, $space, $item),
+            'canTrash' => $policy->can($user, Policy::TRASH, $space, null),
             'sort' => $sort,
             'dir' => $dir,
             'folderUrl' => $folderUrl,

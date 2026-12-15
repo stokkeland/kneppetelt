@@ -39,7 +39,8 @@ can have different roles in different spaces.
 
 | Role in the space | Everyone in the group |
 |-------------------|------------------------|
-| **Viewer** | Sees and downloads all files. |
+| **Viewer** | Sees and downloads all files. Cannot share. |
+| **Sharer** | Viewer, plus: shares any file, and manages their own links. Cannot upload or change files. |
 | **Own files only** | Sees and manages only the files they uploaded, and files that arrived through their own requests. |
 | **Contributor** | Sees all files; uploads, renames, moves, deletes and shares. |
 | **Manager** | Contributor, plus: sees and manages everyone's links in the space, may remove the sensitive marking (with a reason), picks up SFTP files, and gets the space's notices. |
@@ -48,8 +49,9 @@ When people need different roles in one space, use one group per role, such as "
 (contributor) and "Accounting managers" (manager).
 
 **In several groups?** The strongest role wins. Someone who is in a viewer group and a
-contributor group is a contributor. The one combination is *viewer* with *own files only*:
-that person sees every file, and can upload and change their own.
+contributor group is a contributor. The one combination is *own files only* with
+*viewer* or *sharer*: that person sees (or shares) every file, and can upload and change
+their own.
 
 The group page lists the spaces the group can use, with its role in each.
 

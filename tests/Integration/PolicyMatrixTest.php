@@ -22,9 +22,9 @@ final class PolicyMatrixTest extends FilesTestCase
 
         // [action, item (own|other|none)] => roles allowed
         $matrix = [
-            [Policy::VIEW, 'other', ['admin', 'manager', 'contributor', 'viewer']],
-            [Policy::VIEW, 'own', ['admin', 'manager', 'contributor', 'viewer', 'owned_only']],
-            [Policy::LIST, 'none', ['admin', 'manager', 'contributor', 'viewer', 'owned_only']],
+            [Policy::VIEW, 'other', ['admin', 'manager', 'contributor', 'sharer', 'viewer']],
+            [Policy::VIEW, 'own', ['admin', 'manager', 'contributor', 'sharer', 'viewer', 'owned_only']],
+            [Policy::LIST, 'none', ['admin', 'manager', 'contributor', 'sharer', 'viewer', 'owned_only']],
             [Policy::UPLOAD, 'none', ['admin', 'manager', 'contributor', 'owned_only']],
             [Policy::MODIFY, 'other', ['admin', 'manager', 'contributor']],
             [Policy::MODIFY, 'own', ['admin', 'manager', 'contributor', 'owned_only']],
@@ -33,6 +33,9 @@ final class PolicyMatrixTest extends FilesTestCase
             [Policy::LOWER, 'other', ['admin', 'manager']],
             [Policy::LOWER, 'own', ['admin', 'manager']],
             [Policy::TRASH, 'none', ['admin', 'manager', 'contributor', 'owned_only']],
+            [Policy::SHARE, 'other', ['admin', 'manager', 'contributor', 'sharer']],
+            [Policy::SHARE, 'own', ['admin', 'manager', 'contributor', 'sharer', 'owned_only']],
+            [Policy::MANAGE_LINKS, 'none', ['admin', 'manager']],
         ];
 
         foreach ($matrix as [$action, $which, $allowed]) {
@@ -41,7 +44,7 @@ final class PolicyMatrixTest extends FilesTestCase
                 'other' => $other,
                 default => null,
             };
-            foreach (['admin', 'manager', 'contributor', 'viewer', 'owned_only', 'outsider'] as $role) {
+            foreach (['admin', 'manager', 'contributor', 'sharer', 'viewer', 'owned_only', 'outsider'] as $role) {
                 $this->assertSame(
                     in_array($role, $allowed, true),
                     $policy->can($this->users[$role], $action, $this->standard, $item),
@@ -79,6 +82,10 @@ final class PolicyMatrixTest extends FilesTestCase
         $spaces->grant($this->standard, $extra['uuid'], 'owned_only', $cli);
         $groups->setMember($this->users['admin'], $extra, 'contributor@example.test', 'member', $cli);
         $this->assertSame(['contributor'], $policy()->roles($this->users['contributor'], $this->standard));
+
+        $this->assertSame(['sharer'], Policy::effective(['viewer', 'sharer']));
+        $this->assertSame(['contributor'], Policy::effective(['sharer', 'contributor']));
+        $this->assertSame(['sharer', 'owned_only'], Policy::effective(['owned_only', 'viewer', 'sharer']));
 
         // Neither of these includes the other: someone with both keeps both.
         $this->assertSame(['viewer', 'owned_only'], $policy()->roles($viewer, $this->standard));

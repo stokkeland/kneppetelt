@@ -513,7 +513,7 @@ Sign in at `https://files.example.com/` with the administrator account, then:
    Make one or two of them group manager, to look after its members and guests.
 3. **Administration → Spaces → New space:** choose the storage, a name, standard or
    sensitive, and a quota. Then give the group access on the space's page, and
-   choose its role there (manager, contributor, viewer, own files only).
+   choose its role there (manager, contributor, sharer, viewer, own files only).
 4. **Administration → Users → New user** for each staff member. They get an invitation
    email (once email is set up) to choose a password.
 5. Optional: receiving large files over SFTP straight into a space. See

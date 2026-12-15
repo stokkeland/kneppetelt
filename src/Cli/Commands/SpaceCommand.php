@@ -46,8 +46,8 @@ final class SpaceCommand implements Command
               php bin/kneppetelt space:reindex SLUG
 
             space:grant opens a space to a group, or changes the group's role there. ROLE is
-            manager, contributor, viewer or owned_only. A person in several groups has the
-            strongest role.
+            manager, contributor, sharer, viewer or owned_only. A person in several groups
+            has the strongest role.
 
             space:expiry sets how long new files in the space last: a number of days,
             "never", or "default" (the site setting items.default_expiry_days). With

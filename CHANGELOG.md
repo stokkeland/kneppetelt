@@ -345,6 +345,8 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - `docs/design.md`: one page with the history, principles, architecture, access and
   classification rules, security and lasting decisions. It replaces the planning documents
   in `docs/plan/`, which were removed; they remain in the git history.
+- A new role for groups in a space, **Sharer**: sees, downloads and shares every file, but
+  cannot add or change anything. For people who pass on files that others put there.
 
 ### Changed
 
@@ -434,3 +436,5 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - A file deleted just before its folder could stay on the storage after the trash was emptied.
 - Deleting a group left it in the automatic-account rules, where it showed as "?". It is now
   removed from them, and a message says so.
+- Viewers saw a **Trash** button that led to "Access denied". It now only shows to people who
+  can open the trash.

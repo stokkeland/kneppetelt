@@ -75,8 +75,8 @@ SFTP pickup, certificate sign-in for Entra, and others.
 - **Item:** a file or folder in a space. The database records its scan state, owner,
   classification and expiry.
 - **Group:** a set of staff. A group gets access to a space with one role there: manager,
-  contributor, viewer or own files only. When several of a person's groups can open a space,
-  the strongest role wins (viewer and own files only combine, as neither includes the other).
+  contributor, sharer (sees and shares, changes nothing), viewer or own files only. When several of a person's groups can open a space,
+  the strongest role wins (own files only combines with viewer or sharer, as neither includes the other).
   A *group manager* looks after the group's members and guests, with no extra file rights. See `Files\Policy` for the full permission
   matrix, and the planning help page for diagrams.
 - **Share link:** one or more files offered for a limited time, in one of three modes:

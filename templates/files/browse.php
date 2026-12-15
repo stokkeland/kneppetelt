@@ -10,6 +10,7 @@
  * @var list<array{item: \Kneppetelt\Files\Item, url: string, canModify: bool, canRaise: bool, canLower: bool, canShare: bool, canExpiry: bool}> $rows
  * @var bool $canUpload
  * @var bool $canPickUp
+ * @var bool $canTrash
  * @var string $sort name, size, changed or expires
  * @var string $dir asc or desc
  * @var string $folderUrl
@@ -67,7 +68,9 @@ $soon = time() + $warnDays * 86400;
             <button type="submit" class="button--secondary" title="<?= $h->t('files.pickup_help') ?>"><?= $h->t('files.pickup') ?></button>
         </form>
 <?php endif ?>
+<?php if ($canTrash) : ?>
         <a class="button button--secondary" href="<?= $h->url('/app/trash/' . $space->slug) ?>"><?= $h->t('files.trash') ?></a>
+<?php endif ?>
     </div>
 </div>
 <?php if (is_array($pickUp)) : ?>
