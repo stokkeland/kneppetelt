@@ -376,3 +376,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - On a phone, the top menu ran off the screen. On small screens it now folds into a
   **Menu** button that opens the links as a list. Without JavaScript the links wrap below the
   product name instead.
+- On a group's page, a long member email address pushed the Members box over the "Spaces this
+  group can use" box. The page now stacks full-width boxes (spaces, members, then the
+  group's settings) and long addresses wrap.
+- The Entra ID setup guide pointed to menus that no longer exist in the Entra admin center
+  (**Identity → Applications**). It now uses **Entra ID → App registrations** and
+  **Entra ID → Enterprise apps**.
