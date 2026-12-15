@@ -382,3 +382,7 @@ All notable changes to Kneppetelt are recorded here. The format follows
 - The Entra ID setup guide pointed to menus that no longer exist in the Entra admin center
   (**Identity → Applications**). It now uses **Entra ID → App registrations** and
   **Entra ID → Enterprise apps**.
+- On a phone, wide tables (users, files, links, audit log and others) ran past the edge of
+  the screen. On small screens each row now shows as a card, with the column names as
+  labels. In the file list the column headings stay as sort links, and the Actions menu
+  opens inside the card.
