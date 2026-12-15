@@ -20,7 +20,6 @@
 
 # Developer tools (PHPUnit, PHPStan) live in tools/vendor and never reach a server
 /tools/vendor/
-/tools/composer.lock
 /.phpunit.cache/
 /.phpunit.result.cache
 

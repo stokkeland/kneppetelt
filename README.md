@@ -72,6 +72,7 @@ in Kneppetelt unless your compliance and security officers have approved it.
 |----------|----------|
 | [Design](docs/design.md) | History, principles, architecture, access and classification rules, security, and the decisions behind them |
 | [INSTALL.md](INSTALL.md) | Installing on Ubuntu with Apache, MariaDB and ClamAV |
+| [SECURITY.md](SECURITY.md) | How to report a security problem privately |
 | [CHANGELOG.md](CHANGELOG.md) | What is new in each release, and upgrade notes |
 | [Entra ID setup](docs/entra-id-setup.md) | Single sign-on with Microsoft Entra ID, automatic accounts, break-glass |
 | [SFTP setup](docs/sftp-setup.md) | Letting people deliver files to a space over SFTP |

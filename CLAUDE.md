@@ -115,6 +115,7 @@ asked, in a pull request:
 | `vendor/` | Committed production libraries | denied |
 | `tools/` | Developer-only Composer project for PHPUnit, PHPStan, PHPCS | denied |
 | `tests/` | PHPUnit tests | denied |
+| `.github/` | GitHub Actions workflow (CI) | denied |
 | `docs/` | Documentation: `design.md` (design and decisions); `docs/help/` is the user guide shown under /help, `docs/cli/` the CLI guide | denied |
 
 The source folder is `src/` rather than `app/`, because `/app/...` is the URL prefix for
@@ -163,6 +164,12 @@ They drop every table before each test. Without that file they are skipped.
 ```bash
 KNEPPETELT_TEST_CONFIG=/path/to/test-config.php tools/vendor/bin/phpunit
 ```
+
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs all of this on PHP 8.4 and 8.5 for
+every pull request, plus `composer audit`, a fresh install, and `tools/check-vendor.sh`
+(`vendor/` must match `composer.lock`). `tools/composer.lock` is committed, so a new PHPStan
+release cannot break CI by itself. Update the tools with `composer update -d tools`. If you
+update Composer, change its version in `ci.yml` too.
 
 Adding a production library: `composer require vendor/package --update-no-dev`. Then commit
 `composer.json`, `composer.lock` and `vendor/` together. `composer.json` pins the platform to

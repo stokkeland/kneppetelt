@@ -24,7 +24,7 @@ final class SystemCheck
     public const EXTENSIONS = ['pdo_mysql', 'sodium', 'curl', 'mbstring', 'intl', 'fileinfo'];
 
     /** Folders that must never be served; each carries a deny-all .htaccess. */
-    public const PROTECTED_DIRS = ['src', 'config', 'templates', 'migrations', 'bin', 'var', 'lang', 'docs', 'tests', 'tools', 'vendor'];
+    public const PROTECTED_DIRS = ['src', 'config', 'templates', 'migrations', 'bin', 'var', 'lang', 'docs', 'tests', 'tools', 'vendor', '.github'];
 
     /**
      * Paths that must NOT be downloadable over HTTP. Requested during the
@@ -35,11 +35,13 @@ final class SystemCheck
         'INSTALL.md',
         'CHANGELOG.md',
         'CLAUDE.md',
+        'SECURITY.md',
         'LICENSE',
         'composer.json',
         '.htaccess',
         '.git/HEAD',
         '.git/config',
+        '.github/workflows/ci.yml',
         'config/local.php',
         'config/defaults.php',
         'config/local.php.example',
