@@ -386,3 +386,7 @@ All notable changes to Kneppetelt are recorded here. The format follows
   the screen. On small screens each row now shows as a card, with the column names as
   labels. In the file list the column headings stay as sort links, and the Actions menu
   opens inside the card.
+- When an automatic-account rule named an Entra group and the sign-in did not match it, the
+  audit log only said `no_account`. It now says `no_groups_claim` (Entra sent no groups: add
+  the groups claim to the app registration) or `not_in_group`. The rule form, help and setup
+  guide now say that Entra does not send groups by default.

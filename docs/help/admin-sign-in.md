@@ -55,6 +55,7 @@ signs in:
 - **Domains:** for example `example.com`. They are matched against the Microsoft user
   name (UPN), never the editable email field.
 - **Entra group** (optional): the person must also be in this Microsoft security group.
+  The app registration must send a groups claim, which Entra does not do by default.
 - **Groups to join:** the groups and roles the new account gets.
 
 Rules never create administrators, and every new account is emailed to all admins. A user

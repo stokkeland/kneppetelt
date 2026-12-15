@@ -866,7 +866,7 @@ return [
     'admin.sso.domains' => 'Domains',
     'admin.sso.domains_help' => 'Matched against the user principal name (UPN), never the editable email field.',
     'admin.sso.entra_group' => 'Entra group (optional)',
-    'admin.sso.entra_group_help' => 'Object ID of a security group the person must also be in. Needs group claims in the token: see the setup guide.',
+    'admin.sso.entra_group_help' => 'Object ID of a security group the person must also be in. Entra does not send groups by default: first add a groups claim for the ID token under Token configuration in the app registration (setup guide, step 4). Otherwise nobody matches this rule.',
     'admin.sso.default_groups' => 'Groups to join',
     'admin.sso.no_membership' => '(none)',
     'admin.sso.staff_only' => 'Rules only ever create staff. Admin rights are only given by hand, here.',
