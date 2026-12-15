@@ -349,6 +349,29 @@ section.card + section.card {
     margin-top: 0;
 }
 
+/* Grid items default to min-width: auto, so one long word (an email address) could push a
+   card past its column and over its neighbour. */
+.grid > * {
+    min-width: 0;
+}
+
+/* Group page: long names and email addresses wrap instead of widening the table. */
+.group-members .member-name {
+    overflow-wrap: anywhere;
+    width: 100%;
+}
+
+.group-members h3 {
+    margin-top: var(--space-6);
+}
+
+@media (min-width: 40rem) {
+    .group-members td .inline-fields {
+        flex-wrap: nowrap;
+        margin: 0;
+    }
+}
+
 /* Alerts (flash messages) */
 .alert {
     border: 1px solid var(--color-border);

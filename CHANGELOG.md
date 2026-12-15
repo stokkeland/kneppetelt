@@ -373,6 +373,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
   (safe, because IDs are integers, but against the project rules). They now use parameters.
 - A crypto unit test failed now and then, because it changed a base64 character that can
   carry unused bits.
+- On a group's page, a long member email address pushed the Members box over the "Spaces this
+  group can use" box. The page now stacks full-width boxes (spaces, members, then the
+  group's settings) and long addresses wrap.
 - The Entra ID setup guide pointed to menus that no longer exist in the Entra admin center
   (**Identity → Applications**). It now uses **Entra ID → App registrations** and
   **Entra ID → Enterprise apps**.
