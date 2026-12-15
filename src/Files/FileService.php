@@ -337,6 +337,12 @@ final class FileService
         $this->moveToTrash($item, null, $actor, 'item.expire');
     }
 
+    /** Moves an empty inbox folder to the trash. Run by cron through InboxCleanup. */
+    public function trashEmptyFolder(Item $folder, Actor $actor): void
+    {
+        $this->moveToTrash($folder, null, $actor, 'item.empty_folder');
+    }
+
     private function moveToTrash(Item $item, ?int $byUserId, Actor $actor, string $action): void
     {
         $space = $this->spaceOf($item);
@@ -412,19 +418,31 @@ final class FileService
     {
         $days = max(1, (int) $this->settings->get('items.trash_days', 30));
         $purged = 0;
+        $done = [];
         foreach ($this->items->expiredTrash($days) as $item) {
+            if (isset($done[$item->id])) {
+                continue; // Went with its folder.
+            }
             $space = $this->spaces->find($item->spaceId);
             if ($space === null) {
                 continue;
             }
+            $descendants = $item->isFolder ? $this->items->descendants($item) : [];
             try {
                 $driver = $this->storage($space);
                 $item->isFolder ? $driver->deleteFolder($item->storageKey) : $driver->delete($item->storageKey);
+                foreach ($descendants as $child) {
+                    // Deleted before its folder was: it has its own place in the trash.
+                    if (!str_starts_with($child->storageKey, $item->storageKey . '/')) {
+                        $child->isFolder ? $driver->deleteFolder($child->storageKey) : $driver->delete($child->storageKey);
+                    }
+                }
             } catch (StorageException) {
                 continue; // Try again next run.
             }
-            foreach ($item->isFolder ? $this->items->descendants($item) : [] as $child) {
+            foreach ($descendants as $child) {
                 $this->items->deleteRow($child->id);
+                $done[$child->id] = true;
                 $purged++;
             }
             $this->items->deleteRow($item->id);

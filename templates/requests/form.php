@@ -81,6 +81,7 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
                 <input type="number" name="max_total_mb" min="1" value="<?= $h->e($v('max_total_mb')) ?>">
             </label>
         </div>
+        <p class="muted small"><?= $h->t('requests.limits_help') ?></p>
         <label class="field">
             <span><?= $h->t('requests.extensions') ?></span>
             <input type="text" name="extensions" value="<?= $h->e($v('extensions')) ?>" placeholder="pdf, docx, xlsx, jpg">

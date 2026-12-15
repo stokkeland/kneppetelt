@@ -121,17 +121,7 @@ final class ReceivingService
             throw new UserError('share.error.too_many_recipients', ['max' => LinkService::MAX_RECIPIENTS]);
         }
 
-        // A folder of its own, e.g. "2026-12-11 Tax documents".
-        $folder = null;
-        for ($n = 1; $folder === null; $n++) {
-            try {
-                $folder = $this->files->createFolder($creator, $space, null, gmdate('Y-m-d') . ' ' . $title . ($n > 1 ? " ({$n})" : ''), $actor);
-            } catch (UserError $e) {
-                if ($e->key !== 'files.error.name_taken' || $n >= 50) {
-                    throw $e;
-                }
-            }
-        }
+        $folder = $this->createRequestFolder($creator, $space, $title, $actor);
 
         $publicToken = $mode === 'public' ? Crypto::token() : null;
         $uuid = Crypto::uuid();
@@ -227,9 +217,13 @@ final class ReceivingService
     {
         $this->assertAccepts($request, $name, $size);
 
+        $folder = $request->folderId === null ? null : $this->items->find($request->folderId);
+        if ($folder === null || $folder->isDeleted()) {
+            throw new UserError('request.error.folder_gone');
+        }
         $recipientId = $recipient === null ? null : (int) $recipient['id'];
 
-        return $this->uploads->startForRequest($owner, $request->id, $recipientId, $request->spaceId, $request->folderId, $name, $size);
+        return $this->uploads->startForRequest($owner, $request->id, $recipientId, $request->spaceId, $folder->id, $name, $size);
     }
 
     /**
@@ -247,7 +241,7 @@ final class ReceivingService
         Actor $actor,
     ): Item {
         $space = $this->spaces->find($request->spaceId) ?? throw new UserError('files.error.not_found');
-        $folder = $this->items->find($request->folderId);
+        $folder = $request->folderId === null ? null : $this->items->find($request->folderId);
         if ($folder === null || $folder->isDeleted()) {
             throw new UserError('request.error.folder_gone');
         }
@@ -427,10 +421,21 @@ final class ReceivingService
         if ($newEnd <= time()) {
             throw new UserError('share.error.days', ['max' => $rules['maxDays']]);
         }
+        $folderId = $request->folderId;
+        $folder = $folderId === null ? null : $this->items->find($folderId);
+        if ($folder === null || $folder->isDeleted()) {
+            // The folder was removed, for example by the inbox clean-up: files need a new one.
+            // It belongs to the requester, so "own files only" people see it.
+            $requester = $this->users->find($request->createdBy);
+            $space = $this->spaces->find($request->spaceId) ?? throw new UserError('files.error.not_found');
+            $owner = $requester !== null && $requester->isActive() ? $requester : $user;
+            $folderId = $this->createRequestFolder($owner, $space, $request->title, $actor)->id;
+        }
         $this->db->execute(
-            'UPDATE upload_requests SET expires_at = FROM_UNIXTIME(?), ended_at = NULL, ended_reason = NULL, updated_at = UTC_TIMESTAMP()
+            'UPDATE upload_requests SET folder_id = ?, expires_at = FROM_UNIXTIME(?), ended_at = NULL, ended_reason = NULL,
+                updated_at = UTC_TIMESTAMP()
              WHERE id = ?',
-            [$newEnd, $request->id],
+            [$folderId, $newEnd, $request->id],
         );
         $this->audit->record($actor, 'upload_request.extend', 'upload_request', $request->uuid, ['expires_at' => gmdate('Y-m-d H:i:s', $newEnd)]);
     }
@@ -523,7 +528,7 @@ final class ReceivingService
 
         $requester = $this->users->find($request->createdBy);
         $space = $this->spaces->find($request->spaceId);
-        $folder = $this->items->find($request->folderId);
+        $folder = $request->folderId === null ? null : $this->items->find($request->folderId);
         if ($requester === null || !$requester->isActive() || $space === null || $folder === null) {
             return;
         }
@@ -533,6 +538,20 @@ final class ReceivingService
             'files' => $request->isSensitive() ? [] : array_map(static fn (Item $i): string => $i->name, $items),
             'link' => $this->url->absolute('/app/spaces/' . $space->slug . '/' . rawurlencode($folder->name)),
         ]);
+    }
+
+    /** A folder of its own for a request, e.g. "2026-12-11 Tax documents". */
+    private function createRequestFolder(User $user, Space $space, string $title, Actor $actor): Item
+    {
+        for ($n = 1; true; $n++) {
+            try {
+                return $this->files->createFolder($user, $space, null, gmdate('Y-m-d') . ' ' . $title . ($n > 1 ? " ({$n})" : ''), $actor);
+            } catch (UserError $e) {
+                if ($e->key !== 'files.error.name_taken' || $n >= 50) {
+                    throw $e;
+                }
+            }
+        }
     }
 
     private function end(UploadRequest $request, string $reason): void

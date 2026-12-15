@@ -121,7 +121,8 @@ How this plays out:
   documents for client onboarding, tax files. Not for health information or other regulated
   data; see the warning below.
 - An inbox is a landing area. Move finished material on to a share space, and let the
-  inbox stay small.
+  inbox stay small. Empty folders are removed for you once a week, except in inboxes that
+  get files over SFTP.
 
 ## Sensitive or standard?
 

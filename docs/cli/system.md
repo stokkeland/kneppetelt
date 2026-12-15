@@ -138,6 +138,7 @@ php bin/kneppetelt cron:run links.expire # run one task now
 | `quota.warn` | 60 min | Emails managers when a space passes 80% or 95% of its quota |
 | `items.expire` | 60 min | Moves files past their expiry date to the trash; their links end |
 | `items.expiry_warn` | daily | Emails uploaders (or the space's managers) about files expiring soon |
+| `inbox.cleanup` | weekly | Moves empty inbox folders to the trash (setting `items.empty_inbox_folder_days`) |
 | `mail.purge`, `audit.purge`, `links.purge`, `tokens.purge`, `trash.purge` | daily | Removes old mail, audit records, link activity, old API tokens and trash, as set under Retention |
 
 A lock file keeps two runs from overlapping.

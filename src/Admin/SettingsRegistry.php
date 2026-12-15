@@ -79,6 +79,7 @@ final class SettingsRegistry
                 'audit.retention_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
                 'items.default_expiry_days' => ['type' => 'int', 'min' => 0, 'max' => 3650],
                 'items.expiry_warning_days' => ['type' => 'int', 'min' => 1, 'max' => 60],
+                'items.empty_inbox_folder_days' => ['type' => 'int', 'min' => 0, 'max' => 365],
                 'items.trash_days' => ['type' => 'int', 'min' => 1, 'max' => 365],
                 'links.access_log_days' => ['type' => 'int', 'min' => 30, 'max' => 3650],
             ],

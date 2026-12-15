@@ -348,6 +348,14 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- **Empty inbox folders are removed.** Once a week, folders in inboxes that are empty and at
+  least 7 days old go to the trash. Folders of open requests stay, and so do all folders in
+  inboxes that get files over SFTP. Change the age, or turn this off, with **Settings →
+  Retention → Remove empty inbox folders after (days)**.
+- The limits on an upload request have clearer names ("Maximum number of files" instead of
+  "Most files"), and say that empty means no limit.
+- A space's page now says so when every group already has access, instead of only hiding the
+  form.
 - **Roles are now set per space.** When you give a group access to a space, you choose what
   the whole group may do there: manager, contributor, viewer or own files only. A group can
   have different roles in different spaces. For someone in several groups, the strongest role
@@ -407,3 +415,8 @@ All notable changes to Kneppetelt are recorded here. The format follows
   audit log only said `no_account`. It now says `no_groups_claim` (Entra sent no groups: add
   the groups claim to the app registration) or `not_in_group`. The rule form, help and setup
   guide now say that Entra does not send groups by default.
+- Deleting an upload request's folder stopped the trash from being emptied: 30 days later,
+  removing the folder for good failed, and so did the rest of that clean-up, every day. The
+  folder is now removed, and the request is kept. Extending a request whose folder is gone
+  makes a new one.
+- A file deleted just before its folder could stay on the storage after the trash was emptied.

@@ -107,6 +107,8 @@ $base = '/admin/spaces/' . $space->uuid;
             </select>
             <button type="submit" class="button--secondary"><?= $h->t('admin.spaces.grant') ?></button>
         </form>
+<?php elseif ($granted !== []) : ?>
+        <p class="muted small"><?= $h->t('admin.spaces.all_granted') ?> <a href="<?= $h->url('/admin/groups') ?>"><?= $h->t('admin.spaces.create_group') ?></a></p>
 <?php endif ?>
         <p class="muted small"><?= $h->t('admin.spaces.access_help') ?></p>
         <dl class="facts small roles-help">

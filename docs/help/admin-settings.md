@@ -19,7 +19,7 @@ Each setting has a short explanation below it.
 | **Security** | Second sign-in step for guests; minimum password length; lockout after failed attempts; how many days a device may skip the sign-in code after "remember this device" (0 turns it off); idle timeouts for staff and guests; maximum session length; sign-in methods for staff (password and/or Microsoft); emergency-account password length and allowed addresses. |
 | **Sharing** | Default and longest link lifetime for standard and sensitive files; downloads per person for sensitive files; whether senders may copy links again later. |
 | **Email** | Mail service (Resend, SendGrid, or a log file for testing); sender address and name; API keys (stored encrypted, never shown again). |
-| **Retention** | How long files last before they expire (60 days by default; 0 = never), how many days before that people are warned, and how long to keep audit records, deleted files in the trash, and link activity. |
+| **Retention** | How long files last before they expire (60 days by default; 0 = never), how many days before that people are warned, and how long to keep audit records, deleted files in the trash, and link activity. Also when empty folders in inboxes are removed (after 7 days by default; 0 = never). |
 
 Settings changed here are stored in the database, and they override the server's
 configuration file. Every change is recorded in the audit log with the old and new value.

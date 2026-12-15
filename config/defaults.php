@@ -170,6 +170,9 @@ return [
         'default_expiry_days' => 60,
         // Days before expiry that the uploader (or the space's managers) are warned by email.
         'expiry_warning_days' => 7,
+        // Empty folders in inbox spaces, at least this many days old, go to the trash once a
+        // week. 0 keeps them.
+        'empty_inbox_folder_days' => 7,
         // Days deleted files stay in the trash before they are removed for good.
         'trash_days' => 30,
     ],

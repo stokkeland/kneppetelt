@@ -6,7 +6,9 @@ namespace Kneppetelt\Tests\Integration;
 
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Core\UserError;
+use Kneppetelt\Files\InboxCleanup;
 use Kneppetelt\Files\Item;
+use Kneppetelt\Files\ItemRepository;
 use Kneppetelt\Files\Space;
 use Kneppetelt\Files\SpaceService;
 use Kneppetelt\Files\UploadOwner;
@@ -88,6 +90,102 @@ final class ReceivingTest extends FilesTestCase
         return $this->receiving()->completeUpload($request, $recipient, null, $owner, $start['upload'], Actor::cli());
     }
 
+    private function item(?int $id): ?Item
+    {
+        return $id === null ? null : $this->app->services->get(ItemRepository::class)->find($id);
+    }
+
+    private function sql(string $sql): void
+    {
+        $this->app->db?->execute($sql);
+    }
+
+    public function testARequestFolderCanLeaveTheTrash(): void
+    {
+        $manager = $this->users['manager'];
+        $request = $this->receiving()->create($manager, $this->input([]), Actor::user($manager))['request'];
+        $file = $this->send($request, null, UploadOwner::session(str_repeat('a', 64)), 'w2.pdf', 'pdf bytes');
+        $folder = $this->item($request->folderId) ?? throw new \LogicException();
+        $later = $this->upload('manager', $this->standard, 'later.txt', 'x');
+
+        // The file goes first, so it has its own place in the trash.
+        $this->files()->delete($manager, $file, Actor::cli());
+        $this->sql("UPDATE items SET deleted_at = deleted_at - INTERVAL 1 MINUTE WHERE id = {$file->id}");
+        $this->files()->delete($manager, $folder, Actor::cli());
+        $this->files()->delete($manager, $later, Actor::cli());
+        $this->sql('UPDATE items SET deleted_at = deleted_at - INTERVAL 40 DAY WHERE deleted_at IS NOT NULL');
+        $trashed = $this->storageRoot . '/' . ($this->item($file->id)->storageKey ?? '?');
+        $this->assertFileExists($trashed);
+
+        $this->assertSame(3, $this->files()->purgeTrash());
+        $this->assertNull($this->item($folder->id));
+        $this->assertNull($this->item($later->id), 'the folder does not block the rest of the trash');
+        $this->assertFileDoesNotExist($trashed);
+
+        $request = $this->receiving()->findByUuid($request->uuid) ?? throw new \LogicException('the request is kept');
+        $this->assertNull($request->folderId);
+        $this->expectUserError('request.error.folder_gone', fn () => $this->receiving()
+            ->startUpload($request, null, UploadOwner::session(str_repeat('b', 64)), 'a.txt', 1));
+
+        $this->receiving()->extend($manager, $request, 5, Actor::cli());
+        $request = $this->receiving()->findByUuid($request->uuid) ?? throw new \LogicException();
+        $this->assertSame($request->folderId, $this->send($request, null, UploadOwner::session(str_repeat('b', 64)), 'a.txt', 'a')->parentId);
+    }
+
+    public function testEmptyInboxFoldersAreCleanedUp(): void
+    {
+        $cleanup = $this->app->services->get(InboxCleanup::class);
+        $manager = $this->users['manager'];
+        $age = fn () => $this->sql('UPDATE items SET created_at = created_at - INTERVAL 8 DAY, updated_at = updated_at - INTERVAL 8 DAY');
+        $gone = fn (Item $folder): bool => $this->item($folder->id)?->isDeleted() ?? true;
+
+        $open = $this->receiving()->create($manager, $this->input(['title' => 'Open']), Actor::user($manager))['request'];
+        $ended = $this->receiving()->create($manager, $this->input(['title' => 'Ended']), Actor::user($manager))['request'];
+        $full = $this->receiving()->create($manager, $this->input(['title' => 'Full']), Actor::user($manager))['request'];
+        $this->send($full, null, UploadOwner::session(str_repeat('a', 64)), 'a.txt', 'a');
+        $this->receiving()->close($manager, $ended, Actor::cli());
+        $this->receiving()->close($manager, $full, Actor::cli());
+
+        $outer = $this->folder('manager', $this->inbox, 'Outer');
+        $inner = $this->folder('manager', $this->inbox, 'Inner', $outer);
+        $half = $this->folder('manager', $this->inbox, 'Half');
+        $halfEmpty = $this->folder('manager', $this->inbox, 'Empty part', $half);
+        $this->upload('manager', $this->inbox, 'b.txt', 'b', $half);
+        $withTrash = $this->folder('manager', $this->inbox, 'With trash');
+        $this->files()->delete($manager, $this->upload('manager', $this->inbox, 'c.txt', 'c', $withTrash), Actor::cli());
+        $unknown = $this->folder('manager', $this->inbox, 'Unknown file');
+        file_put_contents($this->storageRoot . '/' . $unknown->storageKey . '/dropped.bin', 'not indexed');
+        $share = $this->folder('manager', $this->standard, 'Share space');
+
+        $this->assertSame(0, $cleanup->trashEmptyFolders(), 'new folders stay');
+        $age();
+        $recent = $this->folder('manager', $this->inbox, 'Recent');
+        $this->app->settings->set('items.empty_inbox_folder_days', 0);
+        $this->assertSame(0, $cleanup->trashEmptyFolders(), 'turned off');
+        $this->app->settings->set('items.empty_inbox_folder_days', 7);
+        $this->assertSame(4, $cleanup->trashEmptyFolders());
+
+        $endedFolder = $this->item($ended->folderId) ?? throw new \LogicException();
+        foreach ([$endedFolder, $outer, $inner, $halfEmpty] as $folder) {
+            $this->assertTrue($gone($folder), $folder->name);
+        }
+        $openFolder = $this->item($open->folderId) ?? throw new \LogicException();
+        $fullFolder = $this->item($full->folderId) ?? throw new \LogicException();
+        foreach ([$openFolder, $fullFolder, $half, $withTrash, $unknown, $share, $recent] as $folder) {
+            $this->assertFalse($gone($folder), $folder->name);
+        }
+
+        // It is only in the trash, and a restored folder gets another week.
+        $this->files()->restore($manager, $this->item($outer->id) ?? $outer, Actor::cli());
+        $this->assertFalse($gone($inner));
+        $this->assertSame(0, $cleanup->trashEmptyFolders());
+
+        // Inboxes filled over SFTP are left alone.
+        $age();
+        $this->app->services->get(SpaceService::class)->setExternalUploads($this->inbox, true, Actor::cli());
+        $this->assertSame(0, $cleanup->trashEmptyFolders());
+    }
+
     public function testPublicRequestReceivesFilesIntoItsOwnFolder(): void
     {
         $creator = $this->users['owned_only'];
@@ -107,7 +205,7 @@ final class ReceivingTest extends FilesTestCase
         $this->assertSame('pdf bytes', $this->read($item));
 
         // An owned-only requester sees what arrived for them; a colleague with the same role does not.
-        $folder = $this->app->services->get(\Kneppetelt\Files\ItemRepository::class)->find($request->folderId);
+        $folder = $this->item($request->folderId);
         $this->assertNotNull($folder);
         $this->assertStringEndsWith(' Tax documents', $folder->name);
         $mine = $this->files()->listFolder($creator, $this->inbox, $folder);

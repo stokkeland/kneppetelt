@@ -43,7 +43,7 @@ which file you sent. The person who asked is told your files arrived.
 | Open until | After this date the link stops working. |
 | Allowed types | Only files with these extensions are accepted, such as pdf or docx. |
 | Largest file | Each file must be smaller than this. |
-| Most files, total size | Limits for the whole request. When they are reached, more files are refused. |
+| Maximum number of files, total size | Limits for the whole request. When they are reached, more files are refused. |
 
 If the email says you must **sign in**, the request is for confidential files. Use your
 guest account. See [Your guest account](guest-account.md).
