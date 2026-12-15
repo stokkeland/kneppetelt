@@ -4,6 +4,7 @@
  * @var string $email
  * @var string|null $error
  * @var list<array{uuid: string, name: string}> $providers
+ * @var string $passwordOffer Authenticator::PASSWORD_*: form, link or hidden
  */
 ?>
 <section class="card narrow">
@@ -17,6 +18,11 @@
         <a class="button button--block" href="<?= $h->url('/login/sso/' . $provider['uuid']) ?>"><?= $h->t('login.sso', ['name' => $provider['name']]) ?></a>
 <?php endforeach ?>
     </div>
+<?php endif ?>
+<?php if ($passwordOffer === 'link') : ?>
+    <p class="muted small"><a href="<?= $h->url('/login', ['password' => '1']) ?>"><?= $h->t('login.use_password') ?></a></p>
+<?php elseif ($passwordOffer === 'form') : ?>
+<?php if (!empty($providers)) : ?>
     <p class="divider"><span><?= $h->t('login.or_password') ?></span></p>
 <?php endif ?>
     <form method="post" action="<?= $h->url('/login') ?>" class="form">
@@ -32,4 +38,5 @@
         <button type="submit"><?= $h->t('login.submit') ?></button>
     </form>
     <p class="muted small"><a href="<?= $h->url('/password/forgot') ?>"><?= $h->t('login.forgot') ?></a></p>
+<?php endif ?>
 </section>

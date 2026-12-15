@@ -35,6 +35,11 @@ final class Authenticator
     /** Password correct, but admin and staff must sign in with the business's identity provider. */
     public const RESULT_SSO_REQUIRED = 'sso_required';
 
+    /** How the sign-in page offers passwords: see passwordOffer(). */
+    public const PASSWORD_FORM = 'form';
+    public const PASSWORD_LINK = 'link';
+    public const PASSWORD_HIDDEN = 'hidden';
+
     /** Session key holding the user id between the password step and the MFA step. */
     public const PENDING_KEY = 'login_pending';
 
@@ -50,6 +55,27 @@ final class Authenticator
         private readonly AuditLog $audit,
         private readonly Mailer $mailer,
     ) {
+    }
+
+    /**
+     * How the sign-in page should offer passwords to this visitor, once single
+     * sign-on works ($ssoAvailable) and is required for admins and staff:
+     * - the form, from an address listed for break-glass accounts;
+     * - a link to the form, when guests have accounts (they only have passwords) or
+     *   no break-glass addresses are listed (an outage must not lock everyone out);
+     * - otherwise nothing, because nobody could use a password from here.
+     */
+    public function passwordOffer(Request $request, bool $ssoAvailable): string
+    {
+        if (!$ssoAvailable || $this->localAllowed()) {
+            return self::PASSWORD_FORM;
+        }
+        $listed = trim((string) $this->settings->get('auth.break_glass.allowed_ips', '')) !== '';
+        if ($listed && $this->breakGlassIpAllowed(SessionManager::clientIp($request) ?? 'unknown')) {
+            return self::PASSWORD_FORM;
+        }
+
+        return !$listed || $this->users->countByType()['guest'] > 0 ? self::PASSWORD_LINK : self::PASSWORD_HIDDEN;
     }
 
     /**
@@ -98,8 +124,7 @@ final class Authenticator
         }
 
         // When admins have required single sign-on, only break-glass accounts may use a password.
-        $localAllowed = in_array('local', SsoService::allowedProviders($this->settings->get('auth.corp.allowed_providers')), true);
-        if ($user->isCorp() && !$user->breakGlass && !$localAllowed) {
+        if ($user->isCorp() && !$user->breakGlass && !$this->localAllowed()) {
             $this->audit->record(Actor::anonymous($request, $email), 'auth.login_failed', 'user', $user->uuid, ['reason' => 'local_not_allowed']);
 
             return self::RESULT_SSO_REQUIRED;
@@ -205,6 +230,12 @@ final class Authenticator
         if ($user->breakGlass) {
             $this->announceBreakGlass($user, $request);
         }
+    }
+
+    /** Whether admins and staff may sign in with a password (setting auth.corp.allowed_providers). */
+    private function localAllowed(): bool
+    {
+        return in_array('local', SsoService::allowedProviders($this->settings->get('auth.corp.allowed_providers')), true);
     }
 
     /** Break-glass accounts may be limited to listed address ranges (setting auth.break_glass.allowed_ips). */

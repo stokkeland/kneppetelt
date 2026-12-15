@@ -348,6 +348,10 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- When admins and staff must use single sign-on, the sign-in page shows the password form only
+  to the **Break-glass allowed addresses**. Others see just the Microsoft button, plus a small
+  link to the form if there are guest accounts or no allowed addresses are set. `check` now
+  explains that an ordinary admin with a password is not a break-glass account.
 - The start page now lists the spaces you can open (guests go to "Shared with me").
 - Downloads now go through one shared response, which also records whether a download
   completed.

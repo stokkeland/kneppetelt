@@ -75,4 +75,11 @@ Microsoft cannot lock everyone out. The server operator creates them on the serv
 - email every administrator each time they sign in
 - can be limited to the office's addresses under **Settings → Security**
 
+Your own administrator account is not an emergency account, even if it has a password. Have
+a separate one made.
+
+The sign-in page then shows the password form only to the **Break-glass allowed addresses**
+in **Settings → Security**. Everyone else sees just the Microsoft button, plus a small link
+to the form if there are guest accounts or no allowed addresses are set.
+
 Guests keep signing in with passwords either way.

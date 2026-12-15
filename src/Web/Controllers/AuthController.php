@@ -34,10 +34,17 @@ final class AuthController
             return $app->redirect('/app');
         }
 
+        $providers = $this->providers($app);
+        $offer = $app->services->get(Authenticator::class)->passwordOffer($request, $providers !== []);
+        if ($offer === Authenticator::PASSWORD_LINK && $request->queryValue('password') === '1') {
+            $offer = Authenticator::PASSWORD_FORM;
+        }
+
         return $app->render($request, 'auth/login', [
             'title' => $app->translator->get('login.title'),
             'email' => '',
-            'providers' => $this->providers($app),
+            'providers' => $providers,
+            'passwordOffer' => $offer,
         ]);
     }
 
@@ -117,6 +124,13 @@ final class AuthController
         $session = $app->session($request);
         $email = trim($request->input('email'));
         $auth = $app->services->get(Authenticator::class);
+        $providers = $this->providers($app);
+        if ($auth->passwordOffer($request, $providers !== []) === Authenticator::PASSWORD_HIDDEN) {
+            // Nobody can use a password from here, so do not let strangers lock accounts by guessing.
+            $session->flash('error', 'login.error.use_sso');
+
+            return $app->redirect('/login');
+        }
         $sessions = $app->services->get(SessionManager::class);
         $result = $auth->attemptPassword(
             $email,
@@ -153,7 +167,8 @@ final class AuthController
         return $app->render($request, 'auth/login', [
             'title' => $app->translator->get('login.title'),
             'email' => $email,
-            'providers' => $this->providers($app),
+            'providers' => $providers,
+            'passwordOffer' => Authenticator::PASSWORD_FORM,
             'error' => $message,
         ], 422);
     }

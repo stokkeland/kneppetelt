@@ -162,6 +162,31 @@ final class SsoTest extends IntegrationTestCase
         $this->expectSso('wrong_tenant', fn () => $this->sso()->signIn($this->provider, $otherTenant, $this->request()));
     }
 
+    public function testPasswordFormIsHiddenWhenOnlySingleSignOnIsAllowed(): void
+    {
+        $registry = $this->app->services->get(SettingsRegistry::class);
+        $auth = $this->app->services->get(Authenticator::class);
+        $offer = fn (string $ip, bool $sso = true): string => $auth->passwordOffer($this->request($ip), $sso);
+        $office = '198.51.100.7';
+        $elsewhere = '203.0.113.10';
+
+        $this->assertSame(Authenticator::PASSWORD_FORM, $offer($elsewhere), 'passwords are still allowed for staff');
+
+        $this->assertNull($registry->update('auth.corp.allowed_providers', ['entra'], Actor::cli()));
+        $this->assertSame(Authenticator::PASSWORD_LINK, $offer($elsewhere), 'no addresses listed: emergency accounts work anywhere');
+
+        $this->assertNull($registry->update('auth.break_glass.allowed_ips', '198.51.100.0/24', Actor::cli()));
+        $this->assertSame(Authenticator::PASSWORD_FORM, $offer($office));
+        $this->assertSame(Authenticator::PASSWORD_HIDDEN, $offer($elsewhere));
+        $this->assertSame(Authenticator::PASSWORD_FORM, $offer($elsewhere, false), 'no working provider');
+
+        $users = $this->app->services->get(UserRepository::class);
+        $guest = $users->insert('guest@other.org', 'Guest', 'guest', 'active');
+        $this->assertSame(Authenticator::PASSWORD_LINK, $offer($elsewhere), 'guests only have passwords');
+        $users->update($guest->id, ['status' => 'disabled']);
+        $this->assertSame(Authenticator::PASSWORD_HIDDEN, $offer($elsewhere));
+    }
+
     public function testPasswordsCanBeLimitedToBreakGlassAccounts(): void
     {
         $service = $this->app->services->get(UserService::class);
