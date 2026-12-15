@@ -71,7 +71,7 @@ final class AuthController
             $request->user = $app->services->get(SsoService::class)->finish($query, $session, $request);
         } catch (SsoException $e) {
             $session->flash('error', match ($e->reason) {
-                'no_account', 'not_corp' => 'login.error.sso_no_account',
+                'no_account', 'not_corp', 'not_in_group', 'no_groups_claim', 'groups_overage' => 'login.error.sso_no_account',
                 'disabled', 'locked' => 'login.error.sso_disabled',
                 default => 'login.error.sso_failed',
             });

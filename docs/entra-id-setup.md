@@ -140,10 +140,12 @@ Go to **Token configuration**, then **Add optional claim**. Choose token type **
 
 If Entra asks to also turn on the Microsoft Graph `email` permission, accept.
 
-**Only if your automatic-account rules name an Entra group** (step 6):
+**Required if an automatic-account rule names an Entra group** (step 6). Entra does not send
+groups by default, and without this claim nobody matches such a rule, even real members:
 1. Select **Add groups claim**.
-2. Tick **Security groups**.
+2. Tick **Security groups**. If the group is a Microsoft 365 group, tick **All groups** instead.
 3. Under **ID**, keep **Group ID**.
+4. Select **Add**, then sign in again. Only new sign-ins get the claim.
 
 If a user belongs to more than 200 groups, Entra leaves the list out of the token
 ("groups overage"). Kneppetelt then refuses automatic account creation for that person
@@ -260,5 +262,7 @@ Failed sign-ins are recorded in **Administration → Audit log** as `auth.sso_fa
 | `no_account` | No account and no matching rule. Create the user, or add a rule. |
 | `not_corp` | The address belongs to a guest account. |
 | `disabled`, `locked` | The Kneppetelt account is disabled or locked. |
+| `no_groups_claim` | A rule matches the person's domain and names an Entra group, but the token holds no groups. Add the groups claim (step 4). If it is there, Entra found no groups of the chosen type for this person. |
+| `not_in_group` | The token holds groups, but not the one in the rule. The details show the rule's group and how many groups were sent. Check that the rule has the group's **Object ID**, that the person is a member, and that the claim covers this type of group (step 4). |
 | `groups_overage` | See the groups claim notes in step 4. |
 | `provider_error` | Entra returned an error, for example `access_denied` when the user cancels or is not assigned to the app. |

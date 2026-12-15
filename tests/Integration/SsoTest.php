@@ -128,7 +128,9 @@ final class SsoTest extends IntegrationTestCase
         $groupId = 'abcdefab-0000-0000-0000-000000000000';
         $this->providers()->addRule($this->provider, 'example.com', strtoupper($groupId), [], 10, Actor::cli());
 
-        $this->expectSso('no_account', fn () => $this->signIn('a@example.com', 'a0000000-0000-0000-0000-000000000000', [
+        $this->expectSso('no_groups_claim', fn () => $this->signIn('a@example.com', 'a0000000-0000-0000-0000-000000000000'));
+        $this->expectSso('no_account', fn () => $this->signIn('a@other.org', 'a0000000-0000-0000-0000-000000000000'));
+        $this->expectSso('not_in_group', fn () => $this->signIn('a@example.com', 'a0000000-0000-0000-0000-000000000000', [
             'groups' => ['ffffffff-0000-0000-0000-000000000000'],
         ]));
         $this->expectSso('groups_overage', fn () => $this->signIn('b@example.com', 'b0000000-0000-0000-0000-000000000000', [
@@ -138,6 +140,10 @@ final class SsoTest extends IntegrationTestCase
             'groups' => [$groupId],
         ]);
         $this->assertSame('c@example.com', $user->email);
+
+        // A later rule without a group still applies to people the group rule skipped.
+        $this->providers()->addRule($this->provider, 'example.com', '', [], 20, Actor::cli());
+        $this->assertSame('d@example.com', $this->signIn('d@example.com', 'd0000000-0000-0000-0000-000000000000')->email);
     }
 
     public function testGuestsDisabledUsersAndOtherTenantsAreRefused(): void

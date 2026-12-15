@@ -234,7 +234,9 @@ final class SsoService
 
     /**
      * Creates a staff account when a rule matches the UPN's domain (and the
-     * Entra group, if the rule names one). Admins are told by email.
+     * Entra group, if the rule names one). Admins are told by email. When only
+     * the group requirement stood in the way, the exception says so, so that the
+     * audit log shows what to fix.
      *
      * @param Provider $provider
      * @param array<string, mixed> $claims
@@ -248,6 +250,7 @@ final class SsoService
         $domain = substr($upn, $at + 1);
         $groups = $claims['groups'] ?? null;
         $overage = isset($claims['_claim_names']) && is_array($claims['_claim_names']) && isset($claims['_claim_names']['groups']);
+        $missedGroup = null;
 
         foreach ($this->providers->rules($provider['id']) as $rule) {
             if (!$rule['enabled'] || !in_array($domain, $rule['domains'], true)) {
@@ -260,6 +263,7 @@ final class SsoService
                 }
                 $ids = array_map(static fn ($g): string => strtolower((string) $g), is_array($groups) ? $groups : []);
                 if (!in_array($rule['group_id'], $ids, true)) {
+                    $missedGroup ??= $rule['group_id'];
                     continue;
                 }
             }
@@ -280,6 +284,13 @@ final class SsoService
             $this->notifyAdmins($user, $provider['name'], $added);
 
             return $user;
+        }
+
+        if ($missedGroup !== null) {
+            // No claim at all usually means the app registration does not send groups.
+            throw is_array($groups)
+                ? new SsoException('not_in_group', ['entra_group' => $missedGroup, 'groups_in_token' => count($groups)])
+                : new SsoException('no_groups_claim', ['entra_group' => $missedGroup]);
         }
 
         return null;
