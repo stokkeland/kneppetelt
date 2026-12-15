@@ -323,7 +323,8 @@ final class SystemCheck
                 'Break-glass accounts',
                 $breakGlass > 0,
                 "{$breakGlass} active",
-                'none: passwords are off for staff, so an Entra outage would lock everyone out. See docs/entra-id-setup.md',
+                'none: passwords are off for staff, so an Entra outage would lock everyone out. An ordinary admin with a password '
+                    . 'does not count. Create one with: user:create --break-glass --totp (see docs/entra-id-setup.md, step 8)',
                 'warn',
             );
         }

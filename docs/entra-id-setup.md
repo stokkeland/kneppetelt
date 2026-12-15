@@ -229,15 +229,34 @@ Once everyone can sign in with Entra:
    - must use an authenticator app; emailed codes are not accepted
    - send an email to every admin each time they sign in
 
+   An ordinary admin account does not count, even if it has a password: from step 3 on, its
+   password is refused. Make a separate account, with an email address that is not a
+   Microsoft work account in your tenant, and test it before step 3.
+
    Keep the password and the authenticator in a safe place, such as a sealed envelope or a
    password manager shared by two people.
-2. Optional: in **Administration → Settings**, set **Break-glass allowed addresses** to your office
-   ranges, for example `203.0.113.0/24`.
+2. Recommended: in **Administration → Settings**, set **Break-glass allowed addresses** to your
+   office ranges, for example `203.0.113.0/24`. This also hides the password form from
+   everyone else (see below). Emergency accounts then work only from these addresses, so
+   include one you can still reach during an outage.
 3. In **Administration → Settings → Sign-in methods for admins and staff**, untick `local`. You can
    do this only while an Entra provider is enabled.
 
 From then on, admins and staff who type a password are told to use single sign-on. The
-exceptions are break-glass accounts and guests. Sessions that are already signed in last
+exceptions are break-glass accounts and guests. The sign-in page shows the Microsoft button
+and, depending on who is asking:
+
+| Visitor | Password sign-in |
+|---------|------------------|
+| From a break-glass allowed address | The form is shown |
+| From elsewhere, and there are guest accounts | A small link opens the form, because guests only have passwords |
+| From elsewhere, and there are no guest accounts | Nothing: no form and no link |
+| From anywhere, when no allowed addresses are set | A small link opens the form |
+
+The address is the one Apache sees. Behind a reverse proxy, configure Apache's `mod_remoteip`
+so that this is the visitor's address and not the proxy's.
+
+If the last Entra provider is turned off, the form is shown to everyone again. Sessions that are already signed in last
 until they time out, at most `session.absolute_hours`.
 
 The same switch from the command line:
