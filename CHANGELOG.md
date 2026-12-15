@@ -348,6 +348,10 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- Upload requests now only go to identified people: named guests, or email addresses with a
+  personal link each. **Anyone with the link** is gone unless you turn off **Settings →
+  Sharing → Uploads must come from identified people**. Open requests of that kind keep
+  working until they end, but cannot be extended.
 - On the page for creating a share link, **Recipients must confirm a code** is now ticked to
   begin with, and **One link for anyone** is marked "(Not recommended)". The command line and
   existing links are unchanged.

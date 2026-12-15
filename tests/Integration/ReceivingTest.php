@@ -27,6 +27,8 @@ final class ReceivingTest extends FilesTestCase
     {
         parent::setUp();
         $cli = Actor::cli();
+        // Most tests use the simplest mode, one link for anyone, which is off by default.
+        $this->app->settings->set('uploads.identified_only', false);
         $storage = $this->app->services->get(StorageService::class)->all()[0];
         $spaces = $this->app->services->get(SpaceService::class);
         $this->inbox = $spaces->create(['name' => 'Inbox', 'slug' => 'inbox', 'description' => '', 'storage_id' => $storage['id'],
@@ -130,6 +132,26 @@ final class ReceivingTest extends FilesTestCase
         $this->receiving()->extend($manager, $request, 5, Actor::cli());
         $request = $this->receiving()->findByUuid($request->uuid) ?? throw new \LogicException();
         $this->assertSame($request->folderId, $this->send($request, null, UploadOwner::session(str_repeat('b', 64)), 'a.txt', 'a')->parentId);
+    }
+
+    public function testUploadsComeFromIdentifiedPeopleUnlessAllowed(): void
+    {
+        $manager = $this->users['manager'];
+        $service = $this->receiving();
+        $result = $service->create($manager, $this->input([]), Actor::user($manager));
+        $open = $result['request'];
+
+        $this->app->settings->reset('uploads.identified_only');
+        $this->assertSame(['guest', 'token'], $service->modes(), 'on by default');
+        $this->expectUserError('request.error.identified_only', fn () => $service->create($manager, $this->input([]), Actor::user($manager)));
+        $personal = $service->create($manager, $this->input(['mode' => 'token', 'emails' => 'a@example.org']), Actor::user($manager))['request'];
+        $this->assertSame('token', $personal->mode);
+        $service->extend($manager, $personal, 40, Actor::cli());
+
+        // A link that was already out keeps working until it ends, but gets no more time.
+        $this->assertNotNull($service->resolve($this->token((string) $result['publicUrl'])));
+        $this->send($open, null, UploadOwner::session(str_repeat('a', 64)), 'a.txt', 'a');
+        $this->expectUserError('request.error.identified_only', fn () => $service->extend($manager, $open, 40, Actor::cli()));
     }
 
     public function testEmptyInboxFoldersAreCleanedUp(): void

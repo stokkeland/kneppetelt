@@ -72,7 +72,7 @@ php bin/kneppetelt request:create client-inbox --mode=token --title="Tax documen
     --emails="client@example.org" --message="Please send your W-2 and receipts." \
     --days=21 --extensions="pdf,jpg,png" --max-files=30 --max-file-mb=50
 
-php bin/kneppetelt request:create client-inbox --mode=public --title="CV upload" --json
+php bin/kneppetelt request:create client-inbox --emails="anna@example.com" --title="CV upload" --json
 php bin/kneppetelt request:list [--all] [--json]
 php bin/kneppetelt request:close 01a2b3c4-...
 ```

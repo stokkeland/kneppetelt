@@ -76,6 +76,7 @@ final class RequestsController
             'publicUrl' => $upload->mode === 'public' ? $service->urlFor($upload) : null,
             'recipients' => $recipients,
             'files' => $service->received($upload),
+            'canExtend' => $upload->endedReason !== 'closed' && in_array($upload->mode, $service->modes(), true),
             'space' => $space,
             'folderUrl' => $space !== null && $folder !== null && !$folder->isDeleted()
                 ? '/app/spaces/' . $space->slug . '/' . rawurlencode($folder->name) : null,
@@ -112,6 +113,7 @@ final class RequestsController
         return $app->render($request, 'requests/form', [
             'title' => $app->translator->get('requests.new'),
             'inboxes' => $inboxes,
+            'modes' => $app->services->get(ReceivingService::class)->modes(),
             'input' => $input,
             'standardRules' => $app->services->get(LinkService::class)->rules(false),
             'sensitiveRules' => $app->services->get(LinkService::class)->rules(true),

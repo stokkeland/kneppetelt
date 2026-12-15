@@ -68,6 +68,17 @@ final class ReceivingService
     }
 
     /**
+     * Who a request can be for. "public" (one link for anyone) only when the
+     * setting uploads.identified_only is off.
+     *
+     * @return list<string>
+     */
+    public function modes(): array
+    {
+        return $this->settings->get('uploads.identified_only', true) ? ['guest', 'token'] : ['guest', 'token', 'public'];
+    }
+
+    /**
      * Creates a request, its folder in the inbox, and queues the emails.
      *
      * @param array{space: string, mode: string, title: string, message: string, expires_days: string, max_files: string,
@@ -86,6 +97,9 @@ final class ReceivingService
         }
         if ($space->isSensitive() && $mode !== 'guest') {
             throw new UserError('request.error.sensitive_needs_guest');
+        }
+        if (!in_array($mode, $this->modes(), true)) {
+            throw new UserError('request.error.identified_only');
         }
 
         $rules = $this->links->rules($space->isSensitive());
@@ -414,6 +428,10 @@ final class ReceivingService
         $this->assertManage($user, $request);
         if ($request->endedReason === 'closed') {
             throw new UserError('request.error.reopen');
+        }
+        if (!in_array($request->mode, $this->modes(), true)) {
+            // Made before the setting was turned on: it runs out, but does not get more time.
+            throw new UserError('request.error.identified_only');
         }
         $rules = $this->links->rules($request->isSensitive());
         $maxEnd = strtotime($request->createdAt . ' UTC') + $rules['maxDays'] * 86400;

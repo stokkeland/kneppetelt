@@ -26,7 +26,7 @@ Go to **Requests** and select **Request files**.
 | Field | Meaning |
 |-------|---------|
 | **Inbox** | The inbox space where the files arrive. Each request gets its own new folder there, named after the date and title, for example "2026-12-13 Tax documents". |
-| **Who may upload** | **Email recipients:** each address gets a personal link. **Named guests:** people who sign in; the only choice for a sensitive inbox. **Anyone with the link:** one link to pass on. |
+| **Who may upload** | **Email recipients:** each address gets a personal link. **Named guests:** people who sign in; the only choice for a sensitive inbox. **Anyone with the link:** one link to pass on. This choice only shows if an administrator allows it. |
 | **Title** | Shown to the people you ask, and used to name the folder. |
 | **Message** | Optional instructions. |
 | **Open for (days)** | When the request closes. |

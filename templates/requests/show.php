@@ -7,6 +7,7 @@
  * @var list<\Kneppetelt\Files\Item> $files
  * @var \Kneppetelt\Files\Space|null $space
  * @var string|null $folderUrl
+ * @var bool $canExtend
  * @var array{defaultDays: int, maxDays: int, perRecipient: ?int} $rules
  */
 $base = '/app/requests/' . $upload->uuid;
@@ -33,7 +34,7 @@ $state = $upload->endState();
             <button type="button" class="button--secondary" data-copy="#public-url" data-copied="<?= $h->t('common.copied') ?>"><?= $h->t('common.copy') ?></button></p>
 <?php endif ?>
         <div class="action-list">
-<?php if ($upload->endedReason !== 'closed') : ?>
+<?php if ($canExtend) : ?>
             <form method="post" action="<?= $h->url($base . '/extend') ?>" class="inline-fields">
                 <?= $h->csrf() ?>
                 <input type="number" name="days" min="1" max="<?= $h->e($rules['maxDays']) ?>" value="<?= $h->e($rules['defaultDays']) ?>" aria-label="<?= $h->t('requests.open_days') ?>">
