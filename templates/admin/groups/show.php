@@ -6,7 +6,7 @@
  * @var callable(string, array<string, mixed>=): string $partial
  * @var array{id: int, uuid: string, name: string, description: ?string} $group
  * @var list<array{user_id: int, uuid: string, email: string, name: ?string, status: string, role: string}> $members
- * @var list<array{id: int, uuid: string, name: string, slug: string}> $spaces
+ * @var list<array{id: int, uuid: string, name: string, slug: string, role: string}> $spaces
  * @var bool $asAdmin
  * @var string $base
  * @var list<string> $roles
@@ -24,7 +24,7 @@
 <?php else : ?>
     <ul class="plain-list">
 <?php foreach ($spaces as $space) : ?>
-        <li><a href="<?= $h->url($asAdmin ? '/admin/spaces/' . $space['uuid'] : '/app/spaces/' . $space['slug']) ?>"><?= $h->e($space['name']) ?></a></li>
+        <li><a href="<?= $h->url($asAdmin ? '/admin/spaces/' . $space['uuid'] : '/app/spaces/' . $space['slug']) ?>"><?= $h->e($space['name']) ?></a> <span class="muted small">· <?= $h->t('role.' . $space['role']) ?></span></li>
 <?php endforeach ?>
     </ul>
 <?php endif ?>
@@ -49,7 +49,7 @@
                         <input type="hidden" name="email" value="<?= $h->e($member['email']) ?>">
                         <select name="role" aria-label="<?= $h->t('admin.groups.role') ?>">
 <?php foreach ($roles as $role) : ?>
-                            <option value="<?= $role ?>"<?= $member['role'] === $role ? ' selected' : '' ?>><?= $h->t('role.' . $role) ?></option>
+                            <option value="<?= $role ?>"<?= $member['role'] === $role ? ' selected' : '' ?>><?= $h->t('group_role.' . $role) ?></option>
 <?php endforeach ?>
                         </select>
                         <button type="submit" class="button--secondary"><?= $h->t('common.save') ?></button>
@@ -73,14 +73,14 @@
         <input type="email" name="email" required placeholder="<?= $h->t('account.email') ?>" aria-label="<?= $h->t('account.email') ?>">
         <select name="role" aria-label="<?= $h->t('admin.groups.role') ?>">
 <?php foreach ($roles as $role) : ?>
-            <option value="<?= $role ?>"<?= $role === 'contributor' ? ' selected' : '' ?>><?= $h->t('role.' . $role) ?></option>
+            <option value="<?= $role ?>"<?= $role === 'member' ? ' selected' : '' ?>><?= $h->t('group_role.' . $role) ?></option>
 <?php endforeach ?>
         </select>
         <button type="submit"><?= $h->t('admin.groups.add') ?></button>
     </form>
     <dl class="facts small roles-help">
 <?php foreach ($roles as $role) : ?>
-        <dt><?= $h->t('role.' . $role) ?></dt><dd class="muted"><?= $h->t('role.' . $role . '.help') ?></dd>
+        <dt><?= $h->t('group_role.' . $role) ?></dt><dd class="muted"><?= $h->t('group_role.' . $role . '.help') ?></dd>
 <?php endforeach ?>
     </dl>
 </section>

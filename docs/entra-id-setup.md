@@ -177,13 +177,13 @@ To remove a link, open the user in **Administration → Users** and select **Unl
 Without a rule, only people who already have an account can sign in. Rules are set per
 provider, under **Administration → Sign-in → Automatic accounts → Add a rule**. A rule
 creates a **staff** account the first time someone matching it signs in, and adds it to the
-groups you choose, with the role you choose:
+groups you choose:
 
 | Field | Meaning |
 |-------|---------|
 | Domains | `example.com, example.no`. Matched against the **UPN** domain. |
 | Entra group | Optional. The object ID of a security group the person must also be in (**Entra ID → Groups →** the group → **Object ID**). Needs the groups claim (step 4). |
-| Groups to join | Kneppetelt groups and roles the new account gets, for example *All staff* as Viewer. |
+| Groups to join | Kneppetelt groups the new account joins, as member or group manager. What a group may do is set on each space's page. |
 | Priority | Rules are tried from the lowest number. The first match wins. |
 
 Safeguards:

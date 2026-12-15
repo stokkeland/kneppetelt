@@ -9,6 +9,7 @@ use Kneppetelt\Core\HttpException;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\Response;
 use Kneppetelt\Core\UserError;
+use Kneppetelt\Files\Policy;
 use Kneppetelt\Files\Space;
 use Kneppetelt\Files\SpaceRepository;
 use Kneppetelt\Files\SpaceService;
@@ -87,6 +88,7 @@ final class SpacesController
             'used' => $repo->usedBytes($space),
             'storage' => $app->services->get(StorageService::class)->find($space->storageId),
             'granted' => $granted,
+            'roles' => Policy::ROLES,
             'otherGroups' => array_values(array_filter(
                 $app->services->get(GroupRepository::class)->all(),
                 static fn (array $g): bool => !in_array($g['id'], $grantedIds, true),
@@ -140,7 +142,7 @@ final class SpacesController
         try {
             switch ((string) $request->param('action')) {
                 case 'grant':
-                    $service->grant($space, $request->input('group'), $actor);
+                    $service->grant($space, $request->input('group'), $request->input('role'), $actor);
                     break;
                 case 'revoke':
                     $service->revoke($space, $request->input('group'), $actor);

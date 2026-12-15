@@ -3,13 +3,13 @@ title: Groups
 audience: admin
 section: admin
 order: 30
-summary: Groups, roles and who manages members.
+summary: Groups, their members and who manages them.
 ---
 
 # Groups
 
-People get access to spaces through **groups**. A group has members, each with a **role**,
-and spaces the group may use. Groups usually follow the organization, such as
+People get access to spaces through **groups**. A group has members, and one **role** in
+each space it may use. Groups usually follow the organization, such as
 "Accounting" or "Board". See [Planning spaces, groups and storage](admin-planning.md) for
 good practice and an example layout.
 
@@ -18,31 +18,43 @@ good practice and an example layout.
 Under **Administration → Groups**, type a group name and select **Create group**. Open the
 group to add members and see its spaces.
 
-## Members and roles
+## Members and group managers
 
-Under **Add a member**, enter a staff member's email address, choose a role, and select
-**Add**. To change a role, add the person again with the new role.
+Under **Add a member**, enter a staff member's email address and select **Add**. Choose one
+of:
 
-| Role | In the group's spaces |
-|------|------------------------|
-| **Viewer** | Sees and downloads all files. |
-| **Own files only** | Sees and manages only the files they uploaded, and files that arrived through their own requests. |
-| **Contributor** | Sees all files; uploads, renames, moves, deletes and shares. |
-| **Manager** | Contributor, plus: manages the group's members, invites and manages guests, sees and manages everyone's links in the group's spaces, and may remove the sensitive marking (with a reason). |
+| Choice | Meaning |
+|--------|---------|
+| **Member** | Can use the group's spaces, with the role the group has in each. |
+| **Group manager** | A member who also adds and removes members, and invites and looks after the group's guests. This gives **no extra rights to files**. |
 
-A person in several groups has, in each space, the rights of all the roles their groups
-give there together. See
-[Planning spaces, groups and storage](admin-planning.md#how-the-pieces-fit-together).
-
-Managers can change their own group's members from the same page. A group should always
-have a manager; only an administrator can remove the last one.
+Group managers find their groups on their start page. A group should always have a group
+manager; only an administrator can remove the last one.
 
 ## Giving a group access to spaces
 
-Access is given on the **space's** page (**Spaces → the space → Give access**). The group
-page lists the spaces the group can use.
+Access is given on the **space's** page: **Spaces → the space → Groups with access**. Choose
+the group and its **role in that space**. Change the role there at any time. The same group
+can have different roles in different spaces.
+
+| Role in the space | Everyone in the group |
+|-------------------|------------------------|
+| **Viewer** | Sees and downloads all files. |
+| **Own files only** | Sees and manages only the files they uploaded, and files that arrived through their own requests. |
+| **Contributor** | Sees all files; uploads, renames, moves, deletes and shares. |
+| **Manager** | Contributor, plus: sees and manages everyone's links in the space, may remove the sensitive marking (with a reason), picks up SFTP files, and gets the space's notices. |
+
+When people need different roles in one space, use one group per role, such as "Accounting"
+(contributor) and "Accounting managers" (manager).
+
+**In several groups?** The strongest role wins. Someone who is in a viewer group and a
+contributor group is a contributor. The one combination is *viewer* with *own files only*:
+that person sees every file, and can upload and change their own.
+
+The group page lists the spaces the group can use, with its role in each.
 
 ## Deleting a group
 
 **Delete group** removes the group and the access it gave. The users, files and links are
-not deleted. Guests who belonged to the group can then only be managed by administrators.
+not deleted. A group that still manages guests cannot be deleted: first choose another
+group for them on the **Guests** page.

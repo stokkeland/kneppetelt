@@ -14,7 +14,11 @@ use Kneppetelt\Core\Database;
  */
 final class GroupRepository
 {
-    public const ROLES = ['manager', 'contributor', 'viewer', 'owned_only'];
+    /**
+     * A member's role in the group itself: a manager looks after its members and guests.
+     * What the group may do with files is set per space (Files\Policy::ROLES).
+     */
+    public const ROLES = ['member', 'manager'];
 
     public function __construct(private readonly Database $db)
     {
@@ -126,13 +130,20 @@ final class GroupRepository
         return (int) $this->db->fetchValue("SELECT COUNT(*) FROM group_members WHERE group_id = ? AND role = 'manager'", [$groupId]);
     }
 
-    /** @return list<array{id: int, uuid: string, name: string, slug: string}> spaces granted to a group */
+    /** Guests managed by the group, disabled ones included. */
+    public function countGuests(int $groupId): int
+    {
+        return (int) $this->db->fetchValue("SELECT COUNT(*) FROM users WHERE user_type = 'guest' AND sponsor_group_id = ?", [$groupId]);
+    }
+
+    /** @return list<array{id: int, uuid: string, name: string, slug: string, role: string}> spaces granted to a group, with its role */
     public function spaces(int $groupId): array
     {
         return array_map(static fn (array $r): array => [
             'id' => (int) $r['id'], 'uuid' => (string) $r['uuid'], 'name' => (string) $r['name'], 'slug' => (string) $r['slug'],
+            'role' => (string) $r['role'],
         ], $this->db->fetchAll(
-            'SELECT s.id, s.uuid, s.name, s.slug FROM space_grants g JOIN spaces s ON s.id = g.space_id WHERE g.group_id = ? ORDER BY s.name',
+            'SELECT s.id, s.uuid, s.name, s.slug, g.role FROM space_grants g JOIN spaces s ON s.id = g.space_id WHERE g.group_id = ? ORDER BY s.name',
             [$groupId],
         ));
     }

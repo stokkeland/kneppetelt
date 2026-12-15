@@ -4,7 +4,7 @@
  *
  * @var \Kneppetelt\Core\ViewHelpers $h
  * @var list<array{id: int, uuid: string, name: string, description: ?string}> $groups
- * @var list<array{user: \Kneppetelt\Users\User, group: string}> $guests
+ * @var list<array{user: \Kneppetelt\Users\User, group: ?string, group_uuid: ?string}> $guests
  * @var list<array{uuid: string, name: string, group: string, members: list<array{uuid: string, email: string, name: ?string}>}> $lists
  */
 $groupSelect = static function () use ($groups, $h): string {
@@ -45,7 +45,25 @@ $groupSelect = static function () use ($groups, $h): string {
     $guest = $row['user']; ?>
         <tr>
             <td><?= $h->e($guest->email) ?><?= $guest->displayName !== null ? '<br><span class="muted small">' . $h->e($guest->displayName) . '</span>' : '' ?></td>
-            <td><?= $h->e($row['group']) ?></td>
+            <td>
+<?php if (count($groups) > 1 || ($groups !== [] && $row['group_uuid'] === null)) : ?>
+                <form method="post" action="<?= $h->url('/app/guests/' . $guest->uuid . '/move') ?>" class="inline-fields">
+                    <?= $h->csrf() ?>
+                    <select name="group" aria-label="<?= $h->t('guests.group') ?>">
+<?php if ($row['group_uuid'] === null) : ?>
+                        <option value=""><?= $h->t('guests.group_gone') ?></option>
+<?php endif ?>
+<?php foreach ($groups as $g) : ?>
+                        <option value="<?= $h->e($g['uuid']) ?>"<?= $g['uuid'] === $row['group_uuid'] ? ' selected' : '' ?>><?= $h->e($g['name']) ?></option>
+<?php endforeach ?>
+                    </select>
+                    <button type="submit" class="button--secondary"><?= $h->t('guests.move') ?></button>
+                </form>
+<?php else : ?>
+                <?= $row['group'] === null ? $h->t('guests.group_gone') : $h->e($row['group']) ?>
+
+<?php endif ?>
+            </td>
             <td><?= $h->t('user.status.' . $guest->status) ?></td>
             <td class="nowrap">
 <?php foreach ($guest->status === 'invited' ? ['resend-invite', 'disable'] : ($guest->status === 'disabled' ? ['enable'] : ['disable']) as $action) : ?>

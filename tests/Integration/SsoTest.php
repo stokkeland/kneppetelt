@@ -104,7 +104,7 @@ final class SsoTest extends IntegrationTestCase
         $this->expectSso('no_account', fn () => $this->signIn('new@example.com'));
 
         $group = $this->app->services->get(GroupService::class)->create('All staff', '', Actor::cli());
-        $this->providers()->addRule($this->provider, 'example.com, example.no', '', [$group['uuid'] => 'viewer'], 100, Actor::cli());
+        $this->providers()->addRule($this->provider, 'example.com, example.no', '', [$group['uuid'] => 'member'], 100, Actor::cli());
         // The editable email claim never decides the domain.
         $this->expectSso('no_account', fn () => $this->signIn(
             'outsider@other.org',
@@ -117,7 +117,7 @@ final class SsoTest extends IntegrationTestCase
         ]);
         $this->assertSame('staff', $user->type, 'no claim can make an admin');
         $this->assertSame('active', $user->status);
-        $this->assertSame('viewer', $this->app->services->get(GroupRepository::class)->role($group['id'], $user->id));
+        $this->assertSame('member', $this->app->services->get(GroupRepository::class)->role($group['id'], $user->id));
 
         $this->app->services->get(Mailer::class)->processQueue();
         $this->assertStringContainsString('new@example.no', $this->mail->last()->subject);

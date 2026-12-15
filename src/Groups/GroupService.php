@@ -15,6 +15,7 @@ use Kneppetelt\Users\UserRepository;
  *
  * Admins manage every group. A group's managers may add, change and remove
  * members of that group (staff only), but not create groups or grant spaces.
+ * What members may do with files is the group's role in each space, not theirs.
  */
 final class GroupService
 {
@@ -64,12 +65,17 @@ final class GroupService
     /** @param array{id: int, uuid: string, name: string, description: ?string} $group */
     public function delete(array $group, Actor $actor): void
     {
+        $guests = $this->groups->countGuests($group['id']);
+        if ($guests > 0) {
+            // Someone must look after them: move them to another group first.
+            throw new UserError('group.error.has_guests', ['count' => $guests]);
+        }
         $this->groups->delete($group['id']);
         $this->audit->record($actor, 'group.delete', 'group', $group['uuid'], ['name' => $group['name']]);
     }
 
     /**
-     * Adds a member, or changes their role. $by is null for the local command line.
+     * Adds a member, or changes their role in the group (member or manager). $by is null for the local command line.
      *
      * @param array{id: int, uuid: string, name: string, description: ?string} $group
      */

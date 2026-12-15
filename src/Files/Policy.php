@@ -12,9 +12,10 @@ use Kneppetelt\Users\User;
  * UI, the API and the CLI all ask here. The matrix below is the reference;
  * docs/design.md explains the model.
  *
- * A user's roles in a space come from their memberships in the groups granted
- * that space. Roles add up: a viewer in one group and owned_only in another
- * has the rights of both. Admins may do everything.
+ * Each group granted a space has one role there. When several of a user's groups
+ * can open the space, the strongest role wins (see effective()). Being a group's
+ * manager is something else: it is about the group's members and guests, and
+ * gives no rights to files. Admins may do everything.
  *
  * | Action          | viewer | owned_only | contributor | manager | admin |
  * |-----------------|--------|------------|-------------|---------|-------|
@@ -38,6 +39,9 @@ use Kneppetelt\Users\User;
  */
 final class Policy
 {
+    /** Roles a group can have in a space, strongest first. */
+    public const ROLES = ['manager', 'contributor', 'viewer', 'owned_only'];
+
     public const LIST = 'list';
     public const VIEW = 'view';
     public const UPLOAD = 'upload';
@@ -58,6 +62,26 @@ final class Policy
     }
 
     /**
+     * The role that counts when several of a user's groups can open a space: the
+     * strongest. "Viewer" and "own files only" are the exception. Neither includes
+     * the other, so someone with both keeps both: sees everything, and works with
+     * their own files.
+     *
+     * @param list<string> $roles
+     * @return list<string>
+     */
+    public static function effective(array $roles): array
+    {
+        foreach (['manager', 'contributor'] as $strong) {
+            if (in_array($strong, $roles, true)) {
+                return [$strong];
+            }
+        }
+
+        return array_values(array_intersect(self::ROLES, $roles));
+    }
+
+    /**
      * The roles $user holds in $space ("admin" for administrators).
      *
      * @return list<string>
@@ -74,11 +98,11 @@ final class Policy
         $key = $user->id . ':' . $space->id;
         if (!isset($this->roles[$key])) {
             $rows = $this->db->fetchAll(
-                'SELECT DISTINCT gm.role FROM space_grants sg JOIN group_members gm ON gm.group_id = sg.group_id
+                'SELECT DISTINCT sg.role FROM space_grants sg JOIN group_members gm ON gm.group_id = sg.group_id
                  WHERE sg.space_id = ? AND gm.user_id = ?',
                 [$space->id, $user->id],
             );
-            $this->roles[$key] = array_map(static fn (array $r): string => (string) $r['role'], $rows);
+            $this->roles[$key] = self::effective(array_map(static fn (array $r): string => (string) $r['role'], $rows));
         }
 
         return $this->roles[$key];

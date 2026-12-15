@@ -5,7 +5,8 @@
  * @var \Kneppetelt\Files\Space $space
  * @var int $used
  * @var array{id: int, uuid: string, name: string, driver: string, settings: array<string, string>}|null $storage
- * @var list<array{id: int, uuid: string, name: string}> $granted
+ * @var list<array{id: int, uuid: string, name: string, role: string}> $granted
+ * @var list<string> $roles
  * @var list<array{id: int, uuid: string, name: string, description: ?string, members: int, spaces: int}> $otherGroups
  * @var array<string, mixed>|null $reindex
  * @var int $siteExpiryDays
@@ -72,6 +73,16 @@ $base = '/admin/spaces/' . $space->uuid;
 <?php foreach ($granted as $group) : ?>
             <li>
                 <a href="<?= $h->url('/admin/groups/' . $group['uuid']) ?>"><?= $h->e($group['name']) ?></a>
+                <form method="post" action="<?= $h->url($base . '/grant') ?>" class="inline-fields">
+                    <?= $h->csrf() ?>
+                    <input type="hidden" name="group" value="<?= $h->e($group['uuid']) ?>">
+                    <select name="role" aria-label="<?= $h->t('admin.spaces.role') ?>">
+<?php foreach ($roles as $role) : ?>
+                        <option value="<?= $role ?>"<?= $group['role'] === $role ? ' selected' : '' ?>><?= $h->t('role.' . $role) ?></option>
+<?php endforeach ?>
+                    </select>
+                    <button type="submit" class="button--secondary"><?= $h->t('common.save') ?></button>
+                </form>
                 <form method="post" action="<?= $h->url($base . '/revoke') ?>" class="inline-form">
                     <?= $h->csrf() ?>
                     <input type="hidden" name="group" value="<?= $h->e($group['uuid']) ?>">
@@ -89,9 +100,20 @@ $base = '/admin/spaces/' . $space->uuid;
                 <option value="<?= $h->e($group['uuid']) ?>"><?= $h->e($group['name']) ?></option>
 <?php endforeach ?>
             </select>
+            <select name="role" aria-label="<?= $h->t('admin.spaces.role') ?>">
+<?php foreach ($roles as $role) : ?>
+                <option value="<?= $role ?>"<?= $role === 'contributor' ? ' selected' : '' ?>><?= $h->t('role.' . $role) ?></option>
+<?php endforeach ?>
+            </select>
             <button type="submit" class="button--secondary"><?= $h->t('admin.spaces.grant') ?></button>
         </form>
 <?php endif ?>
+        <p class="muted small"><?= $h->t('admin.spaces.access_help') ?></p>
+        <dl class="facts small roles-help">
+<?php foreach ($roles as $role) : ?>
+            <dt><?= $h->t('role.' . $role) ?></dt><dd class="muted"><?= $h->t('role.' . $role . '.help') ?></dd>
+<?php endforeach ?>
+        </dl>
 
         <h2><?= $h->t('admin.spaces.maintenance') ?></h2>
 <?php if (is_array($reindex)) : ?>

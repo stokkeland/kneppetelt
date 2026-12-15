@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 290" width="940" height="290" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
   <title>How storage, spaces, groups and people connect</title>
-  <desc>A storage holds many spaces; each space is in one storage. A group can open many spaces, and a space can be opened by many groups. A group has many members, each with one role, and a person can be in many groups.</desc>
+  <desc>A storage holds many spaces; each space is in one storage. A group can open many spaces, with one role in each, and a space can be opened by many groups. A group has many members, and a person can be in many groups.</desc>
   <rect x="0" y="0" width="940" height="290" rx="12" fill="#ffffff"/>
   <defs>
     <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7"><circle cx="5" cy="5" r="4" fill="#5b6474"/></marker>
@@ -41,9 +41,9 @@
   </g>
   <g font-size="12" fill="#2f5bd3" text-anchor="middle" font-style="italic">
     <text x="216" y="122">holds</text>
-    <text x="469" y="122">can open</text>
-    <text x="722" y="122">member,</text>
-    <text x="722" y="137">with a role</text>
+    <text x="469" y="122">can open,</text>
+    <text x="469" y="137">with a role</text>
+    <text x="722" y="122">member</text>
   </g>
 
   <!-- Explanations -->
@@ -54,11 +54,11 @@
 
     <text x="469" y="178">A group can open many spaces;</text>
     <text x="469" y="196">a space can be opened by many</text>
-    <text x="469" y="214">groups ("Give access").</text>
+    <text x="469" y="214">groups. The role is set here.</text>
 
     <text x="722" y="178">A group has many members;</text>
     <text x="722" y="196">a person can be in many groups.</text>
-    <text x="722" y="214">The role is set per membership.</text>
+    <text x="722" y="214">Some are group managers.</text>
   </g>
   <text x="470" y="262" font-size="13" fill="#5b6474" text-anchor="middle">People reach a space only through a group. Administrators can open every space.</text>
   <text x="470" y="40" font-size="15" font-weight="700" fill="#1b1f27" text-anchor="middle">How the pieces connect</text>

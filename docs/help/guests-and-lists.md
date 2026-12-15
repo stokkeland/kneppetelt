@@ -14,12 +14,24 @@ A **guest** is a person outside the business with an account here. Guests sign i
 second step, to receive confidential files or send them through an upload request. A
 guest only ever sees what was shared with them.
 
-Group **managers** and administrators invite guests under **Guests**:
+**Group managers** and administrators invite guests under **Guests**:
 
-1. Enter the person's email address and name, and choose the group the guest belongs to.
-   The managers of that group look after the guest.
+1. Enter the person's email address and name, and choose the group the guest is **managed
+   by**.
 2. Select **Invite**. The guest gets an email to choose a password. The link works for 72
    hours; select **Send invitation again** if it expires.
+
+The group decides three things:
+- **Who looks after the guest:** the group's managers.
+- **Who sees the guest in the list on the share form:** the group's members. Other staff can
+  still type the guest's email address.
+- **Which guest lists the guest can be on:** that group's.
+
+It gives the guest **no access** to the group's spaces.
+
+To hand a guest over, choose another group under **Managed by** and select **Change**. You
+need to manage both groups; administrators can choose any. The guest leaves the old group's
+guest lists, and links already shared with them keep working.
 
 From the same page you can **disable** a guest, which signs them out and blocks them, and
 **enable** them again later.

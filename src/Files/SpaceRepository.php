@@ -62,7 +62,7 @@ final class SpaceRepository
         }
 
         $rows = $this->db->fetchAll(
-            'SELECT s.*, GROUP_CONCAT(DISTINCT gm.role ORDER BY gm.role) AS roles
+            'SELECT s.*, GROUP_CONCAT(DISTINCT sg.role) AS roles
              FROM spaces s
              JOIN space_grants sg ON sg.space_id = s.id
              JOIN group_members gm ON gm.group_id = sg.group_id AND gm.user_id = ?
@@ -74,7 +74,7 @@ final class SpaceRepository
 
         return array_map(static fn (array $row): array => [
             'space' => Space::fromRow($row),
-            'roles' => explode(',', (string) $row['roles']),
+            'roles' => Policy::effective(explode(',', (string) $row['roles'])),
         ], $rows);
     }
 
@@ -120,26 +120,39 @@ final class SpaceRepository
         return (int) $this->db->fetchValue('SELECT COALESCE(SUM(size), 0) FROM items WHERE space_id = ? AND is_folder = 0', [$space->id]);
     }
 
-    /** @return list<array{id: int, uuid: string, name: string}> groups granted this space */
+    /** @return list<array{id: int, uuid: string, name: string, role: string}> groups with access, and their role */
     public function grantedGroups(Space $space): array
     {
         $rows = $this->db->fetchAll(
-            'SELECT g.id, g.uuid, g.name FROM space_grants sg JOIN user_groups g ON g.id = sg.group_id WHERE sg.space_id = ? ORDER BY g.name',
+            'SELECT g.id, g.uuid, g.name, sg.role FROM space_grants sg JOIN user_groups g ON g.id = sg.group_id
+             WHERE sg.space_id = ? ORDER BY g.name',
             [$space->id],
         );
 
         return array_map(
-            static fn (array $r): array => ['id' => (int) $r['id'], 'uuid' => (string) $r['uuid'], 'name' => (string) $r['name']],
+            static fn (array $r): array => [
+                'id' => (int) $r['id'], 'uuid' => (string) $r['uuid'], 'name' => (string) $r['name'], 'role' => (string) $r['role'],
+            ],
             $rows,
         );
     }
 
-    public function grant(Space $space, int $groupId): bool
+    /** The group's role in the space, or null when it has no access. */
+    public function grantedRole(Space $space, int $groupId): ?string
     {
-        return $this->db->execute(
-            'INSERT IGNORE INTO space_grants (space_id, group_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())',
-            [$space->id, $groupId],
-        ) === 1;
+        $role = $this->db->fetchValue('SELECT role FROM space_grants WHERE space_id = ? AND group_id = ?', [$space->id, $groupId]);
+
+        return $role === null ? null : (string) $role;
+    }
+
+    /** Gives a group access with $role, or changes its role. */
+    public function grant(Space $space, int $groupId, string $role): void
+    {
+        $this->db->execute(
+            'INSERT INTO space_grants (space_id, group_id, role, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE role = VALUES(role)',
+            [$space->id, $groupId, $role],
+        );
     }
 
     public function revoke(Space $space, int $groupId): bool
@@ -148,7 +161,7 @@ final class SpaceRepository
     }
 
     /**
-     * Users who should hear about a space: managers of the groups granted it.
+     * Users who should hear about a space: members of the groups with the manager role in it.
      *
      * @return list<array{email: string, name: ?string}>
      */
@@ -156,9 +169,9 @@ final class SpaceRepository
     {
         $rows = $this->db->fetchAll(
             "SELECT DISTINCT u.email, u.display_name FROM space_grants sg
-             JOIN group_members gm ON gm.group_id = sg.group_id AND gm.role = 'manager'
+             JOIN group_members gm ON gm.group_id = sg.group_id
              JOIN users u ON u.id = gm.user_id AND u.status = 'active'
-             WHERE sg.space_id = ?",
+             WHERE sg.space_id = ? AND sg.role = 'manager'",
             [$space->id],
         );
 

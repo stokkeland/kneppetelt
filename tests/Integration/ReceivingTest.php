@@ -31,9 +31,10 @@ final class ReceivingTest extends FilesTestCase
             'root_path' => 'inbox', 'kind' => 'inbox', 'classification' => 'standard', 'quota_gb' => ''], $cli);
         $this->sensitiveInbox = $spaces->create(['name' => 'Secure inbox', 'slug' => 'secure-inbox', 'description' => '',
             'storage_id' => $storage['id'], 'root_path' => 'secure', 'kind' => 'inbox', 'classification' => 'sensitive', 'quota_gb' => ''], $cli);
-        $group = (string) $this->app->db?->fetchValue('SELECT uuid FROM user_groups LIMIT 1');
-        $spaces->grant($this->inbox, $group, $cli);
-        $spaces->grant($this->sensitiveInbox, $group, $cli);
+        foreach ($this->roleGroups as $role => $group) {
+            $spaces->grant($this->inbox, $group, $role, $cli);
+            $spaces->grant($this->sensitiveInbox, $group, $role, $cli);
+        }
     }
 
     /**

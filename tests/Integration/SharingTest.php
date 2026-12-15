@@ -7,9 +7,11 @@ namespace Kneppetelt\Tests\Integration;
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\UserError;
+use Kneppetelt\Groups\GroupService;
 use Kneppetelt\Sharing\GuestService;
 use Kneppetelt\Sharing\LinkService;
 use Kneppetelt\Sharing\RecipientListService;
+use Kneppetelt\Users\User;
 use Kneppetelt\Users\UserRepository;
 use Kneppetelt\Web\FileResponse;
 
@@ -224,6 +226,41 @@ final class SharingTest extends FilesTestCase
         $this->expectUserError('guest.error.not_group_guest', fn () => $guests->addToList($manager, $listUuid, 'viewer@example.test', Actor::cli()));
         $this->assertCount(1, $guests->lists($this->users['manager'])[0]['members']);
         $this->assertSame('client@example.net', $this->app->services->get(UserRepository::class)->findByUuid($guest->uuid)?->email);
+    }
+
+    public function testGuestsCanMoveToAnotherGroup(): void
+    {
+        $guests = $this->app->services->get(GuestService::class);
+        $groups = $this->app->services->get(GroupService::class);
+        $users = $this->app->services->get(UserRepository::class);
+        $manager = $this->users['manager'];
+        $admin = $this->users['admin'];
+        $cli = Actor::cli();
+        $team = $guests->manageableGroups($manager)[0];
+        $sales = $groups->create('Sales', '', $cli);
+        $find = static fn (): User => $users->findByEmail('client@example.net') ?? throw new \LogicException();
+
+        $guests->create($manager, 'client@example.net', 'Client', $team['uuid'], $cli);
+        $guests->createList($manager, $team['uuid'], 'Client A', $cli);
+        $guests->addToList($manager, $guests->lists($manager)[0]['uuid'], 'client@example.net', $cli);
+
+        $this->expectUserError('group.error.has_guests', fn () => $groups->delete($team, $cli));
+        $this->expectUserError('files.error.forbidden', fn () => $guests->move($manager, $find(), $sales['uuid'], $cli));
+        $this->expectUserError('files.error.forbidden', fn () => $guests->move($this->users['contributor'], $find(), $team['uuid'], $cli));
+
+        $groups->setMember($admin, $sales, 'manager@example.test', 'manager', $cli);
+        $guests->move($manager, $find(), $sales['uuid'], $cli);
+        $this->assertSame($sales['id'], $find()->sponsorGroupId);
+        $this->assertSame('Sales', $guests->guests($manager)[0]['group']);
+        $this->assertSame([], $guests->lists($manager)[0]['members'], 'the list belongs to the old group');
+        $groups->delete($team, $cli);
+
+        // Guests orphaned by an older version still show for admins, who can move them.
+        $this->app->db?->execute('DELETE FROM user_groups WHERE id = ?', [$sales['id']]);
+        $this->assertNull($guests->guests($admin)[0]['group']);
+        $new = $groups->create('New', '', $cli);
+        $guests->move($admin, $find(), $new['uuid'], $cli);
+        $this->assertSame('New', $guests->guests($admin)[0]['group']);
     }
 
     public function testRecipientListImport(): void

@@ -56,7 +56,7 @@ signs in:
   name (UPN), never the editable email field.
 - **Entra group** (optional): the person must also be in this Microsoft security group.
   The app registration must send a groups claim, which Entra does not do by default.
-- **Groups to join:** the groups and roles the new account gets.
+- **Groups to join:** the groups the new account joins, as member or group manager.
 
 Rules never create administrators, and every new account is emailed to all admins. A user
 you disabled stays disabled, even if they match a rule.

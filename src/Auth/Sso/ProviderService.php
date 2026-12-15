@@ -242,7 +242,7 @@ final class ProviderService
     }
 
     /**
-     * Adds a provisioning rule. $groups maps group uuid => role.
+     * Adds a provisioning rule. $groups maps group uuid => member or manager.
      *
      * @param Provider $provider
      * @param array<string, string> $groups

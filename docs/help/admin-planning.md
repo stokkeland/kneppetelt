@@ -17,34 +17,33 @@ practice and examples. The step-by-step pages are [Groups](admin-groups.md) and
 
 There are four building blocks: **storage**, **spaces**, **groups** and **people**.
 
-![Storage holds many spaces; groups and spaces connect many-to-many; groups and people connect many-to-many, with a role per membership](img/spaces-groups-model.svg)
+![Storage holds many spaces; groups and spaces connect many-to-many; with a role per connection; groups and people connect many-to-many](img/spaces-groups-model.svg)
 
 | Connection | How many | Set where |
 |------------|----------|-----------|
 | Storage → spaces | A storage holds **many** spaces. A space is in **exactly one** storage, chosen when it is created and never changed. | New space |
-| Groups ↔ spaces | **Many to many.** A group can open many spaces, and a space can be opened by many groups. The connection only means "may open"; it has no role of its own. | The space's page → **Give access** |
-| Groups ↔ people | **Many to many.** A group has many members, and a person can be in many groups. **Each membership has one role**: viewer, own files only, contributor or manager. | The group's page → **Add a member** |
+| Groups ↔ spaces | **Many to many.** A group can open many spaces, and a space can be opened by many groups. **Each connection has one role**: viewer, own files only, contributor or manager. | The space's page → **Give access** |
+| Groups ↔ people | **Many to many.** A group has many members, and a person can be in many groups. A member can also be a **group manager**, who looks after the group's members and guests. | The group's page → **Add a member** |
 | People → spaces | **Never direct.** People reach a space only through a group that can open it. Administrators are the exception: they open every space. | n/a |
 
 The rules that follow from this:
 
-1. **A role belongs to the membership, not to the space.** A person's role in a group
-   applies in *every* space that group can open. Kim, a *contributor* in "Accountants", is a
-   contributor in each space Accountants can open.
-2. **Roles add up.** When several of a person's groups can open the same space, the person
-   has the rights of all those roles together. In practice the strongest one decides: a
-   manager can do everything a viewer can. The one real combination is *viewer* plus *own
-   files only*: that person sees every file, and can upload and change their own.
-3. **To give the same people different roles in different spaces, use two groups.** For
-   example, Accountants should edit `clients` but only read `general`. "All staff" (viewer)
-   opens `general`, and "Accountants" (contributor) opens `clients`. A group that is
-   "contributor here, viewer there" does not exist.
-4. **Removing access is removing a link.** Take a group off a space, or a person out of a
+1. **A group has one role in each space.** Everyone in the group gets it. "Accountants" can
+   be *contributor* in `clients` and *own files only* in `client-inbox`.
+2. **The strongest role wins.** When several of a person's groups can open the same space,
+   the strongest role counts: manager, then contributor, then viewer. The one combination
+   is *viewer* plus *own files only*: that person sees every file, and can upload and change
+   their own.
+3. **To give people different roles in the same space, use one group per role.** For
+   example, "Accountants" (contributor) and "Accounting managers" (manager).
+4. **Managing a group is separate from managing files.** A *group manager* looks after
+   members and guests, and gets no extra rights to files from that. The *manager* role in a
+   space is about its files and links.
+5. **Removing access is removing a link.** Take a group off a space, or a person out of a
    group. Nothing is stored per person per space, so there is nothing left behind to clean
    up.
-5. **Guests are outside this model.** A guest belongs to the group whose managers invited
-   them, but this gives no access to its spaces. Guests only ever see what is shared with
-   them.
+6. **Guests are outside this model.** A guest is managed by one group, but this gives no
+   access to its spaces. Guests only ever see what is shared with them.
 
 ### Worked example
 
@@ -54,15 +53,15 @@ What each person can do as a result:
 
 | Person | `general` | `clients` | `budget` |
 |--------|-----------|-----------|----------|
-| **Ana** | manager (from Management; this includes everything viewer from All staff allows) | manager (Management) | manager (Management) |
+| **Ana** | manager (from Management, which is stronger than viewer from All staff) | manager (Management) | manager (Management) |
 | **Kim** | viewer (All staff) | contributor (Accountants) | no access |
 | **Lee** | viewer (All staff) | no access | no access |
 
 Some changes and their effect:
-- **Lee joins Accountants as contributor:** Lee gets `clients` as contributor, and nothing
+- **Lee joins Accountants:** Lee gets `clients` as contributor, and nothing
   else changes.
-- **Accountants gets access to `general`:** Kim becomes a contributor in `general`. The
-  contributor role from Accountants adds to the viewer role from All staff.
+- **Accountants gets access to `general` as contributor:** Kim becomes a contributor in
+  `general`, because contributor is stronger than viewer from All staff.
 - **Kim moves to another team:** remove Kim from Accountants. Kim keeps viewer access to
   `general` through All staff.
 
@@ -82,11 +81,11 @@ Some changes and their effect:
    ordinary files in one standard space, relying on marking single files. A sensitive space
    makes every file in it sensitive automatically, and nothing can slip out to a standard
    place.
-5. **Least privilege.** Start people as *viewer* or *own files only*, and raise them when
-   needed. Make *contributor* the normal working role, and give *manager* to one or two
-   responsible people per group.
-6. **Two managers per group.** Then holidays and departures do not block changes. Managers
-   look after members, guests and links, so they need to know the material.
+5. **Least privilege.** Give groups *viewer* or *own files only* where that is enough. Make
+   *contributor* the normal working role, and give *manager* to a small group of
+   responsible people.
+6. **Two group managers per group.** Then holidays and departures do not block changes.
+   They look after members and guests, so they need to know the people and the material.
 7. **Few administrators.** Two or three, with authenticator apps. Admins see every space.
 
 ## Example: a 20-person accounting firm
@@ -193,8 +192,8 @@ trash period ends. This keeps spaces from filling with forgotten files.
 
 ## Guests
 
-- Guests belong to the **group whose managers invited them**, and those managers look after
-  them. Invite guests from the group that works with them.
+- Each guest is **managed by one group**, whose group managers look after them. Choose the
+  group that works with them; it can be changed later on the **Guests** page.
 - Make **guest lists** per client or partner, such as "Acme Ltd": share once, and everyone at
   the client gets it.
 - **Review guests** every few months. Disable the ones who no longer work with you.
@@ -204,6 +203,6 @@ trash period ends. This keeps spaces from filling with forgotten files.
 | How often | Check |
 |-----------|-------|
 | Monthly | **Spaces:** usage against quotas; archive spaces no longer in use. |
-| Quarterly | **Groups:** members and roles, especially managers and people who changed jobs. **Guests:** disable those not needed. **My links / All links I manage:** long-running links. |
+| Quarterly | **Groups:** members and group managers, especially people who changed jobs. **Spaces:** which groups are manager. **Guests:** disable those not needed. **My links / All links I manage:** long-running links. |
 | Twice a year | **Administrators:** still the right people? **Storage keys:** rotate Azure keys. **Audit log:** run *Check integrity*. |
 | When someone leaves | **Disable** the user the same day. Their files, requests and links stay. A manager can stop their links under *All links I manage*. |

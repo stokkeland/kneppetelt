@@ -18,7 +18,8 @@ use Kneppetelt\Users\UserService;
  * Guest users (people outside the business who sign in to receive sensitive
  * files) and guest lists. See docs/design.md.
  *
- * Every guest is sponsored by a group (decision 8). Admins manage all guests;
+ * Every guest is managed by one group, which gives the guest no access to its
+ * spaces: guests only see what is shared with them. Admins manage all guests;
  * a group's managers manage the guests and guest lists of that group
  * (decision 7: contributors cannot create guests, only choose existing ones).
  */
@@ -63,24 +64,33 @@ final class GuestService
     }
 
     /**
-     * Guests $user manages, with their sponsor group's name.
+     * Guests $user manages, with the group that looks after them. Admins see all
+     * guests, also any whose group no longer exists (group is then null).
      *
-     * @return list<array{user: User, group: string}>
+     * @return list<array{user: User, group: ?string, group_uuid: ?string}>
      */
     public function guests(User $user): array
     {
-        $ids = array_map(static fn (array $g): int => $g['id'], $this->manageableGroups($user));
-        if ($ids === []) {
-            return [];
+        $where = '';
+        $ids = [];
+        if (!$user->isAdmin()) {
+            $ids = array_map(static fn (array $g): int => $g['id'], $this->manageableGroups($user));
+            if ($ids === []) {
+                return [];
+            }
+            $where = 'AND u.sponsor_group_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
         }
-        $marks = implode(',', array_fill(0, count($ids), '?'));
         $rows = $this->db->fetchAll(
-            "SELECT u.*, g.name AS group_name FROM users u JOIN user_groups g ON g.id = u.sponsor_group_id
-             WHERE u.user_type = 'guest' AND u.sponsor_group_id IN ({$marks}) ORDER BY u.email",
+            "SELECT u.*, g.name AS group_name, g.uuid AS group_uuid FROM users u LEFT JOIN user_groups g ON g.id = u.sponsor_group_id
+             WHERE u.user_type = 'guest' {$where} ORDER BY u.email",
             $ids,
         );
 
-        return array_map(static fn (array $r): array => ['user' => User::fromRow($r), 'group' => (string) $r['group_name']], $rows);
+        return array_map(static fn (array $r): array => [
+            'user' => User::fromRow($r),
+            'group' => $r['group_name'] === null ? null : (string) $r['group_name'],
+            'group_uuid' => $r['group_uuid'] === null ? null : (string) $r['group_uuid'],
+        ], $rows);
     }
 
     /**
@@ -142,6 +152,30 @@ final class GuestService
         $this->userService->sendInvite($guest, $actor);
 
         return $guest;
+    }
+
+    /**
+     * Hands a guest over to another group. $by must manage both groups (admins: any).
+     * The guest leaves the old group's guest lists; links shared with them keep working.
+     */
+    public function move(User $by, User $guest, string $groupUuid, Actor $actor): void
+    {
+        $this->assertCanManage($by, $guest);
+        $group = $this->managedGroup($by, $groupUuid);
+        if ($guest->sponsorGroupId === $group['id']) {
+            return;
+        }
+        $old = $guest->sponsorGroupId === null ? null : $this->groups->find($guest->sponsorGroupId);
+        $this->db->transaction(function () use ($guest, $group): void {
+            $this->users->update($guest->id, ['sponsor_group_id' => $group['id']]);
+            $this->db->execute(
+                'DELETE m FROM guest_list_members m JOIN guest_lists l ON l.id = m.list_id WHERE m.user_id = ? AND l.group_id <> ?',
+                [$guest->id, $group['id']],
+            );
+        });
+        $this->audit->record($actor, 'guest.move', 'user', $guest->uuid, [
+            'email' => $guest->email, 'from' => $old['name'] ?? null, 'to' => $group['name'],
+        ]);
     }
 
     public function setDisabled(User $by, User $guest, bool $disabled, Actor $actor): void

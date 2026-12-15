@@ -146,12 +146,21 @@ final class SpaceService
         $this->audit->record($actor, $archived ? 'space.archive' : 'space.unarchive', 'space', $space->uuid);
     }
 
-    public function grant(Space $space, string $groupUuid, Actor $actor): void
+    /** Gives a group access to a space with $role (Policy::ROLES), or changes the role it has there. */
+    public function grant(Space $space, string $groupUuid, string $role, Actor $actor): void
     {
         $group = $this->groups->findByUuid($groupUuid) ?? throw new UserError('group.error.not_found');
-        if ($this->spaces->grant($space, $group['id'])) {
-            $this->audit->record($actor, 'space.grant', 'space', $space->uuid, ['group' => $group['name']]);
+        if (!in_array($role, Policy::ROLES, true)) {
+            throw new UserError('group.error.role');
         }
+        $old = $this->spaces->grantedRole($space, $group['id']);
+        if ($old === $role) {
+            return;
+        }
+        $this->spaces->grant($space, $group['id'], $role);
+        $this->audit->record($actor, $old === null ? 'space.grant' : 'space.grant_role', 'space', $space->uuid, [
+            'group' => $group['name'], 'from' => $old, 'to' => $role,
+        ]);
     }
 
     public function revoke(Space $space, string $groupUuid, Actor $actor): void

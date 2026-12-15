@@ -74,9 +74,10 @@ SFTP pickup, certificate sign-in for Entra, and others.
   - Its *classification* is standard or sensitive.
 - **Item:** a file or folder in a space. The database records its scan state, owner,
   classification and expiry.
-- **Group:** a set of staff. Each membership has a role: manager, contributor, viewer or own
-  files only. Groups get access to spaces, and the role applies in every space the group can
-  open. A person's roles in a space add up. See `Files\Policy` for the full permission
+- **Group:** a set of staff. A group gets access to a space with one role there: manager,
+  contributor, viewer or own files only. When several of a person's groups can open a space,
+  the strongest role wins (viewer and own files only combine, as neither includes the other).
+  A *group manager* looks after the group's members and guests, with no extra file rights. See `Files\Policy` for the full permission
   matrix, and the planning help page for diagrams.
 - **Share link:** one or more files offered for a limited time, in one of three modes:
   - **guest:** people who sign in
@@ -181,7 +182,11 @@ with the actor, address and details. Passwords, tokens and codes are never recor
    and people can choose longer, or never.
 7. **SFTP.** Files delivered over SFTP are picked up by hand (`Pick up new files`), never
    automatically, because transfers can take hours.
-8. **The footer.** It keeps the AGPL source link. An option hides the visible footer, but
+8. **Roles belong to the space's grant, not to the membership** (changed in migrations
+   0013–0015). A group can have different roles in different spaces, and people with
+   different roles in one space are in different groups.
+9. **Guests are managed by a group**, which gives them no access to its spaces.
+10. **The footer.** It keeps the AGPL source link. An option hides the visible footer, but
    the notice stays in the page source.
 
 ## Ideas for later

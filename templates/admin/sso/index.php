@@ -73,7 +73,7 @@
                 <td class="small"><code><?= $h->e($rule['group_id'] ?? '') ?></code></td>
                 <td class="small">
 <?php foreach ($rule['default_groups'] as $membership) : ?>
-                    <?= $h->e($groupNames[$membership['group_id']] ?? '?') ?> (<?= $h->t('role.' . $membership['role']) ?>)<br>
+                    <?= $h->e($groupNames[$membership['group_id']] ?? '?') ?> (<?= $h->t('group_role.' . $membership['role']) ?>)<br>
 <?php endforeach ?>
                 </td>
                 <td class="nowrap">
@@ -117,8 +117,8 @@
                     <span><?= $h->e($group['name']) ?></span>
                     <select name="groups[<?= $h->e($group['uuid']) ?>]">
                         <option value=""><?= $h->t('admin.sso.no_membership') ?></option>
-<?php foreach (['viewer', 'owned_only', 'contributor', 'manager'] as $role) : ?>
-                        <option value="<?= $role ?>"><?= $h->t('role.' . $role) ?></option>
+<?php foreach (\Kneppetelt\Groups\GroupRepository::ROLES as $role) : ?>
+                        <option value="<?= $role ?>"><?= $h->t('group_role.' . $role) ?></option>
 <?php endforeach ?>
                     </select>
                 </label>
