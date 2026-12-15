@@ -22,7 +22,7 @@ There are four building blocks: **storage**, **spaces**, **groups** and **people
 | Connection | How many | Set where |
 |------------|----------|-----------|
 | Storage → spaces | A storage holds **many** spaces. A space is in **exactly one** storage, chosen when it is created and never changed. | New space |
-| Groups ↔ spaces | **Many to many.** A group can open many spaces, and a space can be opened by many groups. **Each connection has one role**: viewer, own files only, contributor or manager. | The space's page → **Give access** |
+| Groups ↔ spaces | **Many to many.** A group can open many spaces, and a space can be opened by many groups. **Each connection has one role**: viewer, sharer, own files only, contributor or manager. | The space's page → **Give access** |
 | Groups ↔ people | **Many to many.** A group has many members, and a person can be in many groups. A member can also be a **group manager**, who looks after the group's members and guests. | The group's page → **Add a member** |
 | People → spaces | **Never direct.** People reach a space only through a group that can open it. Administrators are the exception: they open every space. | n/a |
 
@@ -31,9 +31,9 @@ The rules that follow from this:
 1. **A group has one role in each space.** Everyone in the group gets it. "Accountants" can
    be *contributor* in `clients` and *own files only* in `client-inbox`.
 2. **The strongest role wins.** When several of a person's groups can open the same space,
-   the strongest role counts: manager, then contributor, then viewer. The one combination
-   is *viewer* plus *own files only*: that person sees every file, and can upload and change
-   their own.
+   the strongest role counts: manager, contributor, sharer, then viewer. The one
+   combination is *own files only* plus *viewer* or *sharer*: that person sees (or shares)
+   every file, and can upload and change their own.
 3. **To give people different roles in the same space, use one group per role.** For
    example, "Accountants" (contributor) and "Accounting managers" (manager).
 4. **Managing a group is separate from managing files.** A *group manager* looks after
@@ -81,7 +81,9 @@ Some changes and their effect:
    ordinary files in one standard space, relying on marking single files. A sensitive space
    makes every file in it sensitive automatically, and nothing can slip out to a standard
    place.
-5. **Least privilege.** Give groups *viewer* or *own files only* where that is enough. Make
+5. **Least privilege.** Give groups *viewer* or *own files only* where that is enough. For
+   people who only pass files on, such as a front desk, use *sharer*: one group puts the
+   files in, another sends them out. Make
    *contributor* the normal working role, and give *manager* to a small group of
    responsible people.
 6. **Two group managers per group.** Then holidays and departures do not block changes.

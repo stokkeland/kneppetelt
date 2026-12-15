@@ -54,7 +54,7 @@ in the space.
 > security officers have approved it.
 
 Then open the space and use **Give access** to choose the groups that may use it, and each group's
-**role** there: manager, contributor, viewer or own files only. Any number of groups can
+**role** there: manager, contributor, sharer, viewer or own files only. Any number of groups can
 have access. See [Groups](admin-groups.md#giving-a-group-access-to-spaces). A space without
 groups is visible only to administrators.
 

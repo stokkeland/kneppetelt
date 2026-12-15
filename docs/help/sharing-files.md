@@ -18,7 +18,8 @@ where they are; the link only lets people download them, for as long as you allo
   in the same space.
 
 Only files that finished their virus scan can be shared, and only files you may share:
-contributors and managers can share any file, and *Own files only* people their own files.
+sharers, contributors and managers can share any file, and *Own files only* people their own
+files. Viewers cannot share.
 
 ## Choose the kind of link
 

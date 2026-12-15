@@ -17,20 +17,20 @@ use Kneppetelt\Users\User;
  * manager is something else: it is about the group's members and guests, and
  * gives no rights to files. Admins may do everything.
  *
- * | Action          | viewer | owned_only | contributor | manager | admin |
- * |-----------------|--------|------------|-------------|---------|-------|
- * | list / view     | all    | own        | all         | all     | all   |
- * | download        | all    | own        | all         | all     | all   |
- * | upload, mkdir   | -      | yes (1)    | yes         | yes     | yes   |
- * | modify (2)      | -      | own        | all         | all     | all   |
- * | raise sensitive | -      | own        | all         | all     | all   |
- * | lower sensitive | -      | -          | -           | yes     | yes   |
- * | trash / restore | -      | own        | all         | all     | all   |
- * | share (links)   | -      | own        | all         | all     | all   |
- * | manage others'  | -      | -          | -           | yes     | yes   |
- * |   links         |        |            |             |         |       |
- * | pick up SFTP    | -      | -          | -           | yes (3) | yes   |
- * |   files         |        |            |             |         |       |
+ * | Action          | viewer | sharer | owned_only | contributor | manager | admin |
+ * |-----------------|--------|--------|------------|-------------|---------|-------|
+ * | list / view     | all    | all    | own        | all         | all     | all   |
+ * | download        | all    | all    | own        | all         | all     | all   |
+ * | upload, mkdir   | -      | -      | yes (1)    | yes         | yes     | yes   |
+ * | modify (2)      | -      | -      | own        | all         | all     | all   |
+ * | raise sensitive | -      | -      | own        | all         | all     | all   |
+ * | lower sensitive | -      | -      | -          | -           | yes     | yes   |
+ * | trash / restore | -      | -      | own        | all         | all     | all   |
+ * | share (links)   | -      | all    | own        | all         | all     | all   |
+ * | manage others'  | -      | -      | -          | -           | yes     | yes   |
+ * |   links         |        |        |            |             |         |       |
+ * | pick up SFTP    | -      | -      | -          | -           | yes (3) | yes   |
+ * |   files         |        |        |            |             |         |       |
  *
  * (1) at the space root or into the user's own folders.
  * "Own" also covers files received through the user's own upload requests.
@@ -40,7 +40,7 @@ use Kneppetelt\Users\User;
 final class Policy
 {
     /** Roles a group can have in a space, strongest first. */
-    public const ROLES = ['manager', 'contributor', 'viewer', 'owned_only'];
+    public const ROLES = ['manager', 'contributor', 'sharer', 'viewer', 'owned_only'];
 
     public const LIST = 'list';
     public const VIEW = 'view';
@@ -63,9 +63,9 @@ final class Policy
 
     /**
      * The role that counts when several of a user's groups can open a space: the
-     * strongest. "Viewer" and "own files only" are the exception. Neither includes
-     * the other, so someone with both keeps both: sees everything, and works with
-     * their own files.
+     * strongest. "Own files only" next to "viewer" or "sharer" is the exception.
+     * Neither includes the other, so someone with both keeps both: sees (or shares)
+     * everything, and works with their own files.
      *
      * @param list<string> $roles
      * @return list<string>
@@ -76,6 +76,10 @@ final class Policy
             if (in_array($strong, $roles, true)) {
                 return [$strong];
             }
+        }
+
+        if (in_array('sharer', $roles, true)) {
+            $roles = array_diff($roles, ['viewer']);
         }
 
         return array_values(array_intersect(self::ROLES, $roles));
@@ -116,7 +120,7 @@ final class Policy
     /** True if $user sees everything in the space (not just their own items). */
     public function seesAll(User $user, Space $space): bool
     {
-        return array_intersect($this->roles($user, $space), ['admin', 'manager', 'contributor', 'viewer']) !== [];
+        return array_intersect($this->roles($user, $space), ['admin', 'manager', 'contributor', 'sharer', 'viewer']) !== [];
     }
 
     /**
@@ -134,7 +138,8 @@ final class Policy
         }
 
         $full = array_intersect($roles, ['manager', 'contributor']) !== [];
-        $viewer = in_array('viewer', $roles, true);
+        $sharer = in_array('sharer', $roles, true);
+        $viewer = $sharer || in_array('viewer', $roles, true);
         $ownedOnly = in_array('owned_only', $roles, true);
         // Own: uploaded by the user, or received through an upload request they made.
         $own = $item !== null && ($item->uploadedBy === $user->id || $item->receivedFor === $user->id);
@@ -142,7 +147,8 @@ final class Policy
         return match ($action) {
             self::LIST, self::VIEW => $full || $viewer || ($ownedOnly && ($item === null || $own)),
             self::UPLOAD => $full || ($ownedOnly && ($item === null || $own)),
-            self::MODIFY, self::RAISE, self::SHARE => $item !== null && ($full || ($ownedOnly && $own)),
+            self::MODIFY, self::RAISE => $item !== null && ($full || ($ownedOnly && $own)),
+            self::SHARE => $item !== null && ($full || $sharer || ($ownedOnly && $own)),
             self::MANAGE_LINKS, self::PICK_UP => in_array('manager', $roles, true),
             // No item: may open the trash list (owned_only users then see only their own).
             self::TRASH => $full || ($ownedOnly && ($item === null || $own)),
