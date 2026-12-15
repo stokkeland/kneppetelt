@@ -509,10 +509,11 @@ Sign in at `https://files.example.com/` with the administrator account, then:
 1. **Administration → Storage → Add local folder:** `/srv/kneppetelt/storage`. (Or add an
    Azure Blob container: account name, container, and an access key from the storage
    account's *Access keys* page.)
-2. **Administration → Groups:** create a group, e.g. "Accounting", and add staff with a
-   role (manager, contributor, viewer, own files only).
+2. **Administration → Groups:** create a group, e.g. "Accounting", and add staff.
+   Make one or two of them group manager, to look after its members and guests.
 3. **Administration → Spaces → New space:** choose the storage, a name, standard or
-   sensitive, and a quota. Then give the group access on the space's page.
+   sensitive, and a quota. Then give the group access on the space's page, and
+   choose its role there (manager, contributor, viewer, own files only).
 4. **Administration → Users → New user** for each staff member. They get an invitation
    email (once email is set up) to choose a password.
 5. Optional: receiving large files over SFTP straight into a space. See
@@ -601,6 +602,18 @@ mode so you can fix it; `bin/kneppetelt maintenance off` ends it manually.
 
 Read `CHANGELOG.md` before upgrading: it lists anything that needs doing by hand. After
 `git pull`, the permissions from section 7 still apply; new files arrive owned by root.
+
+> **Upgrading to roles per space (migrations `0013`–`0015`):** a group now has one role in each
+> space, instead of one role per member. Nobody's access changes, but groups whose members
+> had different roles are split:
+> - The group keeps all its members, and gets the weakest of their roles.
+> - Members with a stronger role are also added to a new group, such as "Accounting –
+>   Managers", which has that role in the same spaces.
+> - If a group had both *viewer* and *own files only* members, it loses its own access and
+>   each role gets a new group.
+>
+> Take a backup first (`upgrade --backup`), then look through **Administration → Groups** and
+> rename or merge as you like. The audit log lists each change as `group.roles_converted`.
 
 > **Upgrading to file expiry (migration `0012`):** files now expire, 60 days after upload
 > by default. Files that already exist get **60 days from the upgrade**, and nothing is

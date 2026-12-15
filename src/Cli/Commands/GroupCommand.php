@@ -39,12 +39,13 @@ final class GroupCommand implements Command
               php bin/kneppetelt group:list [--json]
               php bin/kneppetelt group:create NAME [--description="..."]
               php bin/kneppetelt group:members GROUP [--json]
-              php bin/kneppetelt group:add-member GROUP EMAIL ROLE
+              php bin/kneppetelt group:add-member GROUP EMAIL [member|manager]
               php bin/kneppetelt group:remove-member GROUP EMAIL
 
-            GROUP is the group's name or ID. ROLE is manager, contributor, viewer or
-            owned_only. With --token, group managers may change their own group's
-            members; creating groups needs an admin.
+            GROUP is the group's name or ID. A manager looks after the group's members and
+            guests; the default is member. What the group may do with files is set per
+            space: see space:grant. With --token, group managers may change their own
+            group's members; creating groups needs an admin.
             TXT;
     }
 
@@ -104,7 +105,7 @@ final class GroupCommand implements Command
             case 'add-member':
                 $acting->requireWrite();
                 $group = $find((string) $input->argument(1, ''));
-                $service->setMember($acting->user, $group, (string) $input->argument(2, ''), (string) $input->argument(3, ''), $acting->actor);
+                $service->setMember($acting->user, $group, (string) $input->argument(2, ''), (string) $input->argument(3, 'member'), $acting->actor);
                 $output->success('Saved.');
 
                 return 0;

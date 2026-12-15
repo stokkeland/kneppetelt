@@ -348,6 +348,19 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- **Roles are now set per space.** When you give a group access to a space, you choose what
+  the whole group may do there: manager, contributor, viewer or own files only. A group can
+  have different roles in different spaces. For someone in several groups, the strongest role
+  wins. Group memberships are now just *member* or *group manager*, who looks after the
+  group's members and guests and gets no extra file rights from it.
+  - **Upgrading:** nobody's access changes. A group whose members had different roles is
+    split, for example into "Accounting" and "Accounting – Managers". See INSTALL.md,
+    section 16.
+  - **Scripts:** `space:grant SLUG GROUP ROLE` now needs a role, and `group:add-member GROUP
+    EMAIL [member|manager]` no longer takes file roles.
+- A guest's group is now labelled **Managed by** and can be changed on the **Guests** page. A
+  group cannot be deleted while it still manages guests, and administrators now also see
+  guests whose group was deleted earlier.
 - When admins and staff must use single sign-on, the sign-in page shows the password form only
   to the **Break-glass allowed addresses**. Others see just the Microsoft button, plus a small
   link to the form if there are guest accounts or no allowed addresses are set. `check` now

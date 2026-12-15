@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Kneppetelt\Tests\Integration;
 
+use Kneppetelt\Audit\Actor;
+use Kneppetelt\Core\UserError;
 use Kneppetelt\Files\Policy;
+use Kneppetelt\Files\SpaceRepository;
+use Kneppetelt\Files\SpaceService;
+use Kneppetelt\Groups\GroupService;
 
 /** Every row of the permission matrix in Files\Policy, against the database. */
 final class PolicyMatrixTest extends FilesTestCase
@@ -46,18 +51,67 @@ final class PolicyMatrixTest extends FilesTestCase
         }
     }
 
-    public function testRolesAddUpAcrossGroups(): void
+    public function testTheStrongestRoleWins(): void
     {
-        $cli = \Kneppetelt\Audit\Actor::cli();
-        $groups = $this->app->services->get(\Kneppetelt\Groups\GroupService::class);
-        $extra = $groups->create('Readers', '', $cli);
-        $groups->setMember($this->users['admin'], $extra, 'owned_only@example.test', 'viewer', $cli);
-        $this->app->services->get(\Kneppetelt\Files\SpaceService::class)->grant($this->standard, $extra['uuid'], $cli);
-
+        $cli = Actor::cli();
+        $groups = $this->app->services->get(GroupService::class);
+        $spaces = $this->app->services->get(SpaceService::class);
         $other = $this->upload('contributor', $this->standard, 'other.txt', 'theirs');
-        $policy = new Policy($this->app->db ?? throw new \LogicException());
+        $viewer = $this->users['viewer'];
+        $policy = fn (): Policy => new Policy($this->app->db ?? throw new \LogicException());
 
-        $this->assertTrue($policy->can($this->users['owned_only'], Policy::VIEW, $this->standard, $other), 'viewer role from the second group');
-        $this->assertFalse($policy->can($this->users['owned_only'], Policy::MODIFY, $this->standard, $other));
+        $extra = $groups->create('Extra', '', $cli);
+        $groups->setMember($this->users['admin'], $extra, 'viewer@example.test', 'member', $cli);
+        $this->assertSame(['viewer'], $policy()->roles($viewer, $this->standard));
+
+        $spaces->grant($this->standard, $extra['uuid'], 'contributor', $cli);
+        $this->assertSame(['contributor'], $policy()->roles($viewer, $this->standard), 'viewer in one group, contributor in another');
+        $this->assertTrue($policy()->can($viewer, Policy::MODIFY, $this->standard, $other));
+        $this->assertSame(['viewer'], $policy()->roles($viewer, $this->sensitive), 'the role is per space');
+
+        $spaces->grant($this->standard, $extra['uuid'], 'manager', $cli);
+        $this->assertSame(['manager'], $policy()->roles($viewer, $this->standard), 'granting again changes the role');
+        $this->assertTrue($policy()->can($viewer, Policy::LOWER, $this->standard, $other));
+        $listed = array_column($this->app->services->get(SpaceRepository::class)->accessibleBy($viewer), 'roles');
+        $this->assertSame([['viewer'], ['manager']], $listed, 'the start page shows the same');
+
+        // A weaker role never takes anything away.
+        $spaces->grant($this->standard, $extra['uuid'], 'owned_only', $cli);
+        $groups->setMember($this->users['admin'], $extra, 'contributor@example.test', 'member', $cli);
+        $this->assertSame(['contributor'], $policy()->roles($this->users['contributor'], $this->standard));
+
+        // Neither of these includes the other: someone with both keeps both.
+        $this->assertSame(['viewer', 'owned_only'], $policy()->roles($viewer, $this->standard));
+        $this->assertTrue($policy()->can($viewer, Policy::VIEW, $this->standard, $other));
+        $this->assertTrue($policy()->can($viewer, Policy::UPLOAD, $this->standard));
+        $this->assertFalse($policy()->can($viewer, Policy::MODIFY, $this->standard, $other));
+
+        $this->expectUserError('group.error.role', fn () => $spaces->grant($this->standard, $extra['uuid'], 'member', $cli));
+    }
+
+    public function testManagingAGroupGivesNoRightsToFiles(): void
+    {
+        $cli = Actor::cli();
+        $groups = $this->app->services->get(GroupService::class);
+        $group = $groups->create('Readers', '', $cli);
+        $groups->setMember($this->users['admin'], $group, 'outsider@example.test', 'manager', $cli);
+        $this->app->services->get(SpaceService::class)->grant($this->standard, $group['uuid'], 'viewer', $cli);
+
+        $policy = new Policy($this->app->db ?? throw new \LogicException());
+        $this->assertSame(['viewer'], $policy->roles($this->users['outsider'], $this->standard));
+        $this->assertTrue($groups->canManage($this->users['outsider'], $group));
+        $managers = array_column($this->app->services->get(SpaceRepository::class)->managers($this->standard), 'email');
+        $this->assertSame(['manager@example.test'], $managers, 'space notices go to people with the manager role in it');
+        $this->expectUserError('group.error.role', fn () => $groups->setMember($this->users['admin'], $group, 'viewer@example.test', 'viewer', $cli));
+    }
+
+    private function expectUserError(string $key, callable $work): void
+    {
+        try {
+            $work();
+            $this->fail("Expected {$key}");
+        } catch (UserError $e) {
+            $this->assertSame($key, $e->key);
+        }
     }
 }

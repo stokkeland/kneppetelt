@@ -44,13 +44,15 @@ an authenticator app. Every sign-in is emailed to all administrators. See
 php bin/kneppetelt group:list [--json]
 php bin/kneppetelt group:create Accounting [--description="Finance team"]
 php bin/kneppetelt group:members Accounting [--json]
-php bin/kneppetelt group:add-member Accounting kim@example.com contributor
+php bin/kneppetelt group:add-member Accounting kim@example.com
+php bin/kneppetelt group:add-member Accounting ana@example.com manager
 php bin/kneppetelt group:remove-member Accounting kim@example.com
 ```
 
-`GROUP` is the name or ID. The roles are `manager`, `contributor`, `viewer` and
-`owned_only`. Running `group:add-member` for an existing member changes their role. Group
-managers can use their own token on their group's members, but only an administrator can
+`GROUP` is the name or ID. Add `manager` to make someone a group manager, who looks after the
+group's members and guests; the default is `member`. Running `group:add-member` for an
+existing member changes this. What the group may do with files is set per space, with
+`space:grant`. Group managers can use their own token on their group's members, but only an administrator can
 create groups.
 
 ## space
@@ -59,11 +61,15 @@ create groups.
 php bin/kneppetelt space:list [--json]
 php bin/kneppetelt space:create projects --name="Projects" --storage="Main disk" \
     [--kind=share|inbox] [--classification=standard|sensitive] [--quota-gb=50] [--root=projects]
-php bin/kneppetelt space:grant projects Accounting
+php bin/kneppetelt space:grant projects Accounting contributor
 php bin/kneppetelt space:expiry projects 90                    # new files expire after 90 days
 php bin/kneppetelt space:expiry archive never --existing       # and files already there never expire
 php bin/kneppetelt space:reindex projects
 ```
+
+`space:grant` gives a group access with a role: `manager`, `contributor`, `viewer` or
+`owned_only`. Run it again to change the role. People in several groups get the strongest
+role.
 
 `--storage` takes the storage's name or ID. Add storages on the website (**Administration →
 Storage**), where they are tested when saved.

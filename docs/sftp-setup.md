@@ -38,8 +38,8 @@ storage name.
 
 1. Create the space, or use an existing one, on the local storage. See
    **Help → Administration → Storage and spaces**.
-2. Give access only to the groups that should see these files. Members need the role
-   **viewer** or higher. Files added over SFTP have no uploader in Kneppetelt, so
+2. Give access only to the groups that should see these files. The group needs the role
+   **viewer** or higher in the space. Files added over SFTP have no uploader in Kneppetelt, so
    *own files only* members would not see them.
 3. On the space's admin page, under **Files added by SFTP**, select **Turn on**. The space's
    managers now see **Pick up new files** in the file browser.

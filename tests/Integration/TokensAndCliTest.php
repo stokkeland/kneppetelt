@@ -135,10 +135,14 @@ final class TokensAndCliTest extends FilesTestCase
 
         [$code] = $this->cli(['group:create', 'Board', '--token=' . $this->token('admin')]);
         $this->assertSame(0, $code);
-        [$code] = $this->cli(['group:add-member', 'Board', 'viewer@example.test', 'contributor']);
+        [$code] = $this->cli(['group:add-member', 'Board', 'viewer@example.test']);
         $this->assertSame(0, $code, 'the local system may act without a token');
         [$code, $out] = $this->cli(['group:members', 'Board', '--json']);
         $this->assertStringContainsString('viewer@example.test', $out);
+        [$code, $out] = $this->cli(['space:grant', 'std', 'Board']);
+        $this->assertSame(1, $code, 'a role is required');
+        [$code, $out] = $this->cli(['space:grant', 'std', 'Board', 'manager']);
+        $this->assertSame(0, $code, $out);
 
         [$code, $out] = $this->cli(['user:update', 'viewer@example.test', '--type=admin', '--token=' . $this->token('admin')]);
         $this->assertSame(0, $code, $out);

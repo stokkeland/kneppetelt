@@ -10,7 +10,7 @@ summary: Why you see some spaces and not others, and what each role may do.
 
 A **space** is a shared area of files, such as "Accounting" or "Projects". An administrator
 creates spaces and gives **groups** access to them. You see a space when one of your groups
-has access. What you may do there depends on your **role** in that group.
+has access. What you may do there depends on the **role** that group has in the space.
 
 ## Roles
 
@@ -19,13 +19,17 @@ has access. What you may do there depends on your **role** in that group.
 | **Viewer** | Sees and downloads all files. Cannot change anything or share. |
 | **Own files only** | Sees and manages only the files they uploaded themselves, and files that arrived through their own upload requests. |
 | **Contributor** | Sees all files. Uploads, downloads, renames, moves, deletes and shares. |
-| **Manager** | Everything a contributor can do. Also manages the group's members, invites guests, sees and manages everyone's links in the space, and may remove the sensitive marking. |
+| **Manager** | Everything a contributor can do. Also sees and manages everyone's links in the space, and may remove the sensitive marking. |
 
-If you are in more than one group with access to a space, your roles add up: you can do
-everything any of them allows.
+If you are in more than one group with access to a space, your **strongest** role counts.
+You can have different roles in different spaces.
+
+A **group manager** is something else: the person who adds and removes a group's members and
+looks after its guests. If you manage a group, you find it on your start page.
+
 Administrators can open every space.
 
-Ask a manager of your group, or an administrator, when you need a different role.
+Ask an administrator when you need a different role.
 
 ## Kinds of spaces
 

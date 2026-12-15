@@ -7,6 +7,7 @@ namespace Kneppetelt\Tests\Integration;
 use Kneppetelt\Audit\Actor;
 use Kneppetelt\Files\FileService;
 use Kneppetelt\Files\Item;
+use Kneppetelt\Files\Policy;
 use Kneppetelt\Files\Space;
 use Kneppetelt\Files\SpaceService;
 use Kneppetelt\Files\UploadService;
@@ -19,7 +20,8 @@ use Kneppetelt\Users\UserService;
 
 /**
  * A storage in a temp folder, a standard and a sensitive space, and one user
- * per role in a group granted both spaces.
+ * per role. Everyone is in "Team" (which "manager" manages, and which opens no
+ * space) and in the group of their role, which opens both spaces.
  */
 abstract class FilesTestCase extends IntegrationTestCase
 {
@@ -30,6 +32,9 @@ abstract class FilesTestCase extends IntegrationTestCase
 
     /** @var array<string, User> admin, manager, contributor, viewer, owned_only, owned_only2, outsider */
     protected array $users = [];
+
+    /** @var array<string, string> role => uuid of the group with that role in the spaces */
+    protected array $roleGroups = [];
 
     protected function setUp(): void
     {
@@ -51,15 +56,21 @@ abstract class FilesTestCase extends IntegrationTestCase
         $userService = $this->app->services->get(UserService::class);
         $this->users['admin'] = $userService->create('admin@example.test', 'Admin', 'admin', $cli, 'violet rocket meadow 9');
         $groups = $this->app->services->get(GroupService::class);
-        $group = $groups->create('Team', '', $cli);
+        $team = $groups->create('Team', '', $cli);
+        $byRole = [];
+        foreach (Policy::ROLES as $role) {
+            $byRole[$role] = $groups->create('Files: ' . $role, '', $cli);
+            $this->roleGroups[$role] = $byRole[$role]['uuid'];
+            $spaces->grant($this->standard, $byRole[$role]['uuid'], $role, $cli);
+            $spaces->grant($this->sensitive, $byRole[$role]['uuid'], $role, $cli);
+        }
         foreach (['manager', 'contributor', 'viewer', 'owned_only', 'owned_only2', 'outsider'] as $name) {
             $this->users[$name] = $userService->create("{$name}@example.test", ucfirst($name), 'staff', $cli, 'violet rocket meadow 9');
             if ($name !== 'outsider') {
-                $groups->setMember($this->users['admin'], $group, "{$name}@example.test", $name === 'owned_only2' ? 'owned_only' : $name, $cli);
+                $groups->setMember($this->users['admin'], $team, "{$name}@example.test", $name === 'manager' ? 'manager' : 'member', $cli);
+                $groups->setMember($this->users['admin'], $byRole[rtrim($name, '2')], "{$name}@example.test", 'member', $cli);
             }
         }
-        $spaces->grant($this->standard, $group['uuid'], $cli);
-        $spaces->grant($this->sensitive, $group['uuid'], $cli);
     }
 
     protected function tearDown(): void

@@ -71,6 +71,7 @@ final class PeopleController
                 'disable' => $guests->setDisabled($user, $guest, true, $actor),
                 'enable' => $guests->setDisabled($user, $guest, false, $actor),
                 'resend-invite' => $guests->resendInvite($user, $guest, $actor),
+                'move' => $guests->move($user, $guest, $request->input('group'), $actor),
                 default => throw HttpException::status(404),
             };
             $app->session($request)->flash('success', 'guests.saved');

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
   <title>Example: three people, three groups, three spaces</title>
-  <desc>Ana is in All staff as viewer and in Management as manager. Kim is in All staff as viewer and in Accountants as contributor. Lee is in All staff as viewer. All staff can open general. Accountants can open clients. Management can open general, clients and budget.</desc>
+  <desc>Ana is in All staff and Management. Kim is in All staff and Accountants. Lee is in All staff. All staff can open general as viewer. Accountants can open clients as contributor. Management can open general, clients and budget as manager.</desc>
   <rect x="0" y="0" width="840" height="340" rx="12" fill="#ffffff"/>
 
   <g font-size="14" font-weight="700" fill="#5b6474" text-anchor="middle">
@@ -9,8 +9,8 @@
     <text x="730" y="34">Spaces</text>
   </g>
   <g font-size="12" fill="#5b6474" text-anchor="middle">
-    <text x="252" y="34">member, with a role</text>
-    <text x="580" y="34">can open</text>
+    <text x="252" y="34">member</text>
+    <text x="580" y="34">can open, with a role</text>
   </g>
 
   <!-- Membership lines (people to groups). Groups top to bottom: Management, All staff, Accountants. -->
@@ -30,13 +30,13 @@
     <line x1="500" y1="262" x2="660" y2="172"/>
   </g>
 
-  <!-- Role labels, near each person -->
-  <g font-size="11.5" font-weight="600" fill="#9a6200" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">
-    <text x="250" y="76">manager</text>
-    <text x="222" y="116">viewer</text>
-    <text x="250" y="166">viewer</text>
-    <text x="214" y="201">contributor</text>
-    <text x="214" y="243">viewer</text>
+  <!-- Role labels, near each group -->
+  <g font-size="11.5" font-weight="600" fill="#1d7a46" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">
+    <text x="590" y="76">manager</text>
+    <text x="620" y="139">manager</text>
+    <text x="536" y="122">manager</text>
+    <text x="530" y="162">viewer</text>
+    <text x="550" y="250">contributor</text>
   </g>
 
   <!-- People -->
@@ -67,5 +67,5 @@
     <text x="730" y="267">budget</text>
   </g>
 
-  <text x="420" y="318" font-size="12.5" fill="#5b6474" text-anchor="middle">Orange lines: group memberships, each with a role. Green lines: which spaces each group can open.</text>
+  <text x="420" y="318" font-size="12.5" fill="#5b6474" text-anchor="middle">Orange lines: group memberships. Green lines: which spaces each group can open, and its role there.</text>
 </svg>

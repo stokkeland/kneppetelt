@@ -31,7 +31,7 @@ final class SpaceCommand implements Command
 
     public function description(): string
     {
-        return 'Spaces: space:list, space:create, space:grant SLUG GROUP, space:reindex SLUG';
+        return 'Spaces: space:list, space:create, space:grant SLUG GROUP ROLE, space:reindex SLUG';
     }
 
     public function usage(): string
@@ -41,9 +41,13 @@ final class SpaceCommand implements Command
               php bin/kneppetelt space:list [--json]
               php bin/kneppetelt space:create SLUG --name="NAME" --storage="STORAGE NAME"
                     [--kind=share|inbox] [--classification=standard|sensitive] [--quota-gb=N] [--root=PATH]
-              php bin/kneppetelt space:grant SLUG GROUP
+              php bin/kneppetelt space:grant SLUG GROUP ROLE
               php bin/kneppetelt space:expiry SLUG DAYS|never|default [--existing]
               php bin/kneppetelt space:reindex SLUG
+
+            space:grant opens a space to a group, or changes the group's role there. ROLE is
+            manager, contributor, viewer or owned_only. A person in several groups has the
+            strongest role.
 
             space:expiry sets how long new files in the space last: a number of days,
             "never", or "default" (the site setting items.default_expiry_days). With
@@ -169,9 +173,10 @@ final class SpaceCommand implements Command
                 $space = Acting::must($spaces->findBySlug((string) $input->argument(1, '')), 'files.error.not_found');
                 $groups = $app->services->get(GroupRepository::class);
                 $ref = (string) $input->argument(2, '');
+                $role = (string) $input->argument(3, '');
                 $group = Acting::must($groups->findByUuid($ref) ?? $groups->findByName($ref), 'group.error.not_found');
-                $app->services->get(SpaceService::class)->grant($space, $group['uuid'], $acting->actor);
-                $output->success("{$group['name']} can now open {$space->slug}.");
+                $app->services->get(SpaceService::class)->grant($space, $group['uuid'], $role, $acting->actor);
+                $output->success("{$group['name']} can now open {$space->slug} as {$role}.");
 
                 return 0;
 
