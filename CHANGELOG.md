@@ -373,6 +373,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
   (safe, because IDs are integers, but against the project rules). They now use parameters.
 - A crypto unit test failed now and then, because it changed a base64 character that can
   carry unused bits.
+- On a phone, the top menu ran off the screen. On small screens it now folds into a
+  **Menu** button that opens the links as a list. Without JavaScript the links wrap below the
+  product name instead.
 - On a group's page, a long member email address pushed the Members box over the "Spaces this
   group can use" box. The page now stacks full-width boxes (spaces, members, then the
   group's settings) and long addresses wrap.

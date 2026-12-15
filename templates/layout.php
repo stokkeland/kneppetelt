@@ -53,7 +53,8 @@
     <header class="site-header">
         <div class="container site-header__inner">
             <a class="brand" href="<?= $h->url('/') ?>"><?= $h->e($productName) ?></a>
-            <div class="site-header__right">
+            <button type="button" class="nav-toggle button--secondary" aria-expanded="false" aria-controls="site-menu" hidden><?= $h->t('layout.menu') ?></button>
+            <div class="site-header__right" id="site-menu">
 <?php if ($currentUser !== null) : ?>
             <nav class="site-nav" aria-label="<?= $h->t('layout.main_menu') ?>">
 <?php if (!$currentUser->isGuest()) : ?>

@@ -12,6 +12,7 @@ return [
     // Layout and common words
     'layout.skip_to_content' => 'Skip to content',
     'layout.main_menu' => 'Main menu',
+    'layout.menu' => 'Menu',
     'layout.powered_by' => 'Powered by Kneppetelt',
     'layout.source_code' => 'Source code',
     'layout.theme' => 'Theme',

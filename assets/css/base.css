@@ -261,6 +261,49 @@ textarea {
     font-size: 0.875rem;
 }
 
+/* Header menu button: shown by app.js, and only on small screens. */
+.nav-toggle,
+.nav-toggle[hidden] {
+    display: none;
+}
+
+@media (max-width: 48rem) {
+    /* Without JavaScript the menu wraps onto its own lines below the product name. */
+    .site-header__inner {
+        flex-wrap: wrap;
+        gap: var(--space-2) var(--space-4);
+        padding-top: var(--space-2);
+        padding-bottom: var(--space-2);
+    }
+
+    .site-header__right {
+        flex-basis: 100%;
+    }
+
+    .has-nav-toggle .nav-toggle {
+        display: inline-flex;
+        padding: var(--space-1) var(--space-3);
+    }
+
+    .has-nav-toggle .site-header__right {
+        display: none;
+    }
+
+    .has-nav-toggle.is-open .site-header__right {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3);
+        padding: var(--space-2) 0 var(--space-3);
+    }
+
+    .has-nav-toggle.is-open .site-nav {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-3);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;
