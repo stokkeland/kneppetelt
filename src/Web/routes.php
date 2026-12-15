@@ -173,6 +173,8 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/sso', [$sso, 'index']);
     $router->get('/admin/sso/{uuid}', [$sso, 'form']);
     $router->get('/admin/sso/{uuid}/certificate/{which}', [$sso, 'certificate']);
+    $router->get('/admin/sso/{uuid}/rules/{rule}', [$sso, 'ruleForm']);
+    $router->post('/admin/sso/{uuid}/rules/{rule}', [$sso, 'saveRule']);
     $router->post('/admin/sso/{uuid}', [$sso, 'save']);
     $router->post('/admin/sso/{uuid}/{action}', [$sso, 'action']);
     $router->get('/admin/settings', [$admin, 'settings']);

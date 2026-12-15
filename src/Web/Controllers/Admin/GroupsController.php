@@ -82,8 +82,8 @@ final class GroupsController
                     $service->update($group, $request->input('name'), $request->input('description'), $actor);
                     break;
                 case 'delete':
-                    $service->delete($group, $actor);
-                    $session->flash('success', 'admin.groups.deleted');
+                    $rules = $service->delete($group, $actor);
+                    $session->flash('success', $rules === 0 ? 'admin.groups.deleted' : 'admin.groups.deleted_rules', ['count' => $rules]);
 
                     return $app->redirect('/admin/groups');
                 case 'member':

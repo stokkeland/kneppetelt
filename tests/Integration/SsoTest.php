@@ -162,6 +162,46 @@ final class SsoTest extends IntegrationTestCase
         $this->expectSso('wrong_tenant', fn () => $this->sso()->signIn($this->provider, $otherTenant, $this->request()));
     }
 
+    public function testRulesCanBeEditedAndForgetDeletedGroups(): void
+    {
+        $groups = $this->app->services->get(GroupService::class);
+        $repo = $this->app->services->get(GroupRepository::class);
+        $staff = $groups->create('All staff', '', Actor::cli());
+        $sales = $groups->create('Sales', '', Actor::cli());
+        $rule = $this->providers()->addRule(
+            $this->provider,
+            'example.com',
+            '',
+            [$staff['uuid'] => 'member', $sales['uuid'] => 'manager'],
+            100,
+            Actor::cli(),
+        );
+        $first = $this->signIn('a@example.com', 'a0000000-0000-0000-0000-000000000000');
+        $this->providers()->setRuleEnabled($rule, false, Actor::cli());
+
+        $entra = 'ABCDEFAB-0000-0000-0000-000000000000';
+        $this->providers()->updateRule($rule, 'example.com example.no', $entra, [$staff['uuid'] => 'manager', $sales['uuid'] => ''], 5, Actor::cli());
+        $edited = $this->providers()->findRule($rule['uuid']) ?? throw new \LogicException();
+        $this->assertSame(['example.com', 'example.no'], $edited['domains']);
+        $this->assertSame(strtolower($entra), $edited['group_id']);
+        $this->assertSame([['group_id' => $staff['id'], 'role' => 'manager']], $edited['default_groups']);
+        $this->assertSame(5, $edited['priority']);
+        $this->assertFalse($edited['enabled'], 'editing does not turn a rule on');
+        $this->assertSame('member', $repo->role($staff['id'], $first->id), 'existing accounts keep their groups');
+        try {
+            $this->providers()->updateRule($rule, 'not a domain!', '', [], 5, Actor::cli());
+            $this->fail('A wrong domain must be refused.');
+        } catch (\Kneppetelt\Core\UserError $e) {
+            $this->assertSame('sso.error.domain', $e->key);
+        }
+
+        $this->assertSame(0, $groups->delete($sales, Actor::cli()));
+        $this->assertSame(1, $groups->delete($staff, Actor::cli()));
+        $this->assertSame([], $this->providers()->findRule($rule['uuid'])['default_groups'] ?? null);
+        $actions = array_column($this->app->db?->fetchAll("SELECT action FROM audit_log WHERE action = 'sso.rule_update'") ?? [], 'action');
+        $this->assertCount(1, $actions);
+    }
+
     public function testPasswordFormIsHiddenWhenOnlySingleSignOnIsAllowed(): void
     {
         $registry = $this->app->services->get(SettingsRegistry::class);

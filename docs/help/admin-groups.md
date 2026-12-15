@@ -55,6 +55,7 @@ The group page lists the spaces the group can use, with its role in each.
 
 ## Deleting a group
 
-**Delete group** removes the group and the access it gave. The users, files and links are
+**Delete group** removes the group and the access it gave, and takes it out of the
+automatic-account rules under **Sign-in**. The users, files and links are
 not deleted. A group that still manages guests cannot be deleted: first choose another
 group for them on the **Guests** page.

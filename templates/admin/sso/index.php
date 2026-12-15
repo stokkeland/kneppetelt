@@ -73,10 +73,14 @@
                 <td class="small"><code><?= $h->e($rule['group_id'] ?? '') ?></code></td>
                 <td class="small">
 <?php foreach ($rule['default_groups'] as $membership) : ?>
-                    <?= $h->e($groupNames[$membership['group_id']] ?? '?') ?> (<?= $h->t('group_role.' . $membership['role']) ?>)<br>
+<?php if (!isset($groupNames[$membership['group_id']])) {
+    continue; // Deleted by an older version, which left it here. It has no effect.
+} ?>
+                    <?= $h->e($groupNames[$membership['group_id']]) ?> (<?= $h->t('group_role.' . $membership['role']) ?>)<br>
 <?php endforeach ?>
                 </td>
                 <td class="nowrap">
+                    <a href="<?= $h->url($base . '/rules/' . $rule['uuid']) ?>"><?= $h->t('admin.sso.edit') ?></a>
                     <form method="post" action="<?= $h->url($base . '/rule-toggle') ?>" class="inline-form">
                         <?= $h->csrf() ?><input type="hidden" name="rule" value="<?= $h->e($rule['uuid']) ?>">
                         <button type="submit" class="link-button"><?= $rule['enabled'] ? $h->t('admin.sso.disable') : $h->t('admin.sso.enable') ?></button>
@@ -95,36 +99,7 @@
         <summary><?= $h->t('admin.sso.add_rule') ?></summary>
         <form method="post" action="<?= $h->url($base . '/rules') ?>" class="form">
             <?= $h->csrf() ?>
-            <label class="field">
-                <span><?= $h->t('admin.sso.domains') ?></span>
-                <input type="text" name="domains" required placeholder="example.com, example.no">
-                <small class="muted"><?= $h->t('admin.sso.domains_help') ?></small>
-            </label>
-            <label class="field">
-                <span><?= $h->t('admin.sso.entra_group') ?></span>
-                <input type="text" name="group_id" placeholder="00000000-0000-0000-0000-000000000000">
-                <small class="muted"><?= $h->t('admin.sso.entra_group_help') ?></small>
-            </label>
-            <label class="field">
-                <span><?= $h->t('admin.sso.priority') ?></span>
-                <input type="number" name="priority" value="100" min="0" max="10000">
-            </label>
-<?php if ($groups !== []) : ?>
-            <fieldset class="field">
-                <legend><?= $h->t('admin.sso.default_groups') ?></legend>
-<?php foreach ($groups as $group) : ?>
-                <label class="inline-fields">
-                    <span><?= $h->e($group['name']) ?></span>
-                    <select name="groups[<?= $h->e($group['uuid']) ?>]">
-                        <option value=""><?= $h->t('admin.sso.no_membership') ?></option>
-<?php foreach (\Kneppetelt\Groups\GroupRepository::ROLES as $role) : ?>
-                        <option value="<?= $role ?>"><?= $h->t('group_role.' . $role) ?></option>
-<?php endforeach ?>
-                    </select>
-                </label>
-<?php endforeach ?>
-            </fieldset>
-<?php endif ?>
+            <?= $partial('partials/sso_rule_fields', ['groups' => $groups, 'values' => ['domains' => '', 'group_id' => '', 'priority' => '100', 'groups' => []]]) ?>
             <p class="muted small"><?= $h->t('admin.sso.staff_only') ?></p>
             <button type="submit"><?= $h->t('admin.sso.add_rule') ?></button>
         </form>

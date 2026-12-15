@@ -17,6 +17,7 @@ use Kneppetelt\Groups\GroupRepository;
  * Admin: single sign-on providers (Entra ID) and their provisioning rules.
  *
  * @phpstan-import-type Provider from ProviderService
+ * @phpstan-import-type Rule from ProviderService
  */
 final class SsoController
 {
@@ -102,6 +103,41 @@ final class SsoController
         ]);
     }
 
+    /** GET /admin/sso/{uuid}/rules/{rule}: edit an automatic-account rule. */
+    public function ruleForm(Request $request, App $app): Response
+    {
+        $app->requireAdmin($request);
+        [$provider, $rule] = $this->findRule($request, $app);
+        $roles = array_column($rule['default_groups'], 'role', 'group_id');
+        $groups = [];
+        foreach ($app->services->get(GroupRepository::class)->all() as $group) {
+            $groups[$group['uuid']] = $roles[$group['id']] ?? '';
+        }
+
+        return $this->renderRule($request, $app, $provider, $rule, [
+            'domains' => implode(', ', $rule['domains']),
+            'group_id' => $rule['group_id'] ?? '',
+            'priority' => (string) $rule['priority'],
+            'groups' => $groups,
+        ]);
+    }
+
+    public function saveRule(Request $request, App $app): Response
+    {
+        $app->requireAdmin($request);
+        [$provider, $rule] = $this->findRule($request, $app);
+        $in = $this->ruleInput($request);
+        try {
+            $app->services->get(ProviderService::class)
+                ->updateRule($rule, $in['domains'], $in['group_id'], $in['groups'], (int) $in['priority'], $app->actor($request));
+        } catch (UserError $e) {
+            return $this->renderRule($request, $app, $provider, $rule, $in, $e);
+        }
+        $app->session($request)->flash('success', 'admin.sso.saved');
+
+        return $app->redirect('/admin/sso');
+    }
+
     /** delete, rules (add one), rule-toggle, rule-delete */
     public function action(Request $request, App $app): Response
     {
@@ -130,21 +166,8 @@ final class SsoController
 
                     return $app->redirect('/admin/sso/' . $provider['uuid']);
                 case 'rules':
-                    $groups = [];
-                    $posted = $request->post['groups'] ?? [];
-                    foreach (is_array($posted) ? $posted : [] as $uuid => $role) {
-                        if (is_string($uuid) && is_string($role)) {
-                            $groups[$uuid] = $role;
-                        }
-                    }
-                    $service->addRule(
-                        $provider,
-                        $request->input('domains'),
-                        $request->input('group_id'),
-                        $groups,
-                        (int) ($request->input('priority') === '' ? 100 : $request->input('priority')),
-                        $actor,
-                    );
+                    $in = $this->ruleInput($request);
+                    $service->addRule($provider, $in['domains'], $in['group_id'], $in['groups'], (int) $in['priority'], $actor);
                     break;
                 case 'rule-toggle':
                 case 'rule-delete':
@@ -167,6 +190,55 @@ final class SsoController
         }
 
         return $app->redirect('/admin/sso');
+    }
+
+    /** @return array{domains: string, group_id: string, priority: string, groups: array<string, string>} */
+    private function ruleInput(Request $request): array
+    {
+        $groups = [];
+        $posted = $request->post['groups'] ?? [];
+        foreach (is_array($posted) ? $posted : [] as $uuid => $role) {
+            if (is_string($uuid) && is_string($role)) {
+                $groups[$uuid] = $role;
+            }
+        }
+
+        return [
+            'domains' => $request->input('domains'),
+            'group_id' => $request->input('group_id'),
+            'priority' => $request->input('priority') === '' ? '100' : $request->input('priority'),
+            'groups' => $groups,
+        ];
+    }
+
+    /** @return array{0: Provider, 1: Rule} */
+    private function findRule(Request $request, App $app): array
+    {
+        $provider = $this->find($request, $app) ?? throw HttpException::status(404);
+        $rule = $app->services->get(ProviderService::class)->findRule((string) $request->param('rule'));
+        if ($rule === null || $rule['provider_id'] !== $provider['id']) {
+            throw HttpException::status(404);
+        }
+
+        return [$provider, $rule];
+    }
+
+    /**
+     * @param Provider $provider
+     * @param Rule $rule
+     * @param array{domains: string, group_id: string, priority: string, groups: array<string, string>} $values
+     */
+    private function renderRule(Request $request, App $app, array $provider, array $rule, array $values, ?UserError $error = null): Response
+    {
+        return $app->render($request, 'admin/sso/rule', [
+            'title' => $app->translator->get('admin.sso.edit_rule'),
+            'provider' => $provider,
+            'rule' => $rule,
+            'values' => $values,
+            'groups' => $app->services->get(GroupRepository::class)->all(),
+            'error' => $error?->key,
+            'errorParams' => $error === null ? [] : $error->params,
+        ], $error === null ? 200 : 422);
     }
 
     /**

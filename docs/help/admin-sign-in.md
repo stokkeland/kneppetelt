@@ -58,6 +58,10 @@ signs in:
   The app registration must send a groups claim, which Entra does not do by default.
 - **Groups to join:** the groups the new account joins, as member or group manager.
 
+Select **Edit** next to a rule to change it. Changes apply to accounts created from then on;
+people who already have an account keep their groups. Deleting a group also removes it from
+the rules.
+
 Rules never create administrators, and every new account is emailed to all admins. A user
 you disabled stays disabled, even if they match a rule.
 

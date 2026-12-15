@@ -269,6 +269,7 @@ return static function (Container $c, App $app): void {
     $c->set(GroupService::class, static fn (Container $c) => new GroupService(
         $c->get(GroupRepository::class),
         $c->get(UserRepository::class),
+        $c->get(ProviderService::class),
         $c->get(AuditLog::class),
     ));
 

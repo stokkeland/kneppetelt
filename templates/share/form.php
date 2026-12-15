@@ -47,7 +47,7 @@ $mode = $v('mode');
 <?php foreach ($sensitive ? ['guest'] : ['guest', 'token', 'public'] as $option) : ?>
             <label class="choice">
                 <input type="radio" name="mode" value="<?= $option ?>"<?= $mode === $option ? ' checked' : '' ?>>
-                <span><strong><?= $h->t('share.mode.' . $option) ?></strong><br><span class="muted small"><?= $h->t('share.mode.' . $option . '.help') ?></span></span>
+                <span><strong><?= $h->t('share.mode.' . $option) ?></strong><?= $option === 'public' ? ' ' . $h->t('share.not_recommended') : '' ?><br><span class="muted small"><?= $h->t('share.mode.' . $option . '.help') ?></span></span>
             </label>
 <?php endforeach ?>
         </fieldset>
