@@ -30,7 +30,7 @@ Go to **Requests** and select **Request files**.
 | **Title** | Shown to the people you ask, and used to name the folder. |
 | **Message** | Optional instructions. |
 | **Open for (days)** | When the request closes. |
-| **Most files**, **Largest file (MB)**, **Total size (MB)** | Optional limits. |
+| **Maximum number of files**, **Maximum size per file (MB)**, **Maximum total size (MB)** | Optional limits. The first and last count everything sent to the request, by everyone. Empty means no limit. |
 | **Allowed file types** | Optional extensions, for example `pdf, docx, xlsx`. Other files are refused. |
 
 Select **Create request**. Emails go out within a minute. For **Anyone with the link**,
@@ -53,6 +53,9 @@ see the files from your own requests, and other people with that role do not.
 
 - **Extend** gives more time. This also reopens an expired request.
 - **Close request** ends it early. A closed request cannot be reopened; create a new one.
+- **Empty folders clean themselves up.** Once the files are moved or have expired and the
+  request has ended, its empty folder goes to the trash in a weekly clean-up. Extending an
+  expired request makes a new folder if needed.
 - To work with the files elsewhere, move them to a share space with **Actions → Move**.
   The sensitive-file rules apply.
 

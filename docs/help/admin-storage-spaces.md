@@ -53,8 +53,10 @@ in the space.
 > purpose. Do not store PHI or other regulated data here unless your compliance and
 > security officers have approved it.
 
-Then open the space and use **Give access** to choose the groups that may use it. A space
-without groups is visible only to administrators.
+Then open the space and use **Give access** to choose the groups that may use it, and each group's
+**role** there: manager, contributor, viewer or own files only. Any number of groups can
+have access. See [Groups](admin-groups.md#giving-a-group-access-to-spaces). A space without
+groups is visible only to administrators.
 
 ## Changing a space
 

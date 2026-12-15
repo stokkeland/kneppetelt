@@ -159,6 +159,14 @@ return static function (Container $c, App $app): void {
         $app->settings,
         $app->url,
     ));
+    $c->set(\Kneppetelt\Files\InboxCleanup::class, static fn (Container $c) => new \Kneppetelt\Files\InboxCleanup(
+        $db(),
+        $c->get(ItemRepository::class),
+        $c->get(SpaceRepository::class),
+        $c->get(FileService::class),
+        $c->get(StorageService::class),
+        $app->settings,
+    ));
     $c->set(ScanService::class, static fn (Container $c) => new ScanService(
         $c->get(ModuleRegistry::class),
         $app->settings,
@@ -312,6 +320,11 @@ return static function (Container $c, App $app): void {
             'sso.certificates',
             1440,
             static fn (): string => $c->get(SsoService::class)->warnExpiringCertificates() . ' certificate warnings sent',
+        );
+        $scheduler->add(
+            'inbox.cleanup',
+            7 * 1440,
+            static fn (): string => $c->get(\Kneppetelt\Files\InboxCleanup::class)->trashEmptyFolders() . ' empty inbox folders moved to the trash',
         );
         $scheduler->add('trash.purge', 1440, static fn (): string => $c->get(FileService::class)->purgeTrash() . ' items purged from the trash');
 

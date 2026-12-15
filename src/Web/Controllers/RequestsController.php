@@ -64,7 +64,7 @@ final class RequestsController
         $service = $app->services->get(ReceivingService::class);
         $upload = $this->find($request, $app, $user);
         $space = $app->services->get(SpaceRepository::class)->find($upload->spaceId);
-        $folder = $app->services->get(ItemRepository::class)->find($upload->folderId);
+        $folder = $upload->folderId === null ? null : $app->services->get(ItemRepository::class)->find($upload->folderId);
         $recipients = [];
         foreach ($service->recipients($upload) as $recipient) {
             $recipients[] = $recipient + ['url' => $service->urlFor($upload, $recipient)];

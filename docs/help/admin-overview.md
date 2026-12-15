@@ -15,7 +15,7 @@ keep an eye on the audit log. Everything is under **Administration**, with these
 |-----|-----|
 | **Overview** | Counts of users, emails waiting and failed emails. |
 | **Users** | Staff and admin accounts. See [Users](admin-users.md). |
-| **Groups** | Who belongs together, with what role. See [Groups](admin-groups.md). |
+| **Groups** | Who belongs together, and who manages the group. See [Groups](admin-groups.md). |
 | **Spaces** | File areas and who may use them. See [Storage and spaces](admin-storage-spaces.md). |
 | **Storage** | Where file contents are kept: a folder on the server or Azure Blob. |
 | **Sign-in** | Microsoft Entra ID single sign-on. See [Sign-in and emergency accounts](admin-sign-in.md). |
@@ -41,7 +41,8 @@ cannot be changed later.
    Until this is done, invitations and codes are only written to a log file on the server.
 2. **Storage:** add a local folder or an Azure container under **Storage**.
 3. **Groups:** create groups, for example by department.
-4. **Spaces:** create spaces, then give groups access on each space's page. Make at least
+4. **Spaces:** create spaces, then give groups access on each space's page, each
+   with a role there. Make at least
    one **inbox** space if people outside will send you files.
 5. **Users:** invite staff under **Users → New user**, then add them to groups.
 6. **Product name** and **themes** under **Settings → General**, if you want your company
