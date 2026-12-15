@@ -7,6 +7,9 @@
  *   <button data-copy="#recovery-codes">              copies an element's text
  *   <button data-print>                                opens the print dialog
  *   .nav-toggle                                        opens the header menu on small screens
+ *   <table class="table">                              cells get data-label from their column
+ *                                                      heading, shown when rows become cards
+ *                                                      on small screens
  */
 (function () {
     'use strict';
@@ -51,6 +54,39 @@
         }
         form.addEventListener('change', update);
         update();
+    });
+
+    // Tables become a list of cards on small screens (see base.css). Each cell gets its
+    // column heading as data-label, which the CSS shows above the value.
+    document.addEventListener('DOMContentLoaded', function () {
+        var tables = document.querySelectorAll('table.table');
+        for (var t = 0; t < tables.length; t++) {
+            var headRow = tables[t].tHead ? tables[t].tHead.rows[0] : null;
+            if (!headRow) {
+                continue;
+            }
+            var labels = [];
+            for (var c = 0; c < headRow.cells.length; c++) {
+                var span = headRow.cells[c].colSpan || 1;
+                var text = headRow.cells[c].textContent.replace(/[\u25B2\u25BC]/g, '').trim();
+                for (var s = 0; s < span; s++) {
+                    labels.push(text);
+                }
+            }
+            for (var b = 0; b < tables[t].tBodies.length; b++) {
+                var rows = tables[t].tBodies[b].rows;
+                for (var r = 0; r < rows.length; r++) {
+                    var index = 0;
+                    for (var k = 0; k < rows[r].cells.length; k++) {
+                        var cell = rows[r].cells[k];
+                        if (labels[index] && !cell.hasAttribute('data-label')) {
+                            cell.setAttribute('data-label', labels[index]);
+                        }
+                        index += cell.colSpan || 1;
+                    }
+                }
+            }
+        }
     });
 
     // Header menu on small screens. Without JavaScript the toggle stays hidden and the

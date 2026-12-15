@@ -883,6 +883,143 @@ button.button--danger:hover {
     margin: 0;
 }
 
+/* Small screens: every .table becomes a list of cards, one per row. app.js copies each
+   column heading into the cell's data-label, shown above the value. No scrolling container,
+   so pop-up menus (the file browser's Actions menu) are never clipped. */
+@media (max-width: 48rem) {
+    .table,
+    .table tbody,
+    .table tr,
+    .table td,
+    .table tbody th {
+        display: block;
+    }
+
+    .table {
+        border: 0;
+        background: none;
+    }
+
+    .table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .table tbody tr {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        padding: var(--space-2) 0;
+        margin-bottom: var(--space-3);
+    }
+
+    .table > * > tr > * {
+        border-radius: 0;
+    }
+
+    .table td,
+    .table tbody th {
+        border-bottom: 0;
+        padding: var(--space-1) var(--space-3);
+        overflow-wrap: anywhere;
+    }
+
+    .table td.nowrap,
+    .table td .nowrap {
+        white-space: normal;
+    }
+
+    .table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-text-muted);
+    }
+
+    .table td.check::before,
+    .table td.row-actions::before {
+        content: none;
+    }
+
+    .table td:empty {
+        display: none;
+    }
+
+    .row-actions {
+        width: auto;
+    }
+
+    /* The Actions menu opens in the card, pushing the rows below down. */
+    .menu__body {
+        position: static;
+        min-width: 0;
+        margin-top: var(--space-2);
+        box-shadow: none;
+    }
+
+    /* File lists: the check box and the name share a line, size, dates and expiry share
+       the next, and the headings stay visible as a row of sort links. */
+    .table.files thead {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        display: block;
+        margin-bottom: var(--space-2);
+    }
+
+    .table.files thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-3);
+        font-size: 0.875rem;
+    }
+
+    .table.files thead th {
+        display: block;
+        background: none;
+        border: 0;
+        padding: 0;
+    }
+
+    .table.files thead th:empty,
+    .table.files thead th.check {
+        display: none;
+    }
+
+    .table.files tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+    }
+
+    .table.files td {
+        flex: 1 1 auto;
+    }
+
+    .table.files td:nth-child(2) {
+        flex: 1 1 80%;
+    }
+
+    .table.files td:nth-child(2)::before {
+        content: none;
+    }
+
+    .table.files td.check {
+        flex: 0 0 auto;
+        padding-right: var(--space-1);
+    }
+
+    .table.files td.row-actions {
+        flex: 1 1 100%;
+    }
+}
+
 /* Uploads */
 .upload-panel {
     margin-bottom: var(--space-4);
