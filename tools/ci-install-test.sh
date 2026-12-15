@@ -13,8 +13,8 @@ php -r '
     $db->exec("CREATE DATABASE kneppetelt_install CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 '
 
-# install ends with its own checks, which fail here because there is no virus
-# scanner. The checks below decide.
+# install and upgrade end with their own checks, which fail here because there
+# is no virus scanner. The checks at the end of this script decide.
 php bin/kneppetelt install --base-url="$url" --db-host=127.0.0.1 --db-port=3306 \
     --db-name=kneppetelt_install --db-user=root --db-password="$DB_PASSWORD" \
     --admin-email=admin@example.test --admin-name='CI Admin' --skip-http < /dev/null || true
@@ -27,7 +27,7 @@ for _ in $(seq 1 30); do
     sleep 1
 done
 
-php bin/kneppetelt upgrade
+php bin/kneppetelt upgrade || true
 php bin/kneppetelt user:list --json | jq -e 'length == 1' > /dev/null
 php bin/kneppetelt check --json > "$RUNNER_TEMP/check.json" || true
 jq -r '.results[] | "\(.status)\t\(.check)\t\(.message)"' "$RUNNER_TEMP/check.json"
