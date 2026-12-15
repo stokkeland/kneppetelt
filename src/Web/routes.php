@@ -101,6 +101,7 @@ return static function (Router $router, App $app): void {
     $router->post('/app/guests/{uuid}/{action}', [$people, 'guestAction']);
     $router->post('/app/guest-lists', [$people, 'createGuestList']);
     $router->post('/app/guest-lists/{uuid}/{action}', [$people, 'guestListAction']);
+    $router->get('/app/suggest', [$people, 'suggest']);
     $router->get('/app/lists', [$people, 'lists']);
     $router->post('/app/lists', [$people, 'createList']);
     $router->get('/app/lists/{uuid}', [$people, 'showList']);

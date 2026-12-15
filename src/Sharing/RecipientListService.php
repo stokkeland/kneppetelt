@@ -26,22 +26,28 @@ final class RecipientListService
     ) {
     }
 
-    /** @return list<array{uuid: string, name: string, entries: int, created_by: ?int}> */
+    /** @return list<array{uuid: string, name: string, entries: int, created_by: ?int, creator: ?string}> */
     public function all(): array
     {
         return array_map(static fn (array $r): array => [
             'uuid' => (string) $r['uuid'], 'name' => (string) $r['name'], 'entries' => (int) $r['entries'],
             'created_by' => $r['created_by'] === null ? null : (int) $r['created_by'],
+            'creator' => $r['creator'] === null ? null : (string) $r['creator'],
         ], $this->db->fetchAll(
-            'SELECT l.uuid, l.name, l.created_by, (SELECT COUNT(*) FROM recipient_list_entries e WHERE e.list_id = l.id) AS entries
-             FROM recipient_lists l ORDER BY l.name',
+            'SELECT l.uuid, l.name, l.created_by, COALESCE(u.display_name, u.email) AS creator,
+                    (SELECT COUNT(*) FROM recipient_list_entries e WHERE e.list_id = l.id) AS entries
+             FROM recipient_lists l LEFT JOIN users u ON u.id = l.created_by ORDER BY l.name',
         ));
     }
 
     /** @return array<string, mixed>|null */
     public function find(string $uuid): ?array
     {
-        return $this->db->fetchOne('SELECT * FROM recipient_lists WHERE uuid = ?', [$uuid]);
+        return $this->db->fetchOne(
+            'SELECT l.*, COALESCE(u.display_name, u.email) AS creator FROM recipient_lists l LEFT JOIN users u ON u.id = l.created_by
+             WHERE l.uuid = ?',
+            [$uuid],
+        );
     }
 
     /**

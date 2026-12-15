@@ -55,7 +55,7 @@ $mode = $v('mode');
         <div class="mode-section" data-mode-section="guest">
             <label class="field">
                 <span><?= $h->t('share.users') ?></span>
-                <textarea name="users" rows="3" placeholder="name@client.example"><?= $h->e($v('users')) ?></textarea>
+                <textarea name="users" rows="3" data-suggest="<?= $h->url('/app/suggest', ['for' => 'accounts']) ?>" placeholder="name@client.example"><?= $h->e($v('users')) ?></textarea>
                 <small class="muted"><?= $h->t('share.users_help') ?></small>
             </label>
 <?php if ($pickable['guests'] !== []) : ?>
@@ -71,6 +71,7 @@ $mode = $v('mode');
 <?php if ($pickable['lists'] !== []) : ?>
             <fieldset class="field">
                 <legend><?= $h->t('share.guest_lists') ?></legend>
+                <small class="muted"><?= $h->t('share.guest_lists_help') ?></small>
 <?php foreach ($pickable['lists'] as $list) : ?>
                 <label class="choice"><input type="checkbox" name="guest_lists[]" value="<?= $h->e($list['uuid']) ?>"
                     <?= in_array($list['uuid'], (array) ($input['guest_lists'] ?? []), true) ? 'checked' : '' ?>>
@@ -84,7 +85,7 @@ $mode = $v('mode');
         <div class="mode-section" data-mode-section="token">
             <label class="field">
                 <span><?= $h->t('share.emails') ?></span>
-                <textarea name="emails" rows="3" placeholder="anna@example.com, bob@example.org"><?= $h->e($v('emails')) ?></textarea>
+                <textarea name="emails" rows="3" data-suggest="<?= $h->url('/app/suggest', ['for' => 'emails']) ?>" placeholder="anna@example.com, bob@example.org"><?= $h->e($v('emails')) ?></textarea>
             </label>
 <?php if ($recipientLists !== []) : ?>
             <label class="field">
@@ -95,6 +96,7 @@ $mode = $v('mode');
                     <option value="<?= $h->e($list['uuid']) ?>"<?= $v('recipient_list') === $list['uuid'] ? ' selected' : '' ?>><?= $h->e($list['name']) ?> (<?= $h->e($list['entries']) ?>)</option>
 <?php endforeach ?>
                 </select>
+                <small class="muted"><?= $h->t('share.recipient_list_help') ?></small>
             </label>
 <?php endif ?>
             <label class="choice"><input type="checkbox" name="verify_email" value="1"<?= !empty($input['verify_email']) ? ' checked' : '' ?>>
@@ -156,3 +158,4 @@ $mode = $v('mode');
 
     <button type="submit"><?= $h->t('share.create') ?></button>
 </form>
+<script src="<?= $h->asset('assets/js/suggest.js') ?>" defer></script>

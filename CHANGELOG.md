@@ -347,6 +347,12 @@ All notable changes to Kneppetelt are recorded here. The format follows
   in `docs/plan/`, which were removed; they remain in the git history.
 - A new role for groups in a space, **Sharer**: sees, downloads and shares every file, but
   cannot add or change anything. For people who pass on files that others put there.
+- Address fields suggest people while you type: when sharing or requesting files, adding a
+  group member, and adding to a guest list. Staff see colleagues, guests of their own groups,
+  recipient lists, and addresses they used before. Guests and visitors get no suggestions, and
+  emergency accounts are never shown.
+- The pages for recipient lists and guest lists now explain who can use and change them, and
+  recipient lists show who created them.
 
 ### Changed
 

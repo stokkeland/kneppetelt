@@ -58,5 +58,13 @@ Under **Lists**:
    file whose first column is the email and second the name. A header row is skipped, and
    duplicates are ignored.
 
-All staff can use every recipient list when sharing. Only the person who created a list,
-or an administrator, can change or delete it.
+## Who can use which list
+
+| | Recipient lists | Guest lists |
+|---|---|---|
+| **Holds** | Any email addresses | Guests, who have an account |
+| **See and use** | All staff | Members of the group the list belongs to, and administrators |
+| **Change or delete** | The person who created it, and administrators | The group's managers, and administrators |
+
+Recipient lists are shared, with every address in them. Do not add addresses that your
+colleagues should not see.
