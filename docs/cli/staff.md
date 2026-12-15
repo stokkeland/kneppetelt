@@ -77,6 +77,7 @@ php bin/kneppetelt request:list [--all] [--json]
 php bin/kneppetelt request:close 01a2b3c4-...
 ```
 
-`INBOX` is the short name of an inbox space where you may upload. A sensitive inbox only
+`INBOX` is the short name of an inbox space where you may upload. Add `--verify-email` to make
+email recipients confirm an emailed code before uploading. A sensitive inbox only
 accepts `--mode=guest` with `--users=…`. Each request gets its own folder in the inbox, and
 the files arrive there.

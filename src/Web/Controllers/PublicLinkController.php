@@ -45,13 +45,11 @@ final class PublicLinkController
             return $this->page($request, $app, 'share/wrong_account', ['title' => $app->translator->get('landing.wrong_account_title')], 403);
         }
         if ($gate === 'verify' && $recipient !== null) {
-            $sent = is_array($session->get('link_verify')) && isset($session->get('link_verify')[(string) $recipient['uuid']]);
-
             return $this->page($request, $app, 'share/verify', [
                 'title' => $app->translator->get('landing.verify_title'),
-                'token' => $token,
-                'email' => self::maskEmail((string) $recipient['email']),
-                'sent' => $sent,
+                'action' => '/s/' . $token,
+                'email' => LinkService::maskEmail((string) $recipient['email']),
+                'sent' => $links->isCodeSent($recipient, $session),
             ]);
         }
         if ($gate === 'passphrase') {
@@ -132,7 +130,7 @@ final class PublicLinkController
         if ($recipient !== null && $link->verifyEmail && $link->isLive()) {
             $limiter = $app->services->get(RateLimiter::class);
             if ($limiter->hit('link-code:' . $recipient['id'], 5, 900)) {
-                $app->services->get(LinkService::class)->sendVerifyCode($link, $recipient, $session);
+                $app->services->get(LinkService::class)->sendVerifyCode($recipient, $session);
                 $session->flash('success', 'landing.code_sent');
             } else {
                 $session->flash('error', 'mfa.error.too_many_codes');
@@ -194,13 +192,5 @@ final class PublicLinkController
     private function page(Request $request, App $app, string $template, array $data, int $status = 200): Response
     {
         return $app->render($request, $template, $data, $status)->setHeader('Cache-Control', 'no-store');
-    }
-
-    /** "k***@example.com": enough to recognise, not enough to harvest. */
-    private static function maskEmail(string $email): string
-    {
-        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
-
-        return mb_substr($local, 0, 1) . '***@' . $domain;
     }
 }

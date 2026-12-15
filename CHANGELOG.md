@@ -352,6 +352,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
   personal link each. **Anyone with the link** is gone unless you turn off **Settings →
   Sharing → Uploads must come from identified people**. Open requests of that kind keep
   working until they end, but cannot be extended.
+- Upload requests by email can ask each person to confirm a code sent to their address before
+  uploading, so a forwarded link is useless to others. This is ticked to begin with for new
+  requests; open requests are unchanged. On the command line, add `--verify-email`.
 - On the page for creating a share link, **Recipients must confirm a code** is now ticked to
   begin with, and **One link for anyone** is marked "(Not recommended)". The command line and
   existing links are unchanged.

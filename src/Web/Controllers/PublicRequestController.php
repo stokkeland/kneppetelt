@@ -17,6 +17,7 @@ use Kneppetelt\Files\UploadOwner;
 use Kneppetelt\Files\UploadService;
 use Kneppetelt\Receiving\ReceivingService;
 use Kneppetelt\Receiving\UploadRequest;
+use Kneppetelt\Sharing\LinkService;
 use Kneppetelt\Users\UserRepository;
 
 /**
@@ -31,18 +32,27 @@ final class PublicRequestController
     {
         [$upload, $recipient] = $this->resolve($request, $app);
         $token = (string) $request->param('token');
-        $gate = $app->services->get(ReceivingService::class)->gate($upload, $recipient, $request->user);
+        $session = $app->session($request);
+        $gate = $app->services->get(ReceivingService::class)->gate($upload, $recipient, $request->user, $session);
 
         if ($gate === 'gone') {
             return $app->errorResponse(404, null, $request)->setHeader('Cache-Control', 'no-store');
         }
         if ($gate === 'login') {
-            $app->session($request)->set('return_to', '/r/' . $token);
+            $session->set('return_to', '/r/' . $token);
 
             return $app->redirect('/login');
         }
         if ($gate === 'wrong_account') {
             return $app->render($request, 'share/wrong_account', ['title' => $app->translator->get('landing.wrong_account_title')], 403);
+        }
+        if ($gate === 'verify' && $recipient !== null) {
+            return $app->render($request, 'share/verify', [
+                'title' => $app->translator->get('landing.verify_title'),
+                'action' => '/r/' . $token,
+                'email' => LinkService::maskEmail((string) $recipient['email']),
+                'sent' => $app->services->get(LinkService::class)->isCodeSent($recipient, $session),
+            ])->setHeader('Cache-Control', 'no-store');
         }
 
         $app->services->get(ReceivingService::class)->recordVisit($recipient);
@@ -68,6 +78,37 @@ final class PublicRequestController
             'chunkBytes' => (int) $app->settings->get('uploads.chunk_bytes', 8 * 1024 * 1024),
             'maxBytes' => $upload->maxFileBytes ?? (int) $app->settings->get('uploads.max_file_bytes', 10 * 1024 ** 3),
         ])->setHeader('Cache-Control', 'no-store');
+    }
+
+    /** Emails the confirmation code (requests that verify the address). */
+    public function sendCode(Request $request, App $app): Response
+    {
+        [$upload, $recipient] = $this->resolve($request, $app);
+        $session = $app->session($request);
+        if ($recipient !== null && $this->gate($request, $app, $upload, $recipient) === 'verify') {
+            if ($app->services->get(RateLimiter::class)->hit('request-code:' . $recipient['id'], 5, 900)) {
+                $app->services->get(LinkService::class)->sendVerifyCode($recipient, $session);
+                $session->flash('success', 'landing.code_sent');
+            } else {
+                $session->flash('error', 'mfa.error.too_many_codes');
+            }
+        }
+
+        return $app->redirect('/r/' . $request->param('token'));
+    }
+
+    public function checkCode(Request $request, App $app): Response
+    {
+        [$upload, $recipient] = $this->resolve($request, $app);
+        $session = $app->session($request);
+        if (
+            $recipient !== null && $this->gate($request, $app, $upload, $recipient) === 'verify'
+            && !$app->services->get(LinkService::class)->checkVerifyCode($recipient, $request->input('code'), $session)
+        ) {
+            $session->flash('error', 'mfa.error.invalid');
+        }
+
+        return $app->redirect('/r/' . $request->param('token'));
     }
 
     /** POST /r/{token}/api/uploads {name, size} */
@@ -143,7 +184,7 @@ final class PublicRequestController
     public function done(Request $request, App $app): Response
     {
         [$upload, $recipient] = $this->resolve($request, $app);
-        if ($app->services->get(ReceivingService::class)->gate($upload, $recipient, $request->user) !== null) {
+        if ($this->gate($request, $app, $upload, $recipient) !== null) {
             return $app->redirect('/r/' . $request->param('token'));
         }
         $email = $request->user->email ?? ($recipient === null ? trim($request->input('receipt_email')) : (string) $recipient['email']);
@@ -159,6 +200,12 @@ final class PublicRequestController
 
         return $app->render($request, 'requests/done', ['title' => $app->translator->get('requests.done_title'), 'count' => $count])
             ->setHeader('Cache-Control', 'no-store');
+    }
+
+    /** @param array<string, mixed>|null $recipient */
+    private function gate(Request $request, App $app, UploadRequest $upload, ?array $recipient): ?string
+    {
+        return $app->services->get(ReceivingService::class)->gate($upload, $recipient, $request->user, $app->session($request));
     }
 
     /** @return array{0: UploadRequest, 1: array<string, mixed>|null} */
@@ -181,8 +228,9 @@ final class PublicRequestController
     {
         try {
             [$upload, $recipient] = $this->resolve($request, $app);
-            if ($app->services->get(ReceivingService::class)->gate($upload, $recipient, $request->user) !== null) {
-                throw new UserError('request.error.closed');
+            $gate = $this->gate($request, $app, $upload, $recipient);
+            if ($gate !== null) {
+                throw new UserError($gate === 'verify' ? 'request.error.verify' : 'request.error.closed');
             }
 
             return $work($upload, $recipient);

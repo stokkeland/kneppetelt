@@ -36,7 +36,7 @@ final class RequestsController
     {
         $user = $this->staff($request, $app);
 
-        return $this->renderForm($request, $app, $user, ['mode' => 'token']);
+        return $this->renderForm($request, $app, $user, ['mode' => 'token', 'verify_email' => '1']);
     }
 
     public function create(Request $request, App $app): Response
@@ -47,9 +47,11 @@ final class RequestsController
         foreach ($fields as $field) {
             $input[$field] = $request->input($field);
         }
+        $input['verify_email'] = $request->input('verify_email');
 
         try {
-            $result = $app->services->get(ReceivingService::class)->create($user, $input, $app->actor($request));
+            $result = $app->services->get(ReceivingService::class)
+                ->create($user, ['verify_email' => $request->input('verify_email') === '1'] + $input, $app->actor($request));
         } catch (UserError $e) {
             return $this->renderForm($request, $app, $user, $input, $e);
         }

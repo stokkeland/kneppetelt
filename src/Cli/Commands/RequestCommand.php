@@ -38,11 +38,12 @@ final class RequestCommand implements Command
               php bin/kneppetelt request:create INBOX --mode=token|guest|public --title="TITLE"
                     [--emails="a@x.com"] [--users="guest@x.com"] [--message="..."] [--days=N]
                     [--max-files=N] [--max-file-mb=N] [--max-total-mb=N] [--extensions="pdf,docx"]
-                    [--json] --token=...
+                    [--verify-email] [--json] --token=...
               php bin/kneppetelt request:list [--all] [--json] --token=...
               php bin/kneppetelt request:close ID --token=...
 
-            INBOX is the inbox space's short name (slug).
+            INBOX is the inbox space's short name (slug). With --verify-email, email
+            recipients must confirm a code sent to their address before uploading.
             TXT;
     }
 
@@ -63,7 +64,7 @@ final class RequestCommand implements Command
                     'space' => $space->uuid, 'mode' => $o('mode') === '' ? 'token' : $o('mode'), 'title' => $o('title'),
                     'message' => $o('message'), 'expires_days' => $o('days'), 'max_files' => $o('max-files'),
                     'max_total_mb' => $o('max-total-mb'), 'max_file_mb' => $o('max-file-mb'), 'extensions' => $o('extensions'),
-                    'emails' => $o('emails'), 'users' => $o('users'),
+                    'emails' => $o('emails'), 'users' => $o('users'), 'verify_email' => $input->flag('verify-email'),
                 ], $acting->actor);
                 $data = ['id' => $result['request']->uuid, 'expires_at' => $result['request']->expiresAt, 'public_url' => $result['publicUrl']];
                 if ($input->flag('json')) {

@@ -19,7 +19,9 @@ rules, such as which file types are accepted.
 
 ## Upload your files
 
-1. Open the link from the email.
+1. Open the link from the email. If the page asks you to confirm your address, select **Send
+   me a code**. A 6-digit code arrives at the address the request was sent to. It works for 10
+   minutes.
 2. Drag files onto the page, or select **Choose files**. You can add several at once.
 3. Wait until each file shows **Uploaded**. Large files are sent in parts. If your
    connection drops, start the same file again: it continues where it stopped.

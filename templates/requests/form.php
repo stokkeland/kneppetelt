@@ -51,6 +51,8 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
                 <span><?= $h->t('share.emails') ?></span>
                 <textarea name="emails" rows="2"><?= $h->e($v('emails')) ?></textarea>
             </label>
+            <label class="choice"><input type="checkbox" name="verify_email" value="1"<?= $v('verify_email') === '1' ? ' checked' : '' ?>>
+                <span><?= $h->t('requests.verify_email') ?></span></label>
         </div>
     </section>
     <section class="card">
