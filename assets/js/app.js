@@ -6,6 +6,7 @@
  *   <button type="submit" data-confirm="...">        same, for one button of a form
  *   <button data-copy="#recovery-codes">              copies an element's text
  *   <button data-print>                                opens the print dialog
+ *   .nav-toggle                                        opens the header menu on small screens
  */
 (function () {
     'use strict';
@@ -50,6 +51,30 @@
         }
         form.addEventListener('change', update);
         update();
+    });
+
+    // Header menu on small screens. Without JavaScript the toggle stays hidden and the
+    // menu simply wraps below the product name.
+    document.addEventListener('DOMContentLoaded', function () {
+        var toggle = document.querySelector('.nav-toggle');
+        var header = document.querySelector('.site-header');
+        if (!toggle || !header) {
+            return;
+        }
+        toggle.hidden = false;
+        header.classList.add('has-nav-toggle');
+        toggle.addEventListener('click', function () {
+            var open = toggle.getAttribute('aria-expanded') !== 'true';
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            header.classList.toggle('is-open', open);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && header.classList.contains('is-open')) {
+                toggle.setAttribute('aria-expanded', 'false');
+                header.classList.remove('is-open');
+                toggle.focus();
+            }
+        });
     });
 
     document.addEventListener('click', function (event) {
