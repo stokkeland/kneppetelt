@@ -119,7 +119,7 @@ return static function (Container $c, App $app): void {
         $app->db === null ? null : $c->get(ProviderService::class),
     ));
 
-    // --- Phase 2: storage, spaces, groups, files -------------------------------
+    // --- Storage, spaces, groups, files ----------------------------------------
     $tmp = $app->root . '/var/tmp';
     $c->set(Policy::class, static fn () => new Policy($db()));
     $c->set(SpaceRepository::class, static fn () => new SpaceRepository($db()));
@@ -205,7 +205,7 @@ return static function (Container $c, App $app): void {
         return $spaces;
     });
 
-    // --- Phase 3: sharing ---------------------------------------------------------
+    // --- Sharing ------------------------------------------------------------------
     $c->set(LinkService::class, static fn (Container $c) => new LinkService(
         $db(),
         $crypto(),
@@ -230,7 +230,7 @@ return static function (Container $c, App $app): void {
     ));
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
 
-    // --- Phase 4: receiving ---------------------------------------------------------
+    // --- Receiving ----------------------------------------------------------------
     $c->set(\Kneppetelt\Help\HelpPages::class, static fn () => new \Kneppetelt\Help\HelpPages($app->root . '/docs/help'));
     $c->set(ApiTokenService::class, static fn (Container $c) => new ApiTokenService(
         $db(),

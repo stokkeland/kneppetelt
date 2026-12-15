@@ -13,7 +13,7 @@ keep an eye on the audit log. Everything is under **Administration**, with these
 
 | Tab | For |
 |-----|-----|
-| **Overview** | Counts of users, emails waiting and failed emails. |
+| **Overview** | Counts of users, emails waiting and failed emails, scheduled tasks, and the installed version. |
 | **Users** | Staff and admin accounts. See [Users](admin-users.md). |
 | **Groups** | Who belongs together, and who manages the group. See [Groups](admin-groups.md). |
 | **Spaces** | File areas and who may use them. See [Storage and spaces](admin-storage-spaces.md). |

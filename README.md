@@ -6,32 +6,18 @@ Kneppetelt lets a business send files to staff, clients and the public, and rece
 from them, through expiring links that never reveal where the files are stored. It runs on
 a single Ubuntu server under Apache, installs with `git clone`, and upgrades with `git pull`.
 
-> **Status: early development.** Phases 0-6 are built:
-> - local accounts, with a second sign-in step by authenticator app or emailed code
-> - an admin area
-> - email through Resend or SendGrid
-> - a tamper-evident audit log
-> - the `bin/kneppetelt` tool
-> - spaces on local or Azure Blob storage, with groups and roles
-> - a file browser for staff, with resumable uploads and ClamAV scanning
-> - sharing with outsiders: sign-in guest links, personal links, public links, with limits
-> - receiving files from outsiders: upload requests into inbox spaces, with receipts
-> - sign-in with Microsoft Entra ID, automatic accounts by domain, and break-glass accounts
-> - personal API tokens, and command-line equivalents of the main admin and staff actions
->
-> All roadmap phases are built; version 1.0 has not been tagged yet. The design, its history and the
-> decisions behind it are in [docs/design.md](docs/design.md). Progress is in
-> [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md) for what is in each release.
 
 ## Features
 
 - **Sharing with anyone, at the right level of trust**
-  - Staff share with other staff through groups and shared spaces.
+  - Staff share with other staff through groups and shared spaces. Each group has a role in
+    each space, from *viewer* to *manager*.
   - Sensitive files go to authenticated guests, who log in with MFA.
-  - Non-sensitive files go to individuals through personal links, or to many people at
-    once through recipient lists or a single public link.
-- **Receiving files.** Staff send upload requests to guests or the public, and the files
-  land in a dedicated inbox.
+  - Other files go to individuals through personal links, confirmed with an emailed code,
+    or to many people at once through recipient lists.
+- **Receiving files.** Staff send upload requests to guests or by email, and the files
+  land in a dedicated inbox. Spaces can also pick up files delivered over SFTP.
 - **Limits on every link.** Each link expires (30 days by default) and can cap downloads,
   in total or per time period.
 - **Classification.** Spaces and files are *standard* or *sensitive*. Sensitive content
@@ -48,8 +34,8 @@ a single Ubuntu server under Apache, installs with `git clone`, and upgrades wit
 - **Modular.** Features, login methods, storage backends and email providers can each be
   switched on or off.
 - **Light and dark themes**, plus custom CSS and branding.
-- **Command-line tool** that can do everything the admin UI can, plus maintenance tasks
-  run by cron.
+- **Command-line tool** for installing, upgrading, checking and maintaining the server, and
+  for the main admin and staff actions. Scripts use personal API tokens.
 - **File expiry.** Files expire after 60 days by default, with warnings first. Spaces and
   people can choose longer, or never.
 - **Post-quantum ready.** HTTPS uses hybrid ML-KEM key exchange, and the app protects data
@@ -86,7 +72,10 @@ in Kneppetelt unless your compliance and security officers have approved it.
 |----------|----------|
 | [Design](docs/design.md) | History, principles, architecture, access and classification rules, security, and the decisions behind them |
 | [INSTALL.md](INSTALL.md) | Installing on Ubuntu with Apache, MariaDB and ClamAV |
+| [SECURITY.md](SECURITY.md) | How to report a security problem privately |
+| [CHANGELOG.md](CHANGELOG.md) | What is new in each release, and upgrade notes |
 | [Entra ID setup](docs/entra-id-setup.md) | Single sign-on with Microsoft Entra ID, automatic accounts, break-glass |
+| [SFTP setup](docs/sftp-setup.md) | Letting people deliver files to a space over SFTP |
 | [User guide](docs/help/README.md) | How to use the website, for visitors, guests, staff and administrators. The site shows these pages under **Help**. |
 | [Command-line guide](docs/cli/README.md) | `bin/kneppetelt` for operators, administrators and scripts; API tokens and `/api` |
 

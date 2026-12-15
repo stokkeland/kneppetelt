@@ -8,6 +8,7 @@ use Kneppetelt\Core\Config;
 use Kneppetelt\Core\Database;
 use Kneppetelt\Core\Maintenance;
 use Kneppetelt\Core\Migrator;
+use Kneppetelt\Core\Version;
 
 /**
  * Installation health checks, used by `check`, `install` and `upgrade`.
@@ -23,7 +24,7 @@ final class SystemCheck
     public const EXTENSIONS = ['pdo_mysql', 'sodium', 'curl', 'mbstring', 'intl', 'fileinfo'];
 
     /** Folders that must never be served; each carries a deny-all .htaccess. */
-    public const PROTECTED_DIRS = ['src', 'config', 'templates', 'migrations', 'bin', 'var', 'lang', 'docs', 'tests', 'tools', 'vendor'];
+    public const PROTECTED_DIRS = ['src', 'config', 'templates', 'migrations', 'bin', 'var', 'lang', 'docs', 'tests', 'tools', 'vendor', '.github'];
 
     /**
      * Paths that must NOT be downloadable over HTTP. Requested during the
@@ -34,11 +35,13 @@ final class SystemCheck
         'INSTALL.md',
         'CHANGELOG.md',
         'CLAUDE.md',
+        'SECURITY.md',
         'LICENSE',
         'composer.json',
         '.htaccess',
         '.git/HEAD',
         '.git/config',
+        '.github/workflows/ci.yml',
         'config/local.php',
         'config/defaults.php',
         'config/local.php.example',
@@ -69,6 +72,7 @@ final class SystemCheck
     {
         $this->results = [];
 
+        $this->add('Kneppetelt version', 'ok', Version::NUMBER);
         $this->add(
             'PHP version',
             version_compare(PHP_VERSION, self::MIN_PHP, '>=') ? 'ok' : 'fail',

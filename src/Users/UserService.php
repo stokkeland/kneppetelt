@@ -20,7 +20,7 @@ use Kneppetelt\Mail\Mailer;
  * User management with its rules, emails and audit records. The web UI and
  * the CLI both call this; neither writes to `users` directly.
  *
- * Phase 1 manages admin and staff users. Guest users arrive with sharing (phase 3).
+ * Admin and staff users. Guests are handled by Sharing\GuestService.
  */
 final class UserService
 {

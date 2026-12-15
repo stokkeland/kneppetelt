@@ -1,0 +1,104 @@
+# Runs on every pull request, on main, and weekly. The weekly run matters for
+# `composer audit`: vulnerabilities are published when our code has not changed.
+# Actions are pinned to commits, because a tag can be moved to other code.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          # A throwaway database that exists only during this job.
+          MARIADB_ROOT_PASSWORD: ci-only
+          MARIADB_DATABASE: kneppetelt_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, sodium, curl, mbstring, intl, fileinfo, simplexml
+          coverage: none
+          tools: composer:2.11.4
+      - name: Install developer tools
+        run: composer install -d tools --no-interaction --no-progress
+      - name: Run all tests
+        run: |
+          cat > "$RUNNER_TEMP/test.php" <<'PHP'
+          <?php
+          return [
+              'app' => [
+                  'base_url' => 'http://localhost:8099',
+                  'key' => base64_encode(str_repeat('k', 32)),
+                  'pepper' => base64_encode(str_repeat('p', 32)),
+              ],
+              'db' => ['host' => '127.0.0.1', 'port' => 3306, 'name' => 'kneppetelt_ci', 'user' => 'root', 'password' => 'ci-only'],
+              'mail' => ['driver' => 'log', 'from_email' => 'files@example.test'],
+              'testing' => ['allow_reset' => true],
+          ];
+          PHP
+          # --fail-on-skipped: a database problem must not look like a pass.
+          KNEPPETELT_TEST_CONFIG="$RUNNER_TEMP/test.php" tools/vendor/bin/phpunit --fail-on-skipped
+      - name: Fresh install and web exposure test
+        run: bash tools/ci-install-test.sh
+        env:
+          DB_PASSWORD: ci-only
+
+  quality:
+    name: Code quality and libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, sodium, curl, mbstring, intl, fileinfo, simplexml
+          coverage: none
+          tools: composer:2.11.4
+      - name: Install developer tools
+        run: composer install -d tools --no-interaction --no-progress
+      - name: PHPStan
+        run: tools/vendor/bin/phpstan analyse --no-progress
+      - name: Coding standard
+        if: ${{ !cancelled() }}
+        run: tools/vendor/bin/phpcs -q
+      - name: composer.json and composer.lock agree
+        if: ${{ !cancelled() }}
+        run: composer validate --no-check-publish
+      - name: Known vulnerabilities in libraries
+        if: ${{ !cancelled() }}
+        run: composer audit --locked
+      - name: vendor/ matches composer.lock
+        if: ${{ !cancelled() }}
+        run: bash tools/check-vendor.sh

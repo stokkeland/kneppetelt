@@ -193,20 +193,28 @@ final class UpgradeCommand implements Command
 
         $file = $dir . '/kneppetelt-' . gmdate('Ymd-His') . '.sql';
         try {
-            $process = proc_open(
-                [
-                    self::dumpTool(),
-                    '--defaults-extra-file=' . $credentials,
-                    '--single-transaction',
-                    '--routines',
-                    '--triggers',
-                    (string) $config->get('db.name'),
-                ],
-                [1 => ['file', $file, 'w'], 2 => ['pipe', 'w']],
-                $pipes,
-            );
+            try {
+                $process = proc_open(
+                    [
+                        self::dumpTool(),
+                        '--defaults-extra-file=' . $credentials,
+                        '--single-transaction',
+                        '--routines',
+                        '--triggers',
+                        (string) $config->get('db.name'),
+                    ],
+                    [1 => ['file', $file, 'w'], 2 => ['pipe', 'w']],
+                    $pipes,
+                );
+            } catch (\ErrorException) {
+                $process = false; // Not found: the error handler turns PHP's warning into an exception.
+            }
             if (!is_resource($process)) {
-                throw new \RuntimeException('Cannot start the database dump tool. Is it installed (package mariadb-client)?');
+                @unlink($file);
+                throw new \RuntimeException(
+                    'Cannot start the database dump tool (mariadb-dump). Install the package mariadb-client, then run this again. '
+                    . 'Nothing was changed, but maintenance mode is still on.',
+                );
             }
             $errors = stream_get_contents($pipes[2]);
             fclose($pipes[2]);

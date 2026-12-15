@@ -13,7 +13,7 @@ use Kneppetelt\Users\User;
 
 /**
  * Recipient lists: named sets of email addresses without accounts, for
- * mass distribution with personal links (decision 10). Any staff member may
+ * mass distribution with personal links. Any staff member may
  * use any list; its creator and admins may change it.
  */
 final class RecipientListService

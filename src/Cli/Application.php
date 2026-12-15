@@ -22,9 +22,11 @@ use Kneppetelt\Cli\Commands\SpaceCommand;
 use Kneppetelt\Cli\Commands\TokenCommand;
 use Kneppetelt\Cli\Commands\UpgradeCommand;
 use Kneppetelt\Cli\Commands\UserCommand;
+use Kneppetelt\Cli\Commands\VersionCommand;
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\Translator;
 use Kneppetelt\Core\UserError;
+use Kneppetelt\Core\Version;
 
 /**
  * Entry point for `bin/kneppetelt`: finds the command and runs it.
@@ -49,6 +51,7 @@ final class Application
             new MigrateCommand($root),
             new CheckCommand($root),
             new MaintenanceCommand($root),
+            new VersionCommand(),
             new UserCommand($app),
             new SettingsCommand($app),
             new ConfigCommand($app),
@@ -130,7 +133,7 @@ final class Application
             }
         }
 
-        $output->line('Kneppetelt command-line tool');
+        $output->line('Kneppetelt ' . Version::NUMBER . ' command-line tool');
         $output->line();
         $output->line('Usage: php bin/kneppetelt <command> [options]');
         $output->line('Run commands as the web server user, e.g. `sudo -u www-data php bin/kneppetelt check`.');

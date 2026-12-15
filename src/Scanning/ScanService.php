@@ -26,7 +26,7 @@ use Kneppetelt\Storage\StorageService;
  * - Infected files found later are moved to a quarantine folder at the storage
  *   root (outside every space) and hidden; admins are emailed.
  * - Files bigger than clamd can scan (4 GB) are "skipped" in standard spaces and
- *   refused in sensitive ones (decision 26).
+ *   refused in sensitive ones.
  */
 final class ScanService
 {

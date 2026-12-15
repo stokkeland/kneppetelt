@@ -312,7 +312,7 @@ textarea {
 }
 
 /* ---------------------------------------------------------------------------
- * Phase 1 components: navigation, forms, alerts, tables, admin pages.
+ * Components: navigation, forms, alerts, tables, admin pages.
  * ------------------------------------------------------------------------- */
 
 .small {
@@ -737,7 +737,7 @@ button.button--danger:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Phase 2: spaces, file browser, uploads.
+ * Spaces, file browser, uploads.
  * ------------------------------------------------------------------------- */
 
 .visually-hidden {
@@ -1074,7 +1074,7 @@ button.button--danger:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Phase 3: sharing.
+ * Sharing.
  * ------------------------------------------------------------------------- */
 
 th.check,

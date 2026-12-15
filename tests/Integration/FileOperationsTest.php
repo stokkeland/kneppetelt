@@ -99,7 +99,7 @@ final class FileOperationsTest extends FilesTestCase
         $this->expectUserError('files.error.sensitive_to_standard', fn () => $files->move($contributor, $secret, $this->standard, null, $actor));
         $this->expectUserError('files.error.sensitive_to_standard', fn () => $files->copy($contributor, $secret, $this->standard, null, $actor));
 
-        // Standard to sensitive is allowed (decision 23).
+        // Standard to sensitive is allowed.
         $copy = $this->files()->copy($contributor, $plain, $this->sensitive, null, $actor);
         $this->assertTrue($this->files()->isSensitive($copy));
 
