@@ -85,7 +85,8 @@ final class SpaceRolesMigrationTest extends IntegrationTestCase
             'client_id' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'client_secret' => 'top-secret', 'enabled' => true,
         ], $cli);
         $db->execute(
-            'INSERT INTO provisioning_rules (uuid, provider_id, priority, match_domains, match_group_id, default_groups, enabled, created_at, updated_at)
+            'INSERT INTO provisioning_rules
+                (uuid, provider_id, priority, match_domains, match_group_id, default_groups, enabled, created_at, updated_at)
              VALUES (?, ?, 1, ?, NULL, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
             ['11111111-0000-0000-0000-000000000000', $provider['id'], 'example.com', json_encode([
                 ['group_id' => $ids['Mixed'], 'role' => 'contributor'], ['group_id' => $ids['Same'], 'role' => 'contributor'],
