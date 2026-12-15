@@ -7,6 +7,7 @@
  * @var int $mailFailed
  * @var string $mailDriver
  * @var list<array<string, mixed>> $cron
+ * @var string $version
  */
 ?>
 <h1><?= $h->t('admin.title') ?></h1>
@@ -52,3 +53,4 @@
     </table>
 <?php endif ?>
 </section>
+<p class="muted small"><?= $h->t('admin.version', ['version' => $version]) ?></p>

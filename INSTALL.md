@@ -4,10 +4,6 @@ This guide sets up Kneppetelt on a fresh Ubuntu server, following good practice 
 small, internet-facing business server. It covers packages, Apache, TLS, the database,
 virus scanning, file permissions, cron, email, backups and upgrades.
 
-> **Status:** Kneppetelt is in early development. This guide describes how it installs
-> today (roadmap phases 0–2: sign-in, admin, spaces and file browsing). Sharing with
-> outsiders arrives in later phases; nothing in this guide will need redoing for those.
-
 Commands are run as a user with `sudo`. Replace `files.example.com` with your own host
 name throughout.
 
@@ -250,6 +246,14 @@ sudo chmod 750 var
 sudo chown www-data:www-data config
 ```
 
+This installs the newest code from the `main` branch, and `git pull` upgrades it. To run only
+released versions instead, switch to a release now and follow
+[Staying on releases](#staying-on-releases) when upgrading:
+
+```bash
+sudo git checkout v1.0.0
+```
+
 Create the folder for uploaded files, **outside the web root**:
 
 ```bash
@@ -330,7 +334,7 @@ Create `/etc/apache2/sites-available/kneppetelt.conf`:
     ProxyTimeout 600
 
     # Logs. Links to shared files carry secret tokens in the path (/s/... and
-    # /r/..., from phase 3), so log those requests without the path.
+    # /r/...), so log those requests without the path.
     SetEnvIf Request_URI "^/(s|r)/" kneppetelt_secret_path
     LogFormat "%h %l %u %t \"%m [link] %H\" %>s %O \"-\" \"%{User-Agent}i\"" kneppetelt_masked
     CustomLog ${APACHE_LOG_DIR}/kneppetelt-access.log combined env=!kneppetelt_secret_path
@@ -600,32 +604,25 @@ checks the bundled libraries, applies database migrations, clears caches, takes 
 out of maintenance mode and runs `check`. If a step fails, the site stays in maintenance
 mode so you can fix it; `bin/kneppetelt maintenance off` ends it manually.
 
-Read `CHANGELOG.md` before upgrading: it lists anything that needs doing by hand. After
-`git pull`, the permissions from section 7 still apply; new files arrive owned by root.
+Read `CHANGELOG.md` before upgrading: each version has an **Upgrading** section if anything
+needs doing by hand. `bin/kneppetelt version` shows which version you have. After `git pull`, the permissions from section 7 still apply; new files arrive owned by root.
 
-> **Upgrading to roles per space (migrations `0013`–`0015`):** a group now has one role in each
-> space, instead of one role per member. Nobody's access changes, but groups whose members
-> had different roles are split:
-> - The group keeps all its members, and gets the weakest of their roles.
-> - Members with a stronger role are also added to a new group, such as "Accounting –
->   Managers", which has that role in the same spaces.
-> - If a group had both *viewer* and *own files only* members, it loses its own access and
->   each role gets a new group.
->
-> Take a backup first (`upgrade --backup`), then look through **Administration → Groups** and
-> rename or merge as you like. The audit log lists each change as `group.roles_converted`.
+### Staying on releases
 
-> **Upgrading to file expiry (migration `0012`):** files now expire, 60 days after upload
-> by default. Files that already exist get **60 days from the upgrade**, and nothing is
-> deleted at once. To keep a space's files forever, for example an archive, run this after
-> the upgrade:
->
-> ```bash
-> sudo -u www-data php bin/kneppetelt space:expiry archive never --existing
-> ```
->
-> To turn expiry off for the whole site, use `settings:set items.default_expiry_days 0`,
-> then the command above for each space whose existing files should stay.
+Releases are git tags such as `v1.0.0`. To move to a newer one, fetch the tags and check it
+out instead of running `git pull`:
+
+```bash
+cd /var/www/kneppetelt
+sudo git fetch --tags
+git tag --sort=-v:refname | head                     # newest first
+sudo git checkout v1.0.1                             # the release you want
+sudo -u www-data php bin/kneppetelt upgrade --backup
+```
+
+Git mentions a "detached HEAD": that is expected. Only move to newer versions. Going back to
+an older one is not supported once its migrations have run, except by restoring the database
+backup together with the old code.
 
 ## 17. Security checklist
 
@@ -656,7 +653,7 @@ Read `CHANGELOG.md` before upgrading: it lists anything that needs doing by hand
 | 500 errors | `var/log/app.log` and `/var/log/apache2/kneppetelt-error.log`. A common cause is `var/` not writable by `www-data`. |
 | Uploads fail at once | `LimitRequestBody` too small, or PHP's `post_max_size` below 16M (section 4). |
 | Uploads stay "Being scanned" | clamd is down or unreachable: `sudo systemctl status clamav-daemon` and `bin/kneppetelt check`. Files are released by cron once clamd answers. |
-| Uploads over 4 GB refused in a sensitive space | Expected: they cannot be virus-scanned (decision 26). |
+| Uploads over 4 GB refused in a sensitive space | Expected: they cannot be virus-scanned. |
 | Sign-in codes from the authenticator app are rejected | The server clock is wrong: `timedatectl status`. |
 | No emails arrive | **Administration → Email** shows each message's status and error. Check the sender domain is verified. |
 | "Settings unreadable (app key changed?)" on a storage | `config/local.php` was regenerated with a new key. Restore the original file, or open the storage and save its settings again. |

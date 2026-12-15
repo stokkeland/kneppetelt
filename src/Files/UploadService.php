@@ -48,7 +48,7 @@ final class UploadService
             throw new UserError('upload.error.too_large', ['max' => self::formatBytes($max)]);
         }
         $this->files->assertQuota($space, $size);
-        // Decision 26: files clamd cannot scan are refused in sensitive places.
+        // Files clamd cannot scan are refused in sensitive places.
         if ($this->scanner->enabled() && $size > $this->scanner->maxBytes() && $this->files->isSensitiveTarget($space, $parent)) {
             throw new UserError('upload.error.too_large_to_scan', ['max' => self::formatBytes($this->scanner->maxBytes())]);
         }

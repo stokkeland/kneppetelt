@@ -29,8 +29,9 @@ The design was planned in ten documents and then built in phases, all in late 20
 | 5 | Microsoft Entra ID sign-in, automatic accounts, password enforcement, break-glass accounts |
 | 6 | Personal API tokens, CLI parity, hardening |
 
-Later additions are listed in the [CHANGELOG](../CHANGELOG.md): help pages, file expiry,
-SFTP pickup, certificate sign-in for Entra, and others.
+Version 1.0.0 (December 2026) is the first release. It adds help pages, file expiry, SFTP
+pickup, certificate sign-in for Entra, roles per space, address suggestions and more. The
+[CHANGELOG](../CHANGELOG.md) lists what each release contains.
 
 ## Principles
 

@@ -11,13 +11,8 @@ code (the original planning documents are in the git history). Read the relevant
 before building a feature, and follow it unless the owner agrees to a change. Record new
 lasting decisions there too.
 
-Current status: phases 0-6 of the original roadmap are built (see the history in
-[docs/design.md](docs/design.md)): skeleton, local
-users, sign-in with MFA, email, audit log, admin pages, cron, storage (local and Azure Blob),
-spaces, groups, the file browser, chunked uploads, ClamAV scanning, sharing (links,
-guests, lists), receiving (upload requests), Entra ID sign-in (with provisioning rules,
-enforcement and break-glass), and phase 6: personal API tokens, CLI commands for admin and
-staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
+Version 1.0.0 is the first release; [CHANGELOG.md](CHANGELOG.md) lists what it contains. Real
+servers run this code, so changes need safe migrations and upgrade notes.
 
 ## Git workflow (owner's standing instructions)
 
@@ -25,7 +20,17 @@ staff actions, and a hardening pass. The `v1.0.0` tag waits for the owner.
   directly on `main`.
 - Commit and push your changes as you go.
 - **Do not create a pull request unless the owner asks for one.**
-- Add an entry to `CHANGELOG.md` under "Unreleased" for every user-visible change.
+- Add an entry to `CHANGELOG.md` under "Unreleased" for every user-visible change, and note
+  anything operators must do by hand under an "Upgrading" heading.
+
+### Releases
+
+The owner creates the release branch, tag (`vX.Y.Z`) and GitHub release. To prepare one, when
+asked, in a pull request:
+1. Set `Kneppetelt\Core\Version::NUMBER`, following semantic versioning.
+2. In `CHANGELOG.md`, move "Unreleased" to `## [X.Y.Z] - YYYY-MM-DD`, leave an empty
+   "Unreleased" above it, and update the links at the bottom. `VersionTest` checks both.
+3. Run all tests and linters, and try a fresh install and an upgrade.
 
 ## Hard rules
 
@@ -130,6 +135,7 @@ php bin/kneppetelt upgrade [--backup]   # after git pull
 php bin/kneppetelt migrate [--status]
 php bin/kneppetelt check [--skip-http]  # requirements, config, DB, web exposure test
 php bin/kneppetelt maintenance on|off|status
+php bin/kneppetelt version
 ```
 
 Local development server (no Apache needed; `index.php` imitates the `.htaccess` rules):

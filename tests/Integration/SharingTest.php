@@ -211,7 +211,7 @@ final class SharingTest extends FilesTestCase
     {
         $guests = $this->app->services->get(GuestService::class);
         $group = $guests->manageableGroups($this->users['manager'])[0];
-        $this->assertSame([], $guests->manageableGroups($this->users['contributor']), 'contributors cannot create guests (decision 7)');
+        $this->assertSame([], $guests->manageableGroups($this->users['contributor']), 'only group managers create guests');
 
         $guest = $guests->create($this->users['manager'], 'client@example.net', 'Client', $group['uuid'], Actor::cli());
         $this->assertTrue($guest->isGuest());

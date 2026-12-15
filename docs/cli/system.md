@@ -26,6 +26,15 @@ history.
 with the old keys becomes unreadable: API keys, storage keys and authenticator secrets.
 Use it only on a fresh install.
 
+## version
+
+```bash
+php bin/kneppetelt version [--json]
+```
+
+Shows which release is installed. `check` and the admin **Overview** page show it too.
+Visitors never see it.
+
 ## upgrade
 
 Run after `git pull`:

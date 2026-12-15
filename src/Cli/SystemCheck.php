@@ -8,6 +8,7 @@ use Kneppetelt\Core\Config;
 use Kneppetelt\Core\Database;
 use Kneppetelt\Core\Maintenance;
 use Kneppetelt\Core\Migrator;
+use Kneppetelt\Core\Version;
 
 /**
  * Installation health checks, used by `check`, `install` and `upgrade`.
@@ -69,6 +70,7 @@ final class SystemCheck
     {
         $this->results = [];
 
+        $this->add('Kneppetelt version', 'ok', Version::NUMBER);
         $this->add(
             'PHP version',
             version_compare(PHP_VERSION, self::MIN_PHP, '>=') ? 'ok' : 'fail',

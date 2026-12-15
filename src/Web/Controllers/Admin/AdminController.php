@@ -9,6 +9,7 @@ use Kneppetelt\Audit\AuditLog;
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\Response;
+use Kneppetelt\Core\Version;
 use Kneppetelt\Cron\Scheduler;
 use Kneppetelt\Mail\Mailer;
 use Kneppetelt\Modules\ModuleRegistry;
@@ -33,6 +34,7 @@ final class AdminController
             ),
             'mailDriver' => (string) $app->settings->get('mail.driver', 'log'),
             'cron' => $app->services->get(Scheduler::class)->state(),
+            'version' => Version::NUMBER,
         ]);
     }
 

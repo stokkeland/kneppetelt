@@ -19,7 +19,7 @@ those pages under **Help**.
 
 | Guide | For | Contents |
 |-------|-----|----------|
-| [System commands](system.md) | Server operators | install, upgrade, migrate, check, config, maintenance, cron, audit, mail |
+| [System commands](system.md) | Server operators | install, upgrade, version, migrate, check, config, maintenance, cron, audit, mail |
 | [Administration](admin.md) | Administrators | users, groups, spaces, modules, settings, tokens |
 | [Files, sharing and requests](staff.md) | Staff, scripts | file, share, request (needs a token) |
 | [Scripting and the API](scripting.md) | Developers | tokens, `--json`, environment variables, `/api` with Bearer tokens |

@@ -122,7 +122,6 @@ return [
     // Start page
     'dashboard.title' => 'Home',
     'dashboard.welcome' => 'Welcome, {name}',
-    'dashboard.coming_soon' => 'File sharing arrives in a later version. For now you can manage your account.',
 
     // Account
     'account.title' => 'My account',
@@ -183,6 +182,7 @@ return [
 
     // Administration
     'admin.title' => 'Administration',
+    'admin.version' => 'Kneppetelt {version}',
     'admin.nav.overview' => 'Overview',
     'admin.nav.users' => 'Users',
     'admin.nav.settings' => 'Settings',
@@ -355,7 +355,7 @@ return [
     'email.test.subject' => '{product} test email',
     'email.test.intro' => 'This is a test email, sent with the "{driver}" mail driver. If you can read it, email delivery works.',
 
-    // --- Phase 2: spaces, files, groups, storage ---------------------------------
+    // --- Spaces, files, groups, storage ------------------------------------------
     'error.409.title' => 'Not available yet',
     'error.409.message' => 'This file is still being checked for viruses. Try again in a minute or two.',
     'dashboard.no_spaces' => 'You do not have access to any spaces yet. Ask an administrator or a group manager to add you to a group.',
@@ -584,7 +584,7 @@ return [
     'email.quota_warning.action' => 'Delete files you no longer need, or ask an administrator to raise the quota. Uploads stop when the quota is full.',
 
 
-    // --- Phase 3: sharing ---------------------------------------------------------
+    // --- Sharing ------------------------------------------------------------------
     'nav.shared' => 'Shared with me',
     'nav.links' => 'My links',
     'nav.lists' => 'Lists',
@@ -793,7 +793,7 @@ return [
     'email.link_ended.subject' => 'A link you shared has ended',
     'email.link_ended.intro' => 'Your link "{title}" has ended, because its files were deleted or became sensitive.',
     'email.link_ended.view' => 'See the link',
-    // Receiving (phase 4)
+    // Receiving
     'nav.requests' => 'Requests',
     'module.feature.receiving' => 'Receiving',
     'module.feature.receiving.help' => 'Upload requests: people outside the business send files into an inbox space. When off, request links stop working.',
@@ -864,7 +864,7 @@ return [
     'email.files_received.subject' => 'Files received: {title}',
     'email.files_received.intro' => '{count} file(s) arrived for your request "{title}".',
     'email.files_received.action' => 'Open the folder',
-    // Single sign-on and break-glass (phase 5)
+    // Single sign-on and break-glass
     'common.delete' => 'Delete',
     'admin.nav.sso' => 'Sign-in',
     'admin.sso.title' => 'Single sign-on',
@@ -939,7 +939,7 @@ return [
     'email.sso_user_created.intro' => '{name} ({email}) signed in with {provider} for the first time, and a staff account was created by an automatic-account rule.',
     'email.sso_user_created.groups' => 'Groups joined: {groups}',
     'email.sso_user_created.action' => 'See the account',
-    // API tokens and command line (phase 6)
+    // API tokens and command line
     'token.title' => 'API tokens',
     'token.intro' => 'Personal tokens for the command-line tool and scripts. A token can do what you can do, so keep it secret. Use it with --token=... or as "Authorization: Bearer ..." on /api.',
     'token.created' => 'Your new token. Copy it now: it is not shown again.',

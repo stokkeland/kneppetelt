@@ -21,7 +21,7 @@ use Kneppetelt\Users\UserService;
  * Every guest is managed by one group, which gives the guest no access to its
  * spaces: guests only see what is shared with them. Admins manage all guests;
  * a group's managers manage the guests and guest lists of that group
- * (decision 7: contributors cannot create guests, only choose existing ones).
+ * (other members cannot create guests, only choose existing ones).
  */
 final class GuestService
 {
