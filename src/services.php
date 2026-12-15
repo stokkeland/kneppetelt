@@ -224,6 +224,10 @@ return static function (Container $c, App $app): void {
         $c->get(GroupRepository::class),
         $c->get(AuditLog::class),
     ));
+    $c->set(\Kneppetelt\Sharing\AddressBook::class, static fn (Container $c) => new \Kneppetelt\Sharing\AddressBook(
+        $db(),
+        $c->get(GuestService::class),
+    ));
     $c->set(RecipientListService::class, static fn (Container $c) => new RecipientListService($db(), $c->get(AuditLog::class)));
 
     // --- Phase 4: receiving ---------------------------------------------------------

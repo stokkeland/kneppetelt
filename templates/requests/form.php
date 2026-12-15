@@ -43,13 +43,13 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
         <div class="mode-section" data-mode-section="guest">
             <label class="field">
                 <span><?= $h->t('share.users') ?></span>
-                <textarea name="users" rows="2"><?= $h->e($v('users')) ?></textarea>
+                <textarea name="users" rows="2" data-suggest="<?= $h->url('/app/suggest', ['for' => 'accounts']) ?>"><?= $h->e($v('users')) ?></textarea>
             </label>
         </div>
         <div class="mode-section" data-mode-section="token">
             <label class="field">
                 <span><?= $h->t('share.emails') ?></span>
-                <textarea name="emails" rows="2"><?= $h->e($v('emails')) ?></textarea>
+                <textarea name="emails" rows="2" data-suggest="<?= $h->url('/app/suggest', ['for' => 'emails']) ?>"><?= $h->e($v('emails')) ?></textarea>
             </label>
             <label class="choice"><input type="checkbox" name="verify_email" value="1"<?= $v('verify_email') === '1' ? ' checked' : '' ?>>
                 <span><?= $h->t('requests.verify_email') ?></span></label>
@@ -94,3 +94,4 @@ $v = static fn (string $k): string => (string) ($input[$k] ?? '');
     <button type="submit"><?= $h->t('requests.create') ?></button>
 </form>
 <?php endif ?>
+<script src="<?= $h->asset('assets/js/suggest.js') ?>" defer></script>

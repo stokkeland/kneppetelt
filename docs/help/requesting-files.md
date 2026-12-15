@@ -34,6 +34,9 @@ Go to **Requests** and select **Request files**.
 | **Maximum number of files**, **Maximum size per file (MB)**, **Maximum total size (MB)** | Optional limits. The first and last count everything sent to the request, by everyone. Empty means no limit. |
 | **Allowed file types** | Optional extensions, for example `pdf, docx, xlsx`. Other files are refused. |
 
+The address fields suggest people while you type, as when
+[sharing files](sharing-files.md#choose-the-kind-of-link).
+
 Select **Create request**. Emails go out within a minute. For **Anyone with the link**,
 copy the link from the request's page.
 

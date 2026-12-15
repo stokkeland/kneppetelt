@@ -70,7 +70,7 @@
     <h3><?= $h->t('admin.groups.add_member') ?></h3>
     <form method="post" action="<?= $h->url($base . '/member') ?>" class="inline-fields">
         <?= $h->csrf() ?>
-        <input type="email" name="email" required placeholder="<?= $h->t('account.email') ?>" aria-label="<?= $h->t('account.email') ?>">
+        <input type="email" name="email" required data-suggest="<?= $h->url('/app/suggest', ['for' => 'staff']) ?>" placeholder="<?= $h->t('account.email') ?>" aria-label="<?= $h->t('account.email') ?>">
         <select name="role" aria-label="<?= $h->t('admin.groups.role') ?>">
 <?php foreach ($roles as $role) : ?>
             <option value="<?= $role ?>"<?= $role === 'member' ? ' selected' : '' ?>><?= $h->t('group_role.' . $role) ?></option>
@@ -102,3 +102,4 @@
     </form>
 </section>
 <?php endif ?>
+<script src="<?= $h->asset('assets/js/suggest.js') ?>" defer></script>

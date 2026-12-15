@@ -6,9 +6,11 @@ namespace Kneppetelt\Web\Controllers;
 
 use Kneppetelt\Core\App;
 use Kneppetelt\Core\HttpException;
+use Kneppetelt\Core\RateLimiter;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\Response;
 use Kneppetelt\Core\UserError;
+use Kneppetelt\Sharing\AddressBook;
 use Kneppetelt\Sharing\GuestService;
 use Kneppetelt\Sharing\RecipientListService;
 use Kneppetelt\Users\User;
@@ -193,6 +195,32 @@ final class PeopleController
         }
 
         return $app->redirect('/app/lists/' . $list['uuid']);
+    }
+
+    /** GET /app/suggest?for=accounts|emails|staff|guests&q=...[&list=uuid]: addresses for suggest.js. */
+    public function suggest(Request $request, App $app): Response
+    {
+        // Not behind the sharing module: groups and upload requests use it too.
+        $user = $app->requireUser($request);
+        if (!$user->isCorp()) {
+            throw HttpException::status(403);
+        }
+        // Plenty for typing, too few to copy the whole address book.
+        if (!$app->services->get(RateLimiter::class)->hit('suggest:' . $user->id, 300, 300)) {
+            throw HttpException::status(429);
+        }
+        try {
+            $matches = $app->services->get(AddressBook::class)->suggest(
+                $user,
+                (string) $request->queryValue('for'),
+                (string) $request->queryValue('q'),
+                (string) $request->queryValue('list'),
+            );
+        } catch (UserError $e) {
+            return Response::json(['error' => $app->translator->get($e->key, $e->params), 'code' => $e->key], 403);
+        }
+
+        return Response::json(['matches' => $matches])->setHeader('Cache-Control', 'no-store');
     }
 
     private function staff(Request $request, App $app): User

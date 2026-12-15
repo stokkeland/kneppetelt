@@ -105,7 +105,7 @@ $groupSelect = static function () use ($groups, $h): string {
         </ul>
         <form method="post" action="<?= $h->url('/app/guest-lists/' . $list['uuid'] . '/add') ?>" class="inline-fields">
             <?= $h->csrf() ?>
-            <input type="email" name="email" required placeholder="<?= $h->t('guests.guest_email') ?>" aria-label="<?= $h->t('guests.guest_email') ?>">
+            <input type="email" name="email" required data-suggest="<?= $h->url('/app/suggest', ['for' => 'guests', 'list' => $list['uuid']]) ?>" placeholder="<?= $h->t('guests.guest_email') ?>" aria-label="<?= $h->t('guests.guest_email') ?>">
             <button type="submit" class="button--secondary"><?= $h->t('admin.groups.add') ?></button>
         </form>
         <form method="post" action="<?= $h->url('/app/guest-lists/' . $list['uuid'] . '/delete') ?>" data-confirm="<?= $h->t('guests.delete_list_confirm') ?>">
@@ -115,3 +115,4 @@ $groupSelect = static function () use ($groups, $h): string {
     </section>
 <?php endforeach ?>
 </div>
+<script src="<?= $h->asset('assets/js/suggest.js') ?>" defer></script>

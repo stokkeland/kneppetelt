@@ -8,6 +8,7 @@ use Kneppetelt\Audit\Actor;
 use Kneppetelt\Core\Request;
 use Kneppetelt\Core\UserError;
 use Kneppetelt\Groups\GroupService;
+use Kneppetelt\Sharing\AddressBook;
 use Kneppetelt\Sharing\GuestService;
 use Kneppetelt\Sharing\LinkService;
 use Kneppetelt\Sharing\RecipientListService;
@@ -248,6 +249,63 @@ final class SharingTest extends FilesTestCase
         $this->expectUserError('files.error.forbidden', fn () => $this->files()->delete($sharer, $file, $actor));
         $this->expectUserError('files.error.forbidden', fn () => $this->files()->rename($sharer, $file, 'x.pdf', $actor));
         $this->expectUserError('files.error.forbidden', fn () => $this->upload('sharer', $this->standard, 'x.txt', 'x'));
+    }
+
+    public function testAddressSuggestionsShowOnlyWhatThePersonMayKnow(): void
+    {
+        $cli = Actor::cli();
+        $book = $this->app->services->get(AddressBook::class);
+        $guests = $this->app->services->get(GuestService::class);
+        $users = $this->app->services->get(UserRepository::class);
+        $lists = $this->app->services->get(RecipientListService::class);
+        ['manager' => $manager, 'contributor' => $contributor, 'outsider' => $outsider, 'admin' => $admin] = $this->users;
+        $emails = static fn (User $u, string $for, string $q, string $list = ''): array => array_column($book->suggest($u, $for, $q, $list), 'email');
+
+        $team = $guests->manageableGroups($manager)[0];
+        $guest = $guests->create($manager, 'zoe@client.net', 'Zoe Client', $team['uuid'], $cli);
+        $users->insert('zed@example.test', 'Zed Emergency', 'admin', 'active', true);
+        $gone = $users->insert('zack@example.test', 'Zack Gone', 'staff', 'active');
+        $users->update($gone->id, ['status' => 'disabled']);
+        $users->insert('zara@example.test', 'Zara Staff', 'staff', 'active');
+        $uuid = $lists->create($manager, 'News', $cli);
+        $lists->import($manager, $lists->find($uuid) ?? [], "zelda@news.org,Zelda\nzoe@client.net", $cli);
+
+        // People with accounts: staff for everyone, guests only for their group's members.
+        $this->assertSame(['zara@example.test'], $emails($contributor, 'accounts', 'ZAR'));
+        $this->assertSame(['zoe@client.net'], $emails($contributor, 'accounts', 'zo'));
+        $this->assertSame([], $emails($outsider, 'accounts', 'zo'), 'not a member of the guest\'s group');
+        $this->assertSame(['zoe@client.net'], $emails($admin, 'accounts', 'zo'));
+        $this->assertSame([], $emails($admin, 'staff', 'zed'), 'emergency accounts stay out of sight');
+        $this->assertSame([], $emails($admin, 'staff', 'zack'), 'disabled');
+        $this->assertSame([], $emails($contributor, 'accounts', 'contributor'), 'not yourself');
+
+        // Addresses: shared lists for all staff, and what they used themselves.
+        $this->assertSame(['zelda@news.org'], $emails($outsider, 'emails', 'zel'));
+        $this->assertSame([], $emails($outsider, 'emails', 'zara'), 'staff are for fields that need an account');
+        $file = $this->upload('contributor', $this->standard, 'a.txt', 'a');
+        $this->links()->create($contributor, [$file], $this->input(['emails' => 'quinn@used.org']), $cli);
+        $this->assertSame(['quinn@used.org'], $emails($contributor, 'emails', 'quinn'));
+        $this->assertSame([], $emails($manager, 'emails', 'quinn'), 'used by someone else');
+        $this->assertSame([['email' => 'zoe@client.net', 'name' => 'Zoe Client']], $book->suggest($contributor, 'emails', 'zoe'), 'once');
+
+        // Matching: by name, the start of a word first, and no wildcards.
+        $this->assertSame(['zoe@client.net'], $emails($manager, 'accounts', 'client'));
+        $users->insert('anna@zara-shop.test', 'Anna', 'staff', 'active');
+        $this->assertSame(['zara@example.test', 'anna@zara-shop.test'], $emails($manager, 'staff', 'zara'));
+        $this->assertSame([], $emails($manager, 'staff', '%%'));
+        $this->assertSame([], $emails($manager, 'staff', 'z'), 'too short');
+
+        // Guest lists: only for those who manage them, and not who is on them already.
+        $guests->createList($manager, $team['uuid'], 'Client', $cli);
+        $list = $guests->lists($manager)[0]['uuid'];
+        $this->assertSame(['zoe@client.net'], $emails($manager, 'guests', 'zoe', $list));
+        $this->expectUserError('files.error.forbidden', fn () => $book->suggest($contributor, 'guests', 'zoe', $list));
+        $guests->addToList($manager, $list, 'zoe@client.net', $cli);
+        $this->assertSame([], $emails($manager, 'guests', 'zoe', $list));
+
+        $users->update($guest->id, ['status' => 'active']);
+        $active = $users->find($guest->id) ?? throw new \LogicException();
+        $this->expectUserError('files.error.forbidden', fn () => $book->suggest($active, 'accounts', 'zara'));
     }
 
     public function testGuestsCanMoveToAnotherGroup(): void

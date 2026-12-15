@@ -9,6 +9,7 @@ $base = '/app/lists/' . $list['uuid'];
 ?>
 <nav class="crumbs"><a href="<?= $h->url('/app/lists') ?>"><?= $h->t('lists.title') ?></a></nav>
 <h1><?= $h->e($list['name']) ?> <span class="muted small">(<?= $h->e(count($entries)) ?>)</span></h1>
+<p class="muted"><?= $h->t('lists.who_short') ?> <?= $h->t($canEdit ? 'lists.can_edit' : 'lists.cannot_edit', ['name' => (string) ($list['creator'] ?? '?')]) ?></p>
 
 <?php if ($canEdit) : ?>
 <section class="card">
