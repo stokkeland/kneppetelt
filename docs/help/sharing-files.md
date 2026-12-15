@@ -26,11 +26,11 @@ contributors and managers can share any file, and *Own files only* people their 
 |------|----------|--------------|
 | **People who sign in** | Confidential files, regular partners | Each person signs in with their guest or staff account and second sign-in step. Enter their email addresses, or pick guests and guest lists. They must already have an account; see [Guests and lists](guests-and-lists.md). |
 | **Personal links by email** | Most sharing | Each address gets its own link, so you see who downloaded and can stop one person's link. Type addresses, or pick a recipient list. |
-| **One link for anyone** | Public material such as brochures or price lists | A single link to post or forward. Anyone who has it can download. Never use it for anything confidential. |
+| **One link for anyone** (not recommended) | Public material such as brochures or price lists | A single link to post or forward. Anyone who has it can download. Never use it for anything confidential. |
 
-For personal links you can tick **Recipients must confirm a code**. The person must then
-type a code emailed to the address the link was sent to, so a forwarded link is useless to
-whoever it was forwarded to.
+For personal links, **Recipients must confirm a code** is ticked to begin with. The person must
+then type a code emailed to the address the link was sent to, so a forwarded link is useless to
+whoever it was forwarded to. Untick it only for files that may be passed on freely.
 
 For a link for anyone you can set a **passphrase** (at least 8 characters). Tell people the
 passphrase separately, for example by phone, and never in the same message as the link.

@@ -602,6 +602,7 @@ return [
     'share.mode.token' => 'Personal links by email',
     'share.mode.token.help' => 'Each person gets their own link. You see who downloaded and can stop one person\'s link.',
     'share.mode.public' => 'One link for anyone',
+    'share.not_recommended' => '(Not recommended)',
     'share.mode.public.help' => 'A single link you post or forward. Anyone who has it can download. Not for anything confidential.',
     'share.users' => 'Email addresses of guests or staff',
     'share.users_help' => 'They must already have an account. To add a new outside person, ask a group manager to invite them as a guest.',

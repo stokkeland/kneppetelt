@@ -157,7 +157,11 @@ final class SharingController
             'rules' => $links->rules($sensitive),
             'pickable' => $app->services->get(GuestService::class)->pickable($user),
             'recipientLists' => $app->services->get(RecipientListService::class)->all(),
-            'input' => $input + ['mode' => $sensitive ? 'guest' : 'token', 'title' => count($items) === 1 ? $items[0]->name : ''],
+            'input' => $input + [
+                'mode' => $sensitive ? 'guest' : 'token',
+                'title' => count($items) === 1 ? $items[0]->name : '',
+                'verify_email' => true,
+            ],
             'error' => $error?->key,
             'errorParams' => $error === null ? [] : $error->params,
         ], $error === null ? 200 : 422);

@@ -348,6 +348,9 @@ All notable changes to Kneppetelt are recorded here. The format follows
 
 ### Changed
 
+- On the page for creating a share link, **Recipients must confirm a code** is now ticked to
+  begin with, and **One link for anyone** is marked "(Not recommended)". The command line and
+  existing links are unchanged.
 - Automatic-account rules under **Sign-in** can be edited. Changes apply to accounts created
   from then on.
 - **Empty inbox folders are removed.** Once a week, folders in inboxes that are empty and at
